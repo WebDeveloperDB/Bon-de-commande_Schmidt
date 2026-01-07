@@ -1,0 +1,744 @@
+EPIC 0 — Cadrage & socle technique (MVP)
+US-0.1 — Initialiser la solution à partir des projets types MES (MVP)
+
+En tant que dev, je veux initialiser le front Blazor WASM + API ASP.NET Core .NET 8 + DB SQL Server afin de respecter les contraintes techniques.
+Tâches
+
+FE: initialiser Blazor WASM (structure pages/layout, DI, config)
+
+BE: initialiser API (.NET 8, controllers/minimal API selon template)
+
+DB: créer projet migrations EF + connexion SQL Server
+
+CI local: scripts run/debug
+
+Doc: README dev (prérequis, run, variables)
+Critères d’acceptation
+
+L’appli se lance en local (Front + API + DB) avec une config via variables d’environnement. 
+
+CDC Appli BDC
+
+Une page “Health/Version” répond et prouve la connexion DB.
+
+US-0.2 — Gestion des environnements (dev/simu/prod) (MVP)
+
+En tant que admin technique, je veux des configs par environnement via variables afin de déployer le même livrable partout. 
+
+CDC Appli BDC
+
+
+Tâches
+
+Définir appsettings.* + binding env vars
+
+Secrets management (sans stocker dans repo)
+
+Doc: tableau des variables
+Critères d’acceptation
+
+Le même package peut pointer sur des URLs/API/DB différentes selon env vars. 
+
+CDC Appli BDC
+
+EPIC 1 — Authentification & Autorisations (MustHave MVP)
+US-1.1 — Authentification via SSO (MustHave MVP)
+
+En tant que utilisateur, je veux me connecter via SSO afin de sécuriser l’accès.
+Tâches
+
+BE: intégration auth (API d’auth ou tokens JWT de test fournis)
+
+FE: gestion session, refresh, logout
+
+Tests: cas token invalide/expiré
+Critères d’acceptation
+
+Sans authentification, aucune page métier n’est accessible.
+
+Un utilisateur authentifié voit son identité (nom/id) et son rôle.
+
+US-1.2 — Modèle de rôles (standard / préparateur / admin / gestionnaire) (MustHave MVP)
+
+En tant que système, je veux gérer les rôles afin de filtrer les fonctionnalités et données.
+Tâches
+
+DB/BE: tables Users, Roles, UserRoles (ou claims)
+
+BE: policies d’autorisation
+
+FE: menus conditionnels (Catalogue / Commande / Suivi / Admin)
+Critères d’acceptation
+
+Un “standard” ne peut pas accéder aux écrans d’administration.
+
+Un “gestionnaire” peut accéder aux vues globales de commandes. 
+
+CDC Appli BDC
+
+US-1.3 — Filtrage des commandes visibles selon autorisations (MustHave)
+
+En tant que utilisateur, je veux ne voir que les commandes autorisées afin de respecter les droits.
+Tâches
+
+BE: règles de visibilité (émises / affectées / toutes)
+
+FE: UI identique, mais données filtrées
+Critères d’acceptation
+
+Poste de travail : voit uniquement ses commandes.
+
+Poste de préparation : voit uniquement les commandes affectées.
+
+Gestionnaire/Admin : voit toutes. 
+
+CDC Appli BDC
+
+EPIC 2 — Référentiels (Sites, Postes, Préparation) (MustHave MVP)
+US-2.1 — Gérer les sites (MVP)
+
+En tant que admin, je veux créer/modifier des sites afin de structurer l’attribution. 
+
+CDC Appli BDC
+
+
+Tâches DB + CRUD API + écran admin
+Critères d’acceptation
+
+Un site a un nom/code unique.
+
+Un site peut être affecté à un poste.
+
+US-2.2 — Gérer les postes de travail + affectation site (MustHave MVP)
+
+En tant que admin, je veux gérer les postes afin de piloter droits et flux.
+Tâches
+
+DB: Workstations (type, site, libellé)
+
+Admin UI + API CRUD
+Critères d’acceptation
+
+Un poste a un site obligatoire.
+
+Un utilisateur peut être affecté à un poste. 
+
+CDC Appli BDC
+
+US-2.3 — Gérer les postes de préparation / magasins (MVP)
+
+En tant que admin, je veux gérer les postes de préparation afin de recevoir et traiter les commandes.
+Tâches DB + CRUD + écran admin
+Critères d’acceptation
+
+Un poste de préparation a un site et une adresse email de notification.
+
+US-2.4 — Paramétrer “un poste de préparation par site” (MustHave MVP)
+
+En tant que admin, je veux définir un poste de préparation par site afin de permettre la sélection automatique.
+Tâches
+
+DB: mapping Site -> DefaultPreparationPost
+
+Admin UI + validations
+Critères d’acceptation
+
+Chaque site actif a un poste de préparation par défaut.
+
+Si absent, la création de commande peut être bloquée selon règles. 
+
+CDC Appli BDC
+
+EPIC 3 — Catalogue d’articles & disponibilité (MustHave MVP)
+US-3.1 — CRUD Articles (MustHave MVP)
+
+En tant que admin, je veux créer/modifier des articles afin de maintenir la base article. 
+
+CDC Appli BDC
+
+
+Tâches
+
+DB: Articles + champs (ref, désignation, etc.)
+
+API CRUD + validations
+
+UI admin: liste + form
+Critères d’acceptation
+
+Référence article unique.
+
+Un article inactive/archivé n’est pas commandable (archivage = NiceToHave). 
+
+CDC Appli BDC
+
+US-3.2 — Période de disponibilité (date début/fin) (MustHave MVP)
+
+En tant que admin, je veux définir une période de disponibilité afin de bloquer les commandes hors période.
+Tâches
+
+DB champs + logique “période active”
+
+FE: affichage dates + badge “disponible / indisponible”
+Critères d’acceptation
+
+Un article hors période ne peut pas être ajouté à une commande. 
+
+CDC Appli BDC
+
+US-3.3 — Droits d’accès aux articles par poste (MustHave MVP)
+
+En tant que admin, je veux attribuer les postes autorisés par article afin de gérer finement les droits.
+Tâches
+
+DB: table de jointure ArticleAllowedWorkstations
+
+UI admin: sélection multi-postes
+
+BE: filtrage catalogue selon poste utilisateur
+Critères d’acceptation
+
+Un utilisateur ne voit dans le catalogue que les articles autorisés à son poste. 
+
+CDC Appli BDC
+
+US-3.4 — Attribuer les postes responsables de préparation par article (MustHave MVP)
+
+En tant que admin, je veux associer des postes de préparation à un article afin de router correctement les commandes.
+Tâches DB + UI + BE (routage)
+Critères d’acceptation
+
+Chaque article a au moins 1 poste de préparation responsable OU une règle claire d’utilisation du poste par défaut site.
+
+US-3.5 — Unités de commande (1 par défaut + 1 par poste) (MustHave MVP)
+
+En tant que admin, je veux définir les unités de commande par article (et par poste) afin de refléter les usages. 
+
+CDC Appli BDC
+
+
+Tâches
+
+DB: Units, ArticleUnits, ArticleUnitsByWorkstation
+
+UI admin: paramétrage
+
+FE commande: afficher unité
+Critères d’acceptation
+
+Le catalogue affiche l’unité de commande.
+
+US-3.6 — Consultation du catalogue + filtre période active (MustHave MVP)
+
+En tant que utilisateur, je veux consulter le catalogue filtrable afin de trouver rapidement les articles commandables. 
+
+CDC Appli BDC
+
+
+Tâches
+
+FE: écran Catalogue (liste + recherche)
+
+Filtre “période active” (MVP)
+
+BE: endpoint paginé + tri
+Critères d’acceptation
+
+Le filtre “période active” fonctionne (MVP). 
+
+CDC Appli BDC
+
+Les dates de début/fin et le poste de préparation associé sont visibles. 
+
+CDC Appli BDC
+
+(Filtre famille/site = MustHave mais MVP peut commencer par période active uniquement, comme indiqué.) 
+
+CDC Appli BDC
+
+EPIC 4 — Création de commande (MustHave MVP)
+US-4.1 — Panier de commande (multi-articles) (MustHave MVP)
+
+En tant que utilisateur, je veux sélectionner un ou plusieurs articles afin de préparer un BdC. 
+
+CDC Appli BDC
+
+
+Tâches FE panier + BE DTO
+Critères d’acceptation
+
+Ajout/suppression d’articles dans un panier temporaire.
+
+Les articles hors droits / hors période ne sont pas ajoutables.
+
+US-4.2 — Saisie des quantités + validations (MustHave MVP)
+
+En tant que utilisateur, je veux saisir des quantités valides afin de commander sans erreurs. 
+
+CDC Appli BDC
+
+
+Tâches
+
+FE: contraintes (>=1, entier/décimal selon unité si besoin)
+
+BE: validations serveur
+Critères d’acceptation
+
+Impossible de valider une commande avec quantité vide/0/négative.
+
+US-4.3 — Sélection automatique du poste de préparation (MustHave MVP)
+
+En tant que système, je veux router la commande vers un poste de préparation selon site + règles admin afin de automatiser le flux.
+Tâches
+
+BE: algorithme de routage (site demandeur + règles + article)
+
+DB: stockage poste affecté dans commande
+Critères d’acceptation
+
+À la validation, la commande est affectée à un poste de préparation automatiquement. 
+
+CDC Appli BDC
+
+US-4.4 — Enregistrement horodaté (MustHave MVP)
+
+En tant que système, je veux enregistrer la commande horodatée afin de tracer l’historique.
+Tâches DB Orders, OrderLines, timestamps, auteur/poste/site
+Critères d’acceptation
+
+Les champs “créé le / créé par / poste / site” sont persistés.
+
+US-4.5 — Blocage si données requises manquantes + alerte admin (MustHave MVP)
+
+En tant que système, je veux bloquer la commande si configuration incomplète (ex: pas de poste de préparation) et alerter les admins afin de éviter les commandes perdues.
+Tâches
+
+BE: règles de blocage + message explicite
+
+Notifications email aux admins
+
+FE: afficher erreur “actionnable”
+Critères d’acceptation
+
+Si aucun routage possible, la commande n’est pas créée (ou créée en “bloquée” selon choix produit) et un email admin est envoyé.
+
+EPIC 5 — Génération BdC PDF & Notifications (MustHave MVP)
+US-5.1 — Générer un bon de commande PDF (MustHave MVP)
+
+En tant que système, je veux générer un PDF de commande afin de standardiser l’échange. 
+
+CDC Appli BDC
+
+
+Tâches
+
+Modèle PDF (header, site, poste, lignes, dates)
+
+Stockage (DB ou stockage fichier interne) + lien
+
+Tests de génération
+Critères d’acceptation
+
+Un PDF est généré pour chaque commande créée. 
+
+CDC Appli BDC
+
+US-5.2 — Envoi email au poste de préparation avec PDF (MustHave MVP)
+
+En tant que système, je veux envoyer un email au poste concerné avec le PDF afin de déclencher la préparation.
+Tâches
+
+Service email (SMTP/relay interne)
+
+Template email (objet + infos clés)
+
+Retry minimal / log d’échec
+Critères d’acceptation
+
+À la création, un email part automatiquement au poste affecté, PDF en PJ. 
+
+CDC Appli BDC
+
+US-5.3 — Commentaires sur commande (MustHave)
+
+En tant que utilisateur, je veux ajouter un commentaire afin de préciser la demande.
+Tâches champ commentaire + affichage + inclusion dans PDF/email
+Critères d’acceptation
+
+Le commentaire est visible dans le détail de la commande et dans le PDF (si souhaité).
+
+US-5.4 — Notifications internes (NiceToHave)
+
+En tant que préparateur, je veux des alertes internes afin de ne pas dépendre uniquement de l’email.
+Tâches DB notifications + UI cloche + “lu/non lu”
+Critères d’acceptation
+
+À la réception d’une commande, une notification interne apparaît.
+
+EPIC 6 — Suivi des commandes & Historique (MustHave + NiceToHave)
+US-6.1 — Historique des commandes (par utilisateur/poste/article) (MustHave)
+
+En tant que utilisateur, je veux consulter l’historique afin de retrouver mes commandes.
+Tâches
+
+BE: endpoints “mes commandes”, “par article”, pagination
+
+FE: écran “Mes commandes” + détails
+Critères d’acceptation
+
+On peut lister les commandes selon le rôle (règles de visibilité). 
+
+CDC Appli BDC
+
+US-6.2 — Statuts de commande (NiceToHave)
+
+En tant que préparateur, je veux mettre à jour le statut (en préparation / prêt / livré / annulé) afin de refléter l’avancement. 
+
+CDC Appli BDC
+
+
+Tâches
+
+DB enum statuts + audit
+
+FE préparateur: actions de changement de statut
+
+UI: codes couleur / icônes
+Critères d’acceptation
+
+Une commande passe par des statuts définis et visibles côté demandeur.
+
+US-6.3 — Recherche multicritères (NiceToHave)
+
+En tant que gestionnaire, je veux rechercher par date/article/statut/demandeur afin de retrouver rapidement une commande.
+Tâches filtres FE + query API + index DB
+Critères d’acceptation
+
+Recherche combinable + résultats paginés.
+
+EPIC 7 — Administration complète (MustHave MVP)
+US-7.1 — Admin: gestion des profils utilisateurs (MustHave MVP)
+
+En tant que admin, je veux créer/modifier des utilisateurs afin de gérer l’accès. 
+
+CDC Appli BDC
+
+
+Tâches CRUD + affectation poste + rôle
+Critères d’acceptation
+
+Un utilisateur a un poste + un rôle.
+
+La désactivation empêche la connexion (ou l’accès métier).
+
+US-7.2 — Admin: création de nouveaux rôles paramétrables (NiceToHave)
+
+En tant que admin, je veux créer des rôles personnalisés afin de gérer de nouvelles responsabilités. 
+
+CDC Appli BDC
+
+
+Critères d’acceptation
+
+Un rôle custom peut activer/désactiver des permissions.
+
+US-7.3 — Admin: écran “Règles de préparation” + alertes configuration (MustHave MVP)
+
+En tant que admin, je veux contrôler les règles de préparation et être alerté si incohérence afin de sécuriser le flux.
+Tâches validations + email alertes
+Critères d’acceptation
+
+Une configuration invalide empêche le routage et déclenche une alerte email admin.
+
+US-7.4 — Admin: personnalisation d’interface (libellés/colonnes/unités visibles) (NiceToHave)
+
+En tant que admin, je veux adapter certains éléments UI selon rôles afin de simplifier l’usage.
+Critères d’acceptation
+
+Possibilité de masquer certaines colonnes pour certains rôles.
+
+EPIC 8 — Exports & pilotage (MustHave MVP + NiceToHave)
+US-8.1 — Export Excel de la liste des articles (MustHave MVP)
+
+En tant que admin/gestionnaire, je veux exporter la liste des articles en Excel afin de partager/contrôler le référentiel.
+Tâches endpoint export + génération fichier + download FE
+Critères d’acceptation
+
+L’export contient ref, désignation, unité, dates, postes associés.
+
+US-8.2 — Export Excel historique/archives/commandes en cours (NiceToHave)
+
+En tant que gestionnaire, je veux exporter les commandes afin de faire des analyses.
+Critères d’acceptation
+
+Export filtrable (date/site/statut).
+
+US-8.3 — Tableau de bord commandes en cours (NiceToHave)
+
+En tant que gestionnaire, je veux un dashboard “en cours” afin de piloter l’activité.
+Critères d’acceptation
+
+KPIs simples: nb en attente / en préparation / prêtes / livrées (si statuts actifs).
+
+US-8.4 — Statistiques par article/site/poste (NiceToHave)
+
+En tant que gestionnaire, je veux des stats afin de repérer les volumes et récurrences.
+
+EPIC 9 — Logs, traçabilité, conformité (MustHave + NiceToHave)
+US-9.1 — Journalisation actions d’administration (MustHave)
+
+En tant que entreprise, je veux logger les actions admin afin de tracer modifications sensibles.
+Tâches
+
+BE: middleware/audit trail (qui/quand/quoi)
+
+DB: table AuditLogs
+
+UI: consultation logs (optionnel)
+Critères d’acceptation
+
+Toute création/modification de référentiels est tracée avec user + horodatage.
+
+US-9.2 — Journalisation actions autres rôles (NiceToHave)
+
+En tant que gestionnaire, je veux logger aussi certaines actions métier afin de comprendre l’usage.
+
+EPIC 10 — Déploiement, exploitation, qualité (MVP)
+US-10.1 — Packaging Web Deploy pour IIS (MVP)
+
+En tant que IT, je veux un Web Deploy Package afin de installer sur IIS.
+Tâches
+
+Pipeline build + package (front + api)
+
+Guide d’installation (IIS, bindings, env vars)
+Critères d’acceptation
+
+Un package installable est livré, avec procédure reproductible. 
+
+CDC Appli BDC
+
+US-10.2 — Sauvegarde & restauration (scope: support) (MVP)
+
+En tant que produit, je veux documenter et prévoir la sauvegarde DB afin de sécuriser les données (opéré côté SG après déploiement). 
+
+CDC Appli BDC
+
+
+Critères d’acceptation
+
+Une procédure et prérequis sont documentés (même si exécuté par SG). 
+
+CDC Appli BDC
+
+US-10.3 — UX responsive & accessibilité (MVP)
+
+En tant que utilisateur, je veux une UI claire et responsive afin de l’utiliser sur PC/tablette/écran tactile.
+Tâches
+
+Layout responsive, gros boutons/touch targets
+
+Messages d’erreur clairs, champs guidés
+Critères d’acceptation
+
+Les 4 sections (catalogue/commande/suivi/admin) sont navigables facilement.
+
+US-10.4 — Performance “temps raisonnable” (NiceToHave à cadrer)
+
+En tant que utilisateur, je veux des pages réactives afin de ne pas perdre de temps. 
+
+CDC Appli BDC
+
+
+Critères d’acceptation
+
+Temps de réponse conformes aux standards à compléter (à faire valider). 
+
+CDC Appli BDC
+
+US-10.5 — Documentation & maintenabilité (MVP)
+
+En tant que équipe interne, je veux du code documenté et maintenable afin de faire évoluer l’appli.
+Critères d’acceptation
+
+README (archi, env vars, déploiement), doc endpoints principaux.
+
+EPIC 11 — Périmètre & exclusions (garde-fous)
+US-11.1 — Confirmer l’absence de connexion ERP/stock (MVP)
+
+En tant que PO, je veux garantir que l’app est autonome et sans ERP afin de respecter le périmètre.
+Tâches
+
+Revue architecture (aucun connecteur SAP)
+
+Mentions UI (pas de stock temps réel)
+Critères d’acceptation
+
+Aucun écran/fonction ne prétend gérer des niveaux de stock.
+
+Bonus : proposition de découpage MVP (ordre de livraison recommandé)
+
+Socle + env vars + auth SSO + rôles (EPIC 0/1)
+
+Référentiels (sites/postes/préparation) + règles par site (EPIC 2) 
+
+CDC Appli BDC
+
+Catalogue filtré + disponibilité + unités + droits par poste (EPIC 3)
+
+Création commande + blocage + PDF + email (EPIC 4/5)
+
+Historique + exports articles (EPIC 6/8)
+
+Logs admin + Web Deploy package (EPIC 9/10)
+
+
+
+=====================
+
+1) Le projet en une phrase (simple)
+
+C’est une application web interne qui permet aux équipes (production/maintenance/logistique…) de commander des articles internes via un catalogue, et aux magasins / postes de préparation de recevoir, préparer et valider ces bons de commande.
+
+2) Les “acteurs” du schéma (qui fait quoi)
+
+Sur la page 2, tu vois plusieurs “colonnes” : chacune représente un acteur / rôle dans le process. 
+
+BDC - Prez UHA
+
+A) Poste de travail (demandeur)
+
+C’est l’utilisateur “terrain” (atelier, maintenance, etc.). Il :
+
+sélectionne des articles dans le catalogue
+
+crée un Bon de Commande (BdC)
+
+consulte ses commandes (historique / suivi)
+
+Donc : il “demande” des articles.
+
+B) Poste de préparation / Magasin (préparateur)
+
+C’est le magasinier (ou l’équipe qui prépare). Il :
+
+consulte les BdC en attente
+
+prépare les articles commandés
+
+valide le BdC (et donc confirme que c’est prêt / délivré)
+
+Donc : il “reçoit et exécute” les demandes.
+
+C) Gestionnaire / Magasin central (superviseur)
+
+Ce rôle ne prépare pas forcément. Il :
+
+consulte toutes les commandes
+
+fait des recherches dans l’historique (suivi global, analyse, contrôle)
+
+Donc : il “pilote” et a une vue globale.
+
+D) Administrateur (paramétrage)
+
+Il ne commande pas forcément, mais il configure tout :
+
+utilisateurs
+
+rôles
+
+sites
+
+catalogue des articles
+
+(et les règles : qui peut commander quoi, qui prépare quoi, etc.) 
+
+BDC - Prez UHA
+
+E) Catalogue des articles (référentiel)
+
+C’est la base centrale utilisée par tout le monde :
+
+les demandeurs y choisissent les articles
+
+l’admin le maintient
+
+3) Lecture du schéma (le process étape par étape)
+
+Le schéma décrit ce scénario principal : 
+
+BDC - Prez UHA
+
+Étape 1 — Le demandeur commande
+
+Le poste de travail ouvre le catalogue
+
+Il sélectionne ses articles
+
+Il crée le BdC
+
+Il peut ensuite consulter ses commandes (liste + détail)
+
+Étape 2 — Le système envoie le BdC
+
+Le BdC est envoyé par mail (au bon poste de préparation / magasin)
+
+C’est le “pont” entre demandeur et magasin : l’app génère l’info et l’envoie automatiquement.
+
+Étape 3 — Le magasin prépare et valide
+
+Le poste de préparation consulte les BdC en attente
+
+Il prépare les articles
+
+Il valide le BdC (confirmation de traitement)
+
+Étape 4 — Pilotage (vision globale)
+
+Le magasin central / gestionnaire peut :
+
+consulter les commandes
+
+chercher dans l’historique
+
+4) Pourquoi tu vois “Site” dans le schéma
+
+Le mot Site est là pour dire :
+il peut y avoir plusieurs sites Schmidt (ou zones), avec :
+
+des postes de travail différents
+
+des magasins différents
+
+et des règles différentes (ex : tel site envoie vers tel magasin)
+
+Donc l’application doit gérer le fait que la commande part d’un site, et arrive au poste de préparation correct.
+
+5) Exemple concret (super parlant)
+
+Ahmed (maintenance) sur le site A a besoin de “gants” et “lubrifiant”
+
+Il va dans l’app → catalogue → ajoute 2 articles → crée BdC
+
+L’app envoie un mail au magasin du site A
+
+Le magasinier voit “BdC en attente”, prépare, puis valide
+
+Ahmed voit dans “Mes commandes” que c’est traité
+
+Le gestionnaire peut voir toutes les commandes et filtrer “site A / semaine / article = gants”
+
+6) Ce que ce schéma ne montre pas (mais que le CDC précise souvent)
+
+Le schéma de la prez est volontairement simple : il montre le “qui fait quoi”.
+Il ne détaille pas (mais ça existe côté projet) :
+
+les règles d’autorisation (qui peut commander quel article)
+
+les dates de disponibilité d’un article
+
+la gestion fine des statuts (en attente / en préparation / livré…)
+
+l’admin des unités, etc.

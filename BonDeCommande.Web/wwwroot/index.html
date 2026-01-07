@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <base href="/" />
+    <!--<link href="manifest.webmanifest" rel="manifest" crossorigin="use-credentials" />-->
+    <!--TODO:Replace application name-->
+    <title>Application Name</title>
+
+    <!--Blazor basic css for error message & stuff-->
+    <link rel="stylesheet" href="css/app.css" />
+    <!--Radzen base css-->
+    <link rel="stylesheet" href="_content/Radzen.Blazor/css/material-base.css">
+    <!--Bootstrape base css-->
+    <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
+    <!--MES base css, override some of Radzen + customization-->
+    <link href="_content/MES.WebComponent/css/mes_radzen.css" rel="stylesheet" />
+
+    <!--Favicon-->
+    <link rel="icon" href="images/ICONE_MES_RVB_SQUARE.png" type="image">
+</head>
+
+<body>
+    <div id="app" style="height:100vh">
+        <div style="position:absolute; top:30vh; width:100%; text-align:center">
+            <!--TODO:Put your app logo-->
+            <img src="images/LOGO_MES_RVB.png" alt="Logo Etabli" style="width: 20%" />
+            <div style="display:flex; gap:10px; justify-content:center; align-items:center">
+                <div class="spinner-border" role="status"></div>
+                <div id="loadingMessage"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui">
+        <a href="" class="reload">
+            <div id="errorMessage"></div>
+        </a>
+        <a class="dismiss">🗙</a>
+    </div>
+    <script src="_content/Radzen.Blazor/Radzen.Blazor.js"></script>
+    <script src="_framework/blazor.webassembly.js"></script>
+    <!--<script>navigator.serviceWorker.register('service-worker.js');</script>-->
+
+    <script>
+        window.getBrowserLanguage = function () {
+            return (navigator.languages && navigator.languages.length) ? navigator.languages[0] :
+                navigator.userLanguage || navigator.language || navigator.browserLanguage || 'en';
+        }
+    </script>
+    <script>
+        const userLang = window.getBrowserLanguage();
+        const loadingMessageDiv = document.getElementById('loadingMessage');
+        const errorMessageDiv = document.getElementById('errorMessage');
+
+        if (userLang.startsWith('en')) {
+            loadingMessageDiv.innerText = "The application is loading...";
+            errorMessageDiv.innerHTML = "An unhandled error has occurred. <br/> Reload";
+        }
+        else if (userLang.startsWith('de')) {
+            loadingMessageDiv.innerText = "Die Anwendung wird geladen...";
+            errorMessageDiv.innerHTML = "Es ist ein unbehandelter Fehler aufgetreten <br/> Reload";
+        }
+        else {
+            loadingMessageDiv.innerText = "L'application est en cours de chargement...";
+            errorMessageDiv.innerHTML = "Une erreur non gérée s'est produite <br/> Recharger";
+        }
+    </script>
+    <script>
+        window.addHoverEffect = () => {
+            document.querySelectorAll('.cellToHover').forEach(cell => {
+                cell.addEventListener('mouseover', function () {
+                    this.classList.add('cellHovered');
+                }, false);
+                cell.addEventListener('mouseout', function () {
+                    this.classList.remove('cellHovered');
+                }, false);
+            });
+            ;
+        }
+    </script>
+</body>
+
+</html>

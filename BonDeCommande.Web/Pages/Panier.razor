@@ -1,0 +1,137 @@
+@inherits MESPage
+@implements IDisposable
+@attribute [Route("/panier")]
+
+<PageTitle>Panier</PageTitle>
+
+<div class="bdc-page">
+    <div class="bdc-header">
+        <h1>Panier</h1>
+        <div class="bdc-muted">Lignes: @Cart.TotalLines | Quantite totale: @Cart.TotalQuantity</div>
+    </div>
+
+    @if (Cart.IsEmpty)
+    {
+        <div class="bdc-card">
+            <p>Panier vide. Retour au <a href="/catalogue">catalogue</a>.</p>
+        </div>
+    }
+    else
+    {
+        <RadzenDataGrid Data="@Cart.Lines" TItem="CartLineDto" AllowPaging="true" PageSize="10" AllowSorting="true">
+            <Columns>
+                <RadzenDataGridColumn TItem="CartLineDto" Property="Reference" Title="Ref" Width="120px" />
+                <RadzenDataGridColumn TItem="CartLineDto" Property="Designation" Title="Designation" />
+                <RadzenDataGridColumn TItem="CartLineDto" Property="Unit" Title="Unite" Width="120px" />
+                <RadzenDataGridColumn TItem="CartLineDto" Title="Quantite" Width="140px">
+                    <Template Context="line">
+                        <RadzenNumeric TValue="decimal" Value="@line.Quantity" ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" Min="0" Step="1" Style="width: 90px" />
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="CartLineDto" Title="Action" Width="120px">
+                    <Template Context="line">
+                        <RadzenButton Text="Supprimer" Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Click="@(() => RemoveLine(line.ArticleId))" />
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+
+        <div class="bdc-card">
+            <div class="bdc-toolbar">
+                <div>
+                    <div class="bdc-muted">Site</div>
+                    <div>@Cart.Site</div>
+                </div>
+                <div>
+                    <div class="bdc-muted">Poste</div>
+                    <div>@Cart.Workstation</div>
+                </div>
+                <div>
+                    <div class="bdc-muted">Poste de preparation</div>
+                    <div>@Cart.PreparationPost</div>
+                </div>
+            </div>
+            <div class="bdc-field">
+                <RadzenTextArea @bind-Value="Cart.Comment" Placeholder="Commentaire (optionnel)" Style="width: 100%; min-height: 90px;" />
+            </div>
+        </div>
+
+        <div class="bdc-actions">
+            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder" />
+            <RadzenButton Text="Vider le panier" Icon="delete" ButtonStyle="ButtonStyle.Light" Click="ClearCart" />
+            <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Secondary" Click="GoToHistory" />
+        </div>
+
+        @if (!string.IsNullOrWhiteSpace(_message))
+        {
+            <div class="bdc-message @(_isError ? "error" : "success")">@_message</div>
+        }
+    }
+</div>
+
+@code {
+    [Inject]
+    public required CartState Cart { get; set; }
+
+    [Inject]
+    public required OrderHistoryStore History { get; set; }
+
+    [Inject]
+    public required NavigationManager Navigation { get; set; }
+
+    private string? _message;
+    private bool _isError;
+
+    protected override void OnInitialized()
+    {
+        Cart.OnChange += OnCartChanged;
+        base.OnInitialized();
+    }
+
+    private void OnCartChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnQuantityChanged(Guid articleId, decimal value)
+    {
+        Cart.UpdateQuantity(articleId, value);
+    }
+
+    private void RemoveLine(Guid articleId)
+    {
+        Cart.RemoveLine(articleId);
+    }
+
+    private void ClearCart()
+    {
+        Cart.Clear();
+    }
+
+    private void CreateOrder()
+    {
+        _message = null;
+        _isError = false;
+
+        if (!Cart.IsValid())
+        {
+            _message = "Panier vide ou quantites invalides.";
+            _isError = true;
+            return;
+        }
+
+        var order = History.CreateFromCart(Cart);
+        Cart.Clear();
+        _message = $"Commande creee: {order.OrderNumber}";
+    }
+
+    private void GoToHistory()
+    {
+        Navigation.NavigateTo("/historique");
+    }
+
+    public void Dispose()
+    {
+        Cart.OnChange -= OnCartChanged;
+    }
+}

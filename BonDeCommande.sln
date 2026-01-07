@@ -1,0 +1,59 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36623.8
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BonDeCommande.Shared", "BonDeCommande.Shared\BonDeCommande.Shared.csproj", "{DBECE92B-95F7-46CE-A013-5EF146A271FD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BonDeCommande.API", "BonDeCommande.API\BonDeCommande.API.csproj", "{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BonDeCommande.Web", "BonDeCommande.Web\BonDeCommande.Web.csproj", "{15E72DB4-60CB-4144-B879-9B666D46A40D}"
+EndProject
+Project("{66A26720-8FB5-11D2-AA7E-00C04F688DDE}") = "Solution Items", "Solution Items", "{D2FBD2C2-4A22-4B21-9F5F-5C2E2D1C3E93}"
+	ProjectSection(SolutionItems) = preProject
+		README.md = README.md
+		PROJECT_STRUCTURE.md = PROJECT_STRUCTURE.md
+		Docs\docs.txt = Docs\docs.txt
+		Docs\CDC Appli BDC.pdf = Docs\CDC Appli BDC.pdf
+		Docs\BDC - Prez UHA.pdf = Docs\BDC - Prez UHA.pdf
+		Docs\Exemple BonDeCommande Actuel.pdf = Docs\Exemple BonDeCommande Actuel.pdf
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_001_TAB_LOG_BonDeCommande.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_001_TAB_LOG_BonDeCommande.sql
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_002_TAB_LOG_BonDeCommande_IncomingMessages.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_002_TAB_LOG_BonDeCommande_IncomingMessages.sql
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_003_TAB_LOG_BonDeCommande_OutgoingMessages.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_003_TAB_LOG_BonDeCommande_OutgoingMessages.sql
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\35_ProceduresStockees\35_999_spSALM_purge_BonDeCommande.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\35_ProceduresStockees\35_999_spSALM_purge_BonDeCommande.sql
+		Utiles\CreerEventSource.ps1 = Utiles\CreerEventSource.ps1
+		Utiles\cookie.png = Utiles\cookie.png
+		Utiles\ReadMeAuthent.txt = Utiles\ReadMeAuthent.txt
+		Utiles\ReadMeErreurWindowsLogLogger.txt = Utiles\ReadMeErreurWindowsLogLogger.txt
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{DBECE92B-95F7-46CE-A013-5EF146A271FD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DBECE92B-95F7-46CE-A013-5EF146A271FD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DBECE92B-95F7-46CE-A013-5EF146A271FD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DBECE92B-95F7-46CE-A013-5EF146A271FD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{15E72DB4-60CB-4144-B879-9B666D46A40D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{15E72DB4-60CB-4144-B879-9B666D46A40D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{15E72DB4-60CB-4144-B879-9B666D46A40D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{15E72DB4-60CB-4144-B879-9B666D46A40D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FEC799B7-BE06-8E18-D0C6-CEC0AA69E263}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FEC799B7-BE06-8E18-D0C6-CEC0AA69E263}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FEC799B7-BE06-8E18-D0C6-CEC0AA69E263}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FEC799B7-BE06-8E18-D0C6-CEC0AA69E263}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {EDA002D5-6D2B-4B02-951C-CDE83C223539}
+	EndGlobalSection
+EndGlobal

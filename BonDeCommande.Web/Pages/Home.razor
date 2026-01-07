@@ -1,0 +1,102 @@
+﻿@inherits MESPage
+@attribute [Route(Home.Uri)]
+@attribute [Route("/")]
+
+<PageTitle>Catalogue</PageTitle>
+
+<div class="bdc-page bdc-home">
+    <section class="bdc-hero">
+        <div class="bdc-hero-left">
+            <div class="bdc-kicker">Bon de commande interne</div>
+            <h1>Commandes claires, suivi simple, zero Excel.</h1>
+            <p class="bdc-hero-lead">
+                Creez une demande en quelques clics, envoyez automatiquement le PDF au magasin,
+                et suivez l'avancement sans email manuel.
+            </p>
+            <div class="bdc-hero-actions">
+                <RadzenButton Text="Commander maintenant" Icon="inventory_2" ButtonStyle="ButtonStyle.Primary" Click="GoToCatalogueSection" />
+                <RadzenButton Text="@($"Panier ({Cart.TotalLines})")" Icon="shopping_cart" ButtonStyle="ButtonStyle.Secondary" Click="GoToCart" Disabled="@(Cart.TotalLines == 0)" />
+                <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Light" Click="GoToHistory" />
+            </div>
+        </div>
+        <div class="bdc-hero-right">
+            <div class="bdc-stat-grid">
+                <div class="bdc-stat">
+                    <div class="bdc-stat-value">@AvailableArticlesCount</div>
+                    <div class="bdc-muted">Articles disponibles</div>
+                </div>
+                <div class="bdc-stat">
+                    <div class="bdc-stat-value">@PreparationPostCount</div>
+                    <div class="bdc-muted">Postes de preparation</div>
+                </div>
+                <div class="bdc-stat">
+                    <div class="bdc-stat-value">@SoonExpiringCount</div>
+                    <div class="bdc-muted">Fin de periode &lt; 7j</div>
+                </div>
+            </div>
+            <div class="bdc-steps">
+                <div class="bdc-step">
+                    <span class="bdc-step-index">1</span>
+                    <div>
+                        <div class="bdc-step-title">Choisir</div>
+                        <div class="bdc-muted">Articles autorises, periode active</div>
+                    </div>
+                </div>
+                <div class="bdc-step">
+                    <span class="bdc-step-index">2</span>
+                    <div>
+                        <div class="bdc-step-title">Valider</div>
+                        <div class="bdc-muted">PDF genere, email automatique</div>
+                    </div>
+                </div>
+                <div class="bdc-step">
+                    <span class="bdc-step-index">3</span>
+                    <div>
+                        <div class="bdc-step-title">Suivre</div>
+                        <div class="bdc-muted">Historique par poste et statut</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="catalogue" class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Catalogue</h2>
+                <div class="bdc-muted">Recherche rapide et filtre par disponibilite.</div>
+            </div>
+            <div class="bdc-cart-summary">
+                <span class="bdc-muted">Lignes: @Cart.TotalLines</span>
+                <span class="bdc-muted">Quantite: @Cart.TotalQuantity</span>
+            </div>
+        </div>
+
+        <div class="bdc-toolbar">
+            <RadzenTextBox @bind-Value="_searchText" Placeholder="Rechercher reference ou designation" Style="width: 320px" />
+            <RadzenCheckBox @bind-Value="_onlyAvailable" />
+            <span>Disponibles uniquement</span>
+            <RadzenButton Text="Reinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light" Click="ResetFilters" />
+        </div>
+
+        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true" PageSize="10" AllowSorting="true" ColumnWidth="200px">
+            <Columns>
+                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
+                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation" />
+                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
+                <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilite" Width="190px">
+                    <Template Context="item">
+                        <div>@AvailabilityLabel(item)</div>
+                        <div class="bdc-muted">@AvailabilityRange(item)</div>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
+                <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px">
+                    <Template Context="item">
+                        <RadzenButton Text="Ajouter" Icon="add_shopping_cart" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))" Click="@(() => AddToCart(item))" />
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+</div>

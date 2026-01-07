@@ -1,0 +1,22 @@
+﻿<CascadingAuthenticationState>
+    <Router AppAssembly="@typeof(App).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MesFilledSimpleLayout)">
+                <NotAuthorized>
+                    <p role="alert">Not Authorized</p>
+                </NotAuthorized>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <PageTitle>PageNotFoundTitle</PageTitle>
+            <LayoutView Layout="@typeof(MesFilledSimpleLayout)">
+                <p role="alert">PageNotFoundMessage</p>
+            </LayoutView>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>
+
+
+@code {
+}

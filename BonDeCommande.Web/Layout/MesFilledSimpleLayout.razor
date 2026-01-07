@@ -1,0 +1,21 @@
+﻿@using MES.Contract.Enums;
+@using MES.WebComponent.Layout;
+@using System.Security.Claims;
+@using System.Globalization;
+@using System.Reflection;
+@inherits MesSimpleLayout
+@inject AuthenticationStateProvider AuthenticationStateProvider
+
+
+<!-- Avant MESSimpleLayout-->
+@{
+	if(_initialized)
+		base.BuildRenderTree(__builder);
+}
+<!-- Après MESSimpleLayout-->
+
+@{
+	CurrentEnvironment = MESEnvironments.DEV;
+	CurrentSite = MESSites.CEN;
+
+}

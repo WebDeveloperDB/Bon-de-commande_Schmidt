@@ -1,0 +1,117 @@
+﻿using BonDeCommande.Shared.Models;
+using BonDeCommande.Web.Services;
+using MES.WebComponent.Pages;
+using Microsoft.AspNetCore.Components;
+
+namespace BonDeCommande.Web.Pages
+{
+    public partial class Home : MESPage, IDisposable
+    {
+        [Inject]
+        public required CatalogService Catalog { get; set; }
+
+        [Inject]
+        public required CartState Cart { get; set; }
+
+        [Inject]
+        public required NavigationManager Navigation { get; set; }
+
+        public const string Uri = "/catalogue";
+
+        private readonly DateTime _today = DateTime.Today;
+        private List<ArticleDto> _articles = new();
+        private string _searchText = string.Empty;
+        private bool _onlyAvailable = true;
+        private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
+        private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        private int SoonExpiringCount => _articles.Count(a => a.AvailableTo.HasValue && a.AvailableTo.Value.Date >= _today.Date && a.AvailableTo.Value.Date <= _today.AddDays(7));
+
+        protected override void OnInitialized()
+        {
+            _articles = Catalog.GetArticles().ToList();
+            Cart.OnChange += OnCartChanged;
+            base.OnInitialized();
+        }
+
+        private void OnCartChanged()
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+
+        private IEnumerable<ArticleDto> FilteredArticles => _articles.Where(MatchesFilter);
+
+        private bool MatchesFilter(ArticleDto article)
+        {
+            if (_onlyAvailable && !IsAvailable(article, _today))
+            {
+                return false;
+            }
+
+            if (string.IsNullOrWhiteSpace(_searchText))
+            {
+                return true;
+            }
+
+            return article.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
+                || article.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static bool IsAvailable(ArticleDto article, DateTime date)
+        {
+            if (article.AvailableFrom.HasValue && article.AvailableFrom.Value.Date > date.Date)
+            {
+                return false;
+            }
+
+            if (article.AvailableTo.HasValue && article.AvailableTo.Value.Date < date.Date)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        private string AvailabilityLabel(ArticleDto article)
+        {
+            return IsAvailable(article, _today) ? "Disponible" : "Indisponible";
+        }
+
+        private string AvailabilityRange(ArticleDto article)
+        {
+            var start = article.AvailableFrom?.ToString("yyyy-MM-dd") ?? "-";
+            var end = article.AvailableTo?.ToString("yyyy-MM-dd") ?? "-";
+            return $"{start} -> {end}";
+        }
+
+        private void AddToCart(ArticleDto article)
+        {
+            Cart.AddArticle(article);
+        }
+
+        private void ResetFilters()
+        {
+            _searchText = string.Empty;
+            _onlyAvailable = true;
+        }
+
+        private void GoToCart()
+        {
+            Navigation.NavigateTo("/panier");
+        }
+
+        private void GoToHistory()
+        {
+            Navigation.NavigateTo("/historique");
+        }
+
+        private void GoToCatalogueSection()
+        {
+            Navigation.NavigateTo("/catalogue#catalogue");
+        }
+
+        public void Dispose()
+        {
+            Cart.OnChange -= OnCartChanged;
+        }
+    }
+}

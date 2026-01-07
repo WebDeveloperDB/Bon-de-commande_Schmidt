@@ -1,0 +1,13 @@
+namespace BonDeCommande.Shared.Models;
+
+public sealed class OrderSummaryDto
+{
+    public string OrderNumber { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+    public OrderStatus Status { get; set; }
+    public int LineCount { get; set; }
+    public string Site { get; set; } = string.Empty;
+    public string PreparationPost { get; set; } = string.Empty;
+    public string RequestedBy { get; set; } = string.Empty;
+    public string Comment { get; set; } = string.Empty;
+}
