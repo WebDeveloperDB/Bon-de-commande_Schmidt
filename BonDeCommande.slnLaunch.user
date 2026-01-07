@@ -1,0 +1,17 @@
+[
+  {
+    "Name": "DEBUG API + Web",
+    "Projects": [
+      {
+        "Path": "BonDeCommande.API\\BonDeCommande.API.csproj",
+        "Action": "Start",
+        "DebugTarget": "DEBUG"
+      },
+      {
+        "Path": "BonDeCommande.Web\\BonDeCommande.Web.csproj",
+        "Action": "Start",
+        "DebugTarget": "DEBUGAPI"
+      }
+    ]
+  }
+]

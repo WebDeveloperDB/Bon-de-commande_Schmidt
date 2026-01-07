@@ -1,0 +1,60 @@
+[
+  {
+    "ContainingType": "MES.Utilitaires.API.Controller.EnvironmentController",
+    "Method": "GetEnvironment",
+    "RelativePath": "api/v1/Environment",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "MES.Utilitaires.API.Controller.LogsController",
+    "Method": "DoLog",
+    "RelativePath": "api/v1/Logs",
+    "HttpMethod": "POST",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "logRequest",
+        "Type": "MES.Utilitaires.Logging.Model.LogRequest",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "MES.Utilitaires.API.Controller.LogsController",
+    "Method": "GetLog",
+    "RelativePath": "api/v1/Logs/{eventId}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "eventId",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  },
+  {
+    "ContainingType": "BonDeCommande.API.Controllers.OrdersController",
+    "Method": "Get",
+    "RelativePath": "api/v1/Orders/{orderNumber}",
+    "HttpMethod": "GET",
+    "IsController": true,
+    "Order": 0,
+    "Parameters": [
+      {
+        "Name": "orderNumber",
+        "Type": "System.Int32",
+        "IsRequired": true
+      }
+    ],
+    "ReturnTypes": []
+  }
+]
