@@ -9,3 +9,14 @@ C:\Users\Achraf\Downloads\OneDrive_1_07-01-2026\BonDeCommande\BonDeCommande\BonD
 C:\Users\Achraf\Downloads\OneDrive_1_07-01-2026\BonDeCommande\BonDeCommande\BonDeCommande.Shared\obj\Debug\net8.0\refint\BonDeCommande.Shared.dll
 C:\Users\Achraf\Downloads\OneDrive_1_07-01-2026\BonDeCommande\BonDeCommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.pdb
 C:\Users\Achraf\Downloads\OneDrive_1_07-01-2026\BonDeCommande\BonDeCommande\BonDeCommande.Shared\obj\Debug\net8.0\ref\BonDeCommande.Shared.dll
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.deps.json
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.dll
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.pdb
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.AssemblyInfoInputs.cache
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.AssemblyInfo.cs
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.csproj.CoreCompileInputs.cache
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.dll
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\refint\BonDeCommande.Shared.dll
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.pdb
+C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\ref\BonDeCommande.Shared.dll

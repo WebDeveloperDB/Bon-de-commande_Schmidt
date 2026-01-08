@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BonDeCommande.Shared")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5766ca36e3cf81482701bd64e7b6aca4604aca2b")]
 [assembly: System.Reflection.AssemblyProductAttribute("BonDeCommande.Shared")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BonDeCommande.Shared")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

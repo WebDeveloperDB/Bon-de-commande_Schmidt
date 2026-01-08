@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {}
+    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {}
   },
   "projects": {
-    "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
+    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
+        "projectUniqueName": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
         "projectName": "BonDeCommande.Shared",
-        "projectPath": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
-        "packagesPath": "C:\\Users\\Achraf\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Shared\\obj\\",
+        "projectPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
+        "packagesPath": "C:\\Users\\mmarc\\.nuget\\packages\\",
+        "outputPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\Achraf\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\mmarc\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
