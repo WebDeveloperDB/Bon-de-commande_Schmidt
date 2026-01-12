@@ -115,6 +115,19 @@ namespace BonDeCommande.Web.Layout
                     }
                     uiMenu.Add(sbm);
                 }
+
+                // [AJOUT] Menu Administrateur (Simulé)
+                // TODO: Ajouter une vérification de droits réelle ici (ex: if user.IsAdmin)
+                {
+                    SideBarMenu adminMenu = new SideBarMenu("settings", "Administration", ""); 
+                    var adminPages = new List<PageInfos>
+                    {
+                        new PageInfos("dashboard", "Vue d'ensemble", "admin")
+                    };
+                    adminMenu.SubMenu = adminPages.ToArray();
+                    uiMenu.Add(adminMenu);
+                }
+
                 Menus = uiMenu.ToArray();
                 StateHasChanged();
                 await Logger.SendDebug("Menus OK");

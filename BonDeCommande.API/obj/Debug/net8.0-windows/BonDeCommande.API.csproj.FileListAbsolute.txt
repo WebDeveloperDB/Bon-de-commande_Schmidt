@@ -215,7 +215,6 @@ C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\staticweb
 C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\staticwebassets.development.json
 C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\staticwebassets.build.endpoints.json
 C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\swae.build.ex.cache
-C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\staticwebassets.upToDateCheck.txt
 C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\BonDeCom.B6B81167.Up2Date
 C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\BonDeCommande.API.dll
 C:\Users\mmarc\source\repos\BonDeCommande.API\obj\Debug\net8.0-windows\refint\BonDeCommande.API.dll
