@@ -1,0 +1,73 @@
+@page "/admin/rights"
+@inherits MESPage
+
+<PageTitle>Administration - Droits</PageTitle>
+
+<div class="mb-4">
+    <h1>Gestion des Droits</h1>
+    <p class="text-muted">Définissez les permissions pour chaque rôle.</p>
+</div>
+
+<div class="row">
+    <div class="col-md-4">
+        <!-- Role List -->
+        <div class="card shadow-sm mb-3">
+            <div class="card-header bg-white font-weight-bold">Rôles</div>
+            <div class="list-group list-group-flush">
+                <a href="#" class="list-group-item list-group-item-action active">Administrateur</a>
+                <a href="#" class="list-group-item list-group-item-action">Magasinier</a>
+                <a href="#" class="list-group-item list-group-item-action">Utilisateur Standard</a>
+            </div>
+        </div>
+        <button class="btn btn-outline-primary w-100 mb-3">
+             <span class="material-icons align-middle me-1">add</span> Créer un rôle
+        </button>
+    </div>
+
+    <div class="col-md-8">
+        <!-- Permissions Matrix (Mock) -->
+         <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <span>Permissions : <strong>Administrateur</strong></span>
+                <button class="btn btn-sm btn-success">Enregistrer</button>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h5 class="border-bottom pb-2">Catalogue</h5>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" checked id="perm1">
+                        <label class="form-check-label" for="perm1">Voir les articles</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" checked id="perm2">
+                        <label class="form-check-label" for="perm2">Créer/Modifier des articles</label>
+                    </div>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" checked id="perm3">
+                        <label class="form-check-label" for="perm3">Supprimer des articles</label>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <h5 class="border-bottom pb-2">Commandes</h5>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" checked id="perm4">
+                        <label class="form-check-label" for="perm4">Valider les commandes</label>
+                    </div>
+                     <div class="form-check">
+                        <input class="form-check-input" type="checkbox" checked id="perm5">
+                        <label class="form-check-label" for="perm5">Voir l'historique complet</label>
+                    </div>
+                </div>
+
+                 <div class="mb-3">
+                    <h5 class="border-bottom pb-2">Système</h5>
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" checked id="perm6">
+                        <label class="form-check-label" for="perm6">Accès interface administration</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

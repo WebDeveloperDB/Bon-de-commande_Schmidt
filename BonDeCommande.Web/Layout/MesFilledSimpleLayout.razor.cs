@@ -122,11 +122,16 @@ namespace BonDeCommande.Web.Layout
                     SideBarMenu adminMenu = new SideBarMenu("settings", "Administration", ""); 
                     var adminPages = new List<PageInfos>
                     {
-                        new PageInfos("dashboard", "Vue d'ensemble", "admin")
+                        new PageInfos("dashboard", "Vue d'ensemble", "admin"),
+                        new PageInfos("inventory_2", "Articles", "admin/articles"),
+                        new PageInfos("group", "Utilisateurs", "admin/users"),
+                        new PageInfos("security", "Droits", "admin/rights"),
+                        new PageInfos("store", "Postes", "admin/posts")
                     };
                     adminMenu.SubMenu = adminPages.ToArray();
                     uiMenu.Add(adminMenu);
                 }
+
 
                 Menus = uiMenu.ToArray();
                 StateHasChanged();

@@ -1,10 +1,49 @@
 @page "/admin"
 @using MES.WebComponent.Layout
+@inherits MESPage
 
 <PageTitle>Administration</PageTitle>
 
-<div class="card p-5">
-    <h1>Espace Administrateur</h1>
-    <p>Bienvenue dans l'interface d'administration.</p>
-    <p><em>(Contenu réservé aux administrateurs)</em></p>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Administration</h1>
+</div>
+
+<!-- Overview Cards -->
+<div class="row">
+    <!-- Articles Card -->
+    <div class="col-md-3 mb-4">
+        <div class="card h-100 shadow-sm text-center p-4">
+            <span class="material-icons mb-3" style="font-size: 48px; color: #6200ea;">inventory_2</span>
+            <h3>Articles</h3>
+            <p>Gérer le catalogue articles.</p>
+            <a href="admin/articles" class="btn btn-outline-primary mt-auto">Gérer</a>
+        </div>
+    </div>
+    <!-- Users Card -->
+    <div class="col-md-3 mb-4">
+        <div class="card h-100 shadow-sm text-center p-4">
+            <span class="material-icons mb-3" style="font-size: 48px; color: #03a9f4;">group</span>
+            <h3>Utilisateurs</h3>
+            <p>Gérer les comptes utilisateurs.</p>
+            <a href="admin/users" class="btn btn-outline-primary mt-auto">Gérer</a>
+        </div>
+    </div>
+     <!-- Rights Card -->
+    <div class="col-md-3 mb-4">
+        <div class="card h-100 shadow-sm text-center p-4">
+            <span class="material-icons mb-3" style="font-size: 48px; color: #f44336;">security</span>
+            <h3>Droits</h3>
+            <p>Gérer les permissions.</p>
+            <a href="admin/rights" class="btn btn-outline-primary mt-auto">Gérer</a>
+        </div>
+    </div>
+     <!-- Posts Card -->
+    <div class="col-md-3 mb-4">
+        <div class="card h-100 shadow-sm text-center p-4">
+            <span class="material-icons mb-3" style="font-size: 48px; color: #ff9800;">store</span>
+            <h3>Postes</h3>
+            <p>Gérer les lieux.</p>
+            <a href="admin/posts" class="btn btn-outline-primary mt-auto">Gérer</a>
+        </div>
+    </div>
 </div>
