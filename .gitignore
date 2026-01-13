@@ -6,3 +6,4 @@
 *.userosscache
 *.sln.docstates
 *.slnLaunch.user
+.vscode/

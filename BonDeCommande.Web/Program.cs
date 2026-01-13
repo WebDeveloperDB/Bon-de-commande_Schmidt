@@ -95,7 +95,9 @@ public class Program
         MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));
         MESPage.SetPageInfos(typeof(Historique), new PageInfos[] { new PageInfos("history", "Historique") }, typeof(Home));
 
-        // Maintenant, construisez et exécutez l'application
+        builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
+
+        // Maintenant, construisez et exï¿½cutez l'application
         await builder.Build().RunAsync();
     }
 

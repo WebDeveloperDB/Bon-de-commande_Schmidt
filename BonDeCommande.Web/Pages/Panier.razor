@@ -1,3 +1,5 @@
+﻿@using BonDeCommande.Shared.Models
+
 @inherits MESPage
 @implements IDisposable
 @attribute [Route("/panier")]
@@ -57,7 +59,15 @@
         </div>
 
         <div class="bdc-actions">
-            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder" />
+            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder" Disabled="@_isLoading" />
+            
+            @if (_isLoading)
+            {
+                <div class="bdc-loading-overlay">
+                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="width: 30px; height: 30px; margin-right: 10px;" />
+                    <span>Téléchargement en cours...</span>
+                </div>
+            }
             <RadzenButton Text="Vider le panier" Icon="delete" ButtonStyle="ButtonStyle.Light" Click="ClearCart" />
             <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Secondary" Click="GoToHistory" />
         </div>
@@ -70,6 +80,13 @@
 </div>
 
 @code {
+
+    [Inject]
+    public HttpClient Http { get; set; } = default!;
+
+    [Inject]
+    public IJSRuntime JS { get; set; } = default!;
+
     [Inject]
     public required CartState Cart { get; set; }
 
@@ -81,6 +98,7 @@
 
     private string? _message;
     private bool _isError;
+    private bool _isLoading;
 
     protected override void OnInitialized()
     {
@@ -108,21 +126,66 @@
         Cart.Clear();
     }
 
-    private void CreateOrder()
+    private async Task CreateOrder()
     {
         _message = null;
         _isError = false;
 
         if (!Cart.IsValid())
         {
-            _message = "Panier vide ou quantites invalides.";
+            _message = "Panier vide ou quantités invalides.";
             _isError = true;
             return;
         }
 
-        var order = History.CreateFromCart(Cart);
-        Cart.Clear();
-        _message = $"Commande creee: {order.OrderNumber}";
+        try
+        {
+            var dto = new CartPdfDto
+            {
+                Site = Cart.Site,
+                Workstation = Cart.Workstation,
+                PreparationPost = Cart.PreparationPost,
+                Comment = Cart.Comment,
+                Lines = Cart.Lines.Select(l => new CartLinePdfDto
+                {
+                    ArticleId = l.ArticleId,
+                    Reference = l.Reference,
+                    Designation = l.Designation,
+                    Unit = l.Unit,
+                    Quantity = l.Quantity
+                }).ToList()
+            };
+
+            _isLoading = true;
+
+            var response = await Http.PostAsJsonAsync("api/v1/orders/create-pdf", dto);
+
+            if (!response.IsSuccessStatusCode)
+            {
+                _message = "Erreur lors de la création de la commande.";
+                _isError = true;
+                return;
+            }
+
+            var pdfBytes = await response.Content.ReadAsByteArrayAsync();
+
+            await JS.InvokeVoidAsync(
+                "downloadFile",
+                $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
+                Convert.ToBase64String(pdfBytes)
+            );
+
+            _message = "Commande créée et PDF téléchargé avec succès.";
+        }
+        catch (Exception ex)
+        {
+            _message = $"Erreur : {ex.Message}";
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
     }
 
     private void GoToHistory()

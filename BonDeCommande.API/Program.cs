@@ -12,6 +12,11 @@ using Microsoft.OpenApi.Models;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using QuestPDF.Infrastructure;
+
+QuestPDF.Settings.License = LicenseType.Community;
+QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
+QuestPDF.Settings.EnableCaching = true;
 
 var builder = WebApplication.CreateBuilder(args);
 
