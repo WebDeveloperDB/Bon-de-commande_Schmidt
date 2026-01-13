@@ -1,22 +1,22 @@
 {
   "Version": 1,
-  "WorkspaceRootPath": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\",
+  "WorkspaceRootPath": "C:\\Users\\eronh\\Documents\\bondecommande\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|c:\\users\\achraf\\downloads\\onedrive_1_07-01-2026\\bondecommande\\bondecommande\\bondecommande.web\\pages\\home.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}|BonDeCommande.API\\BonDeCommande.API.csproj|c:\\users\\eronh\\documents\\bondecommande\\bondecommande.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}|BonDeCommande.API\\BonDeCommande.API.csproj|solutionrelative:bondecommande.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|c:\\users\\eronh\\documents\\bondecommande\\bondecommande.web\\pages\\home.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|solutionrelative:bondecommande.web\\pages\\home.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|c:\\users\\achraf\\downloads\\onedrive_1_07-01-2026\\bondecommande\\bondecommande\\bondecommande.web\\layout\\mesfilledsimplelayout.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|c:\\users\\eronh\\documents\\bondecommande\\bondecommande.web\\layout\\mesfilledsimplelayout.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|solutionrelative:bondecommande.web\\layout\\mesfilledsimplelayout.razor.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
-      "AbsoluteMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|c:\\users\\achraf\\downloads\\onedrive_1_07-01-2026\\bondecommande\\bondecommande\\bondecommande.web\\layout\\mesfilledsimplelayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
+      "AbsoluteMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|c:\\users\\eronh\\documents\\bondecommande\\bondecommande.web\\layout\\mesfilledsimplelayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}",
       "RelativeMoniker": "D:0:0:{15E72DB4-60CB-4144-B879-9B666D46A40D}|BonDeCommande.Web\\BonDeCommande.Web.csproj|solutionrelative:bondecommande.web\\layout\\mesfilledsimplelayout.razor||{40D31677-CBC0-4297-A9EF-89D907823A98}"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}|BonDeCommande.API\\BonDeCommande.API.csproj|c:\\users\\achraf\\downloads\\onedrive_1_07-01-2026\\bondecommande\\bondecommande\\bondecommande.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
-      "RelativeMoniker": "D:0:0:{3AD5CD0B-117F-4AA0-899C-584715B1F2B4}|BonDeCommande.API\\BonDeCommande.API.csproj|solutionrelative:bondecommande.api\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,7 +26,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 92,
+          "SelectedChildIndex": 95,
           "Children": [
             {
               "$type": "Bookmark",
@@ -398,24 +398,23 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 1,
               "Title": "Home.razor.cs",
-              "DocumentMoniker": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Web\\Pages\\Home.razor.cs",
+              "DocumentMoniker": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.Web\\Pages\\Home.razor.cs",
               "RelativeDocumentMoniker": "BonDeCommande.Web\\Pages\\Home.razor.cs",
-              "ToolTip": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Web\\Pages\\Home.razor.cs",
+              "ToolTip": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.Web\\Pages\\Home.razor.cs",
               "RelativeToolTip": "BonDeCommande.Web\\Pages\\Home.razor.cs",
-              "ViewState": "AgIAAGgAAAAAAAAAAAAAwAAAAAAAAAAAAAAAAA==",
+              "ViewState": "AgIAAFUAAAAAAAAAAAAUwBIAAAAvAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-01-07T22:51:32.793Z",
-              "EditorCaption": ""
+              "WhenOpened": "2026-01-07T22:51:32.793Z"
             },
             {
               "$type": "Document",
-              "DocumentIndex": 1,
+              "DocumentIndex": 2,
               "Title": "MesFilledSimpleLayout.razor.cs",
-              "DocumentMoniker": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor.cs",
+              "DocumentMoniker": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor.cs",
               "RelativeDocumentMoniker": "BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor.cs",
-              "ToolTip": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor.cs",
+              "ToolTip": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor.cs",
               "RelativeToolTip": "BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor.cs",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAIBAAABAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
@@ -423,11 +422,11 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 2,
+              "DocumentIndex": 3,
               "Title": "MesFilledSimpleLayout.razor",
-              "DocumentMoniker": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor",
+              "DocumentMoniker": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor",
               "RelativeDocumentMoniker": "BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor",
-              "ToolTip": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor",
+              "ToolTip": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor",
               "RelativeToolTip": "BonDeCommande.Web\\Layout\\MesFilledSimpleLayout.razor",
               "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000759|",
@@ -435,15 +434,16 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
+              "DocumentIndex": 0,
               "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.API\\Program.cs",
+              "DocumentMoniker": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.API\\Program.cs",
               "RelativeDocumentMoniker": "BonDeCommande.API\\Program.cs",
-              "ToolTip": "C:\\Users\\Achraf\\Downloads\\OneDrive_1_07-01-2026\\BonDeCommande\\BonDeCommande\\BonDeCommande.API\\Program.cs",
+              "ToolTip": "C:\\Users\\eronh\\Documents\\bondecommande\\BonDeCommande.API\\Program.cs",
               "RelativeToolTip": "BonDeCommande.API\\Program.cs",
-              "ViewState": "AgIAAHIAAAAAAAAAAAAAADQAAAAhAAAAAAAAAA==",
+              "ViewState": "AgIAACcAAAAAAAAAAAAAAEEAAAAiAAAAAAAAAA==",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2026-01-07T22:09:40.515Z"
+              "WhenOpened": "2026-01-07T22:09:40.515Z",
+              "EditorCaption": ""
             }
           ]
         }

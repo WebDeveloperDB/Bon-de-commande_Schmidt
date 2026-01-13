@@ -2,7 +2,7 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build",
+            "label": "Build Solution",
             "command": "dotnet",
             "type": "process",
             "args": [
@@ -14,28 +14,80 @@
             "problemMatcher": "$msCompile"
         },
         {
-            "label": "publish",
+            "label": "Run API Service",
             "command": "dotnet",
             "type": "process",
             "args": [
-                "publish",
-                "${workspaceFolder}/BonDeCommande.sln",
-                "/property:GenerateFullPaths=true",
-                "/consoleloggerparameters:NoSummary;ForceNoAlign"
-            ],
-            "problemMatcher": "$msCompile"
-        },
-        {
-            "label": "watch",
-            "command": "dotnet",
-            "type": "process",
-            "args": [
-                "watch",
                 "run",
                 "--project",
-                "${workspaceFolder}/BonDeCommande.sln"
+                "${workspaceFolder}/BonDeCommande.API/BonDeCommande.API.csproj",
+                "--launch-profile",
+                "DEBUG"
             ],
-            "problemMatcher": "$msCompile"
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "csharp",
+                "pattern": {
+                    "regexp": "^\\s*Now listening on:\\s+(https?://\\S+)",
+                    "file": 1,
+                    "location": 2,
+                    "message": 0
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^\\s*(Building|Génération)\\.\\.\\.",
+                    "endsPattern": "^\\s*Now listening on:\\s+(https?://\\S+)"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "group": "runners"
+            }
+        },
+        {
+            "label": "Run Web Client",
+            "command": "dotnet",
+            "type": "process",
+            "args": [
+                "run",
+                "--project",
+                "${workspaceFolder}/BonDeCommande.Web/BonDeCommande.Web.csproj",
+                "--launch-profile",
+                "DEBUG"
+            ],
+            "isBackground": true,
+            "problemMatcher": {
+                "owner": "csharp",
+                "pattern": {
+                    "regexp": "^\\s*Now listening on:\\s+(https?://\\S+)",
+                    "file": 1,
+                    "location": 2,
+                    "message": 0
+                },
+                "background": {
+                    "activeOnStart": true,
+                    "beginsPattern": "^\\s*(Building|Génération)\\.\\.\\.",
+                    "endsPattern": "^\\s*Now listening on:\\s+(https?://\\S+)"
+                }
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "shared",
+                "group": "runners"
+            }
+        },
+        {
+            "label": "START PROJECT (Run All)",
+            "dependsOn": [
+                "Run API Service",
+                "Run Web Client"
+            ],
+            "problemMatcher": [],
+            "group": {
+                "kind": "test",
+                "isDefault": true
+            }
         }
     ]
 }
