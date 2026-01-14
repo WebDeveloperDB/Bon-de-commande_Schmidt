@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Web\\BonDeCommande.Web.csproj": {}
+    "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Web\\BonDeCommande.Web.csproj": {}
   },
   "projects": {
-    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
+    "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
+        "projectUniqueName": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
         "projectName": "BonDeCommande.Shared",
-        "projectPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
-        "packagesPath": "C:\\Users\\mmarc\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\obj\\",
+        "projectPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
+        "packagesPath": "C:\\Users\\nicole\\.nuget\\packages\\",
+        "outputPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\mmarc\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\nicole\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -66,24 +66,24 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.101/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.102/PortableRuntimeIdentifierGraph.json"
         }
       }
     },
-    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Web\\BonDeCommande.Web.csproj": {
+    "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Web\\BonDeCommande.Web.csproj": {
       "version": "1.1.2",
       "restore": {
-        "projectUniqueName": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Web\\BonDeCommande.Web.csproj",
+        "projectUniqueName": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Web\\BonDeCommande.Web.csproj",
         "projectName": "MES.WebTemplate",
-        "projectPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Web\\BonDeCommande.Web.csproj",
-        "packagesPath": "C:\\Users\\mmarc\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Web\\obj\\",
+        "projectPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Web\\BonDeCommande.Web.csproj",
+        "packagesPath": "C:\\Users\\nicole\\.nuget\\packages\\",
+        "outputPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Web\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\mmarc\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\nicole\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -99,8 +99,8 @@
           "net8.0-windows7.0": {
             "targetAlias": "net8.0-windows",
             "projectReferences": {
-              "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
-                "projectPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj"
+              "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
+                "projectPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj"
               }
             }
           }
@@ -165,13 +165,13 @@
             "Microsoft.NET.ILLink.Tasks": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[8.0.22, )",
+              "version": "[8.0.23, )",
               "autoReferenced": true
             },
             "Microsoft.NET.Sdk.WebAssembly.Pack": {
               "suppressParent": "All",
               "target": "Package",
-              "version": "[10.0.1, )",
+              "version": "[10.0.2, )",
               "autoReferenced": true
             },
             "Newtonsoft.Json": {
@@ -213,7 +213,7 @@
           "downloadDependencies": [
             {
               "name": "Microsoft.NETCore.App.Runtime.Mono.browser-wasm",
-              "version": "[8.0.22, 8.0.22]"
+              "version": "[8.0.23, 8.0.23]"
             }
           ],
           "frameworkReferences": {
@@ -221,7 +221,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.101/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.102/PortableRuntimeIdentifierGraph.json"
         }
       },
       "runtimes": {

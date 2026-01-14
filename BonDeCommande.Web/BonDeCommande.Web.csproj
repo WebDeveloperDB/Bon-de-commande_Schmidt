@@ -25,6 +25,9 @@
     <PackageReleaseNotes>Application WEB MES</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Pages\ajout_article.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Content Include="deploy.cmd" />
   </ItemGroup>
 

@@ -20,3 +20,14 @@ C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.
 C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\refint\BonDeCommande.Shared.dll
 C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.pdb
 C:\Users\mmarc\source\repos\BonDeCommande.Shared\obj\Debug\net8.0\ref\BonDeCommande.Shared.dll
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.deps.json
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.dll
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.pdb
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.GeneratedMSBuildEditorConfig.editorconfig
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.AssemblyInfoInputs.cache
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.AssemblyInfo.cs
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.csproj.CoreCompileInputs.cache
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.dll
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\refint\BonDeCommande.Shared.dll
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\BonDeCommande.Shared.pdb
+D:\nicole\Documents\bondecommande\bondecommande\BonDeCommande.Shared\obj\Debug\net8.0\ref\BonDeCommande.Shared.dll

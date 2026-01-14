@@ -1,15 +1,15 @@
 {
   "mainAssemblyName": "BonDeCommande.Web",
   "resources": {
-    "hash": "sha256-jCzi/CDKjMrYVouyISyT3eh/9nUaq5yXy2yXWe94JGQ=",
+    "hash": "sha256-Z2k+O6WwqXwjNtlvlJALC9Sgk56pxRAqNrPPSbrWkbM=",
     "jsModuleNative": {
-      "dotnet.native.js": "sha256-vtotCeXt2UD6oc459laJT32vBgigZ+eLoUmdeFkvYDk="
+      "dotnet.native.js": "sha256-NljIbpK/1KCj0+knpX8U77Rbl5kTtfFIuFjK7AuczEw="
     },
     "jsModuleRuntime": {
-      "dotnet.runtime.js": "sha256-6bV/iAemowb59rmItegP8VsxwWpWUNyMb0Q76Fvvsjo="
+      "dotnet.runtime.js": "sha256-TGUqQm2/C+r+yZ5BCjd72qyLw9wv0KPFKzKXk/giiyY="
     },
     "wasmNative": {
-      "dotnet.native.wasm": "sha256-I9mo79uNpf37/J/jYCGkW9F0w+mgb+ezeNdHNbQNvf0="
+      "dotnet.native.wasm": "sha256-2oXTIgIF6CRtacZxLfjueiJhJBKftH3jQkQwHv69Hjo="
     },
     "icu": {
       "icudt_CJK.dat": "sha256-SZLtQnRc0JkwqHab0VUVP7T3uBPSeYzxzDnpxPpUnHk=",
@@ -265,20 +265,20 @@
       "mscorlib.wasm": "sha256-K9gNrsN9UmPqLs6J/FrkiKpmkVGnHjjqUsc7YGvesCY=",
       "netstandard.wasm": "sha256-4emjlXLM9qW3t2tlII20SDylBgG4ueI0wy9nh5FMd8g=",
       "System.Private.CoreLib.wasm": "sha256-2DN4v7I/tabltDEPdIO8sDBB0tY8zOm+0CvHbMssXW4=",
-      "BonDeCommande.Shared.wasm": "sha256-fsxDCdLYbYLN1cEo+U2To+grOkQep7EK1YqeitKZjoQ=",
+      "BonDeCommande.Shared.wasm": "sha256-lnaSJJVSKSo49lx4kmo43ClLI92v3QnbkICuaYBrbVQ=",
       "MES.Contract.wasm": "sha256-UsNBCKwElDTZdWUbtRLOj7QF/SV1xZB/cU8lj8NHdjM=",
       "MES.Utilitaires.wasm": "sha256-isRtfBIPXTKZNuIFuX05SyGPwdCAnFiR82d9c9Lq2gQ=",
       "MES.Utilitaires.Web.wasm": "sha256-bPV5hPO/SGinsdRrFAd6GGLOOa1qFpMtvJR4OSGgHlU=",
       "MES.WebComponent.wasm": "sha256-mr2wKnwsz8e5clXldMnJQKW5OBNsr0IRmkCJey+3EMo=",
-      "BonDeCommande.Web.wasm": "sha256-uOzxZQ0dYjA8RWM6mRxdDHjKQo6/5qokZdHgGB6rxC8="
+      "BonDeCommande.Web.wasm": "sha256-Lj3aVT/BW69shODZ8Tiwr3gEcdT1KxW6FCvZR63uy5M="
     },
     "pdb": {
-      "BonDeCommande.Shared.pdb": "sha256-q5YGva94j+aaF+pzm9RS9fWH00cN6zUUtbKUl7xcGeY=",
+      "BonDeCommande.Shared.pdb": "sha256-YqEkHSHXHd+IUde/VuufxmF9NnqDhqJtn5psIEhFwOk=",
       "MES.Contract.pdb": "sha256-snFsxHP3NpcqEZUXLjIsgLD2XRRiF3BjrvmLA4SDoP0=",
       "MES.Utilitaires.pdb": "sha256-IGst1i/GSwvKS5ULnaLa64tDdwIJVcdN7xqzD6woTWA=",
       "MES.Utilitaires.Web.pdb": "sha256-ILcL0DeZs2+QL+XmCc1orjF/JTpeQluxEnTb8GoxVLo=",
       "MES.WebComponent.pdb": "sha256-ivw4xZSK7l7y7BWONCq6VAah64Gq7vVZZVzcffymWM0=",
-      "BonDeCommande.Web.pdb": "sha256-yn51iBbfUgcodbWUEzIBLHm4/Xn1R10edHiiDXZioB8="
+      "BonDeCommande.Web.pdb": "sha256-FJQKnJhBSXVUxqgcoSGTvbsB4ke8D7MZzybwM9Hcypc="
     },
     "satelliteResources": {
       "cs": {

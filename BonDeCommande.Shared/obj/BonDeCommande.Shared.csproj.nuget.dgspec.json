@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {}
+    "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {}
   },
   "projects": {
-    "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
+    "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
+        "projectUniqueName": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
         "projectName": "BonDeCommande.Shared",
-        "projectPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
-        "packagesPath": "C:\\Users\\mmarc\\.nuget\\packages\\",
-        "outputPath": "C:\\Users\\mmarc\\source\\repos\\BonDeCommande.Shared\\obj\\",
+        "projectPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\BonDeCommande.Shared.csproj",
+        "packagesPath": "C:\\Users\\nicole\\.nuget\\packages\\",
+        "outputPath": "D:\\nicole\\Documents\\bondecommande\\bondecommande\\BonDeCommande.Shared\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\mmarc\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\nicole\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -66,7 +66,7 @@
               "privateAssets": "all"
             }
           },
-          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.101/PortableRuntimeIdentifierGraph.json"
+          "runtimeIdentifierGraphPath": "C:\\Program Files\\dotnet\\sdk\\10.0.102/PortableRuntimeIdentifierGraph.json"
         }
       }
     }
