@@ -89,6 +89,8 @@ public class Program
         builder.Services.AddScoped<CatalogService>();
         builder.Services.AddScoped<CartState>();
         builder.Services.AddScoped<OrderHistoryStore>();
+        builder.Services.AddScoped<OrderService>();
+
 
         ///TODO:Define all Pages PagesInfos
         ///Used for breadcrumb
