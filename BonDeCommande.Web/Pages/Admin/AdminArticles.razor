@@ -1,13 +1,16 @@
 @page "/admin/articles"
 @inherits MESPage
+@inject Radzen.DialogService DialogService
 
 <PageTitle>Administration - Articles</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1>Gestion des Articles</h1>
-    <button class="btn btn-primary">
-        <span class="material-icons align-middle me-1">add</span> Nouveau
-    </button>
+
+    <RadzenButton Text="Nouveau"
+                  Icon="add"
+                  ButtonStyle="ButtonStyle.Primary"
+                  Click="OpenAjoutArticles"/>
 </div>
 
 <BonDeCommande.Web.Pages.Admin.Components.AdminTabs ActiveTab="articles" />
@@ -62,3 +65,28 @@
         </table>
     </div>
 </div>
+
+@code {
+    void OpenAjoutArticles()
+    {
+        DialogService.Open<AjoutArticles>(
+            "",
+
+            new Dictionary<string, object>
+            {
+                { "OnClose", EventCallback.Factory.Create(this, CloseDialog) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "750px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
+    }
+
+    void CloseDialog()
+    {
+        DialogService.Close();
+    }
+}
