@@ -11,25 +11,6 @@ namespace BonDeCommande.API.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.EnsureSchema(
-                name: "dbo");
-
-            migrationBuilder.CreateTable(
-                name: "Roles",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Name = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: true),
-                    IsActive = table.Column<bool>(type: "bit", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Roles", x => x.Id);
-                });
-
             migrationBuilder.CreateTable(
                 name: "Sites",
                 columns: table => new
@@ -46,32 +27,6 @@ namespace BonDeCommande.API.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Sites", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "TAB_MES_COMMANDES_INFOS",
-                schema: "dbo",
-                columns: table => new
-                {
-                    PK_NumCommande = table.Column<int>(type: "int", nullable: false),
-                    PK_Agence = table.Column<string>(type: "nvarchar(450)", nullable: false),
-                    TypeCommande = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Flux = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    Agence = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    NumCommande = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ID_AS400 = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    ID_EstEnProd = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    EtatCoherence = table.Column<int>(type: "int", nullable: true),
-                    RangPDL = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    LivraisonContenantPDL = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    NumCommandeClient = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CodeProjet = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CodeConsommateur = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    RegroupementConsommateur = table.Column<string>(type: "nvarchar(max)", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_TAB_MES_COMMANDES_INFOS", x => new { x.PK_NumCommande, x.PK_Agence });
                 });
 
             migrationBuilder.CreateTable(
@@ -133,7 +88,7 @@ namespace BonDeCommande.API.Migrations
                         .Annotation("SqlServer:Identity", "1, 1"),
                     Name = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Email = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
-                    RoleId = table.Column<int>(type: "int", nullable: false),
+                    Role = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     WorkPostId = table.Column<int>(type: "int", nullable: true),
                     SiteId = table.Column<int>(type: "int", nullable: true),
                     IsActive = table.Column<bool>(type: "bit", nullable: false),
@@ -143,12 +98,6 @@ namespace BonDeCommande.API.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Users", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_Users_Roles_RoleId",
-                        column: x => x.RoleId,
-                        principalTable: "Roles",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_Users_Sites_SiteId",
                         column: x => x.SiteId,
@@ -300,11 +249,6 @@ namespace BonDeCommande.API.Migrations
                 column: "WorkPostId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_RoleId",
-                table: "Users",
-                column: "RoleId");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Users_SiteId",
                 table: "Users",
                 column: "SiteId");
@@ -330,10 +274,6 @@ namespace BonDeCommande.API.Migrations
                 name: "OrderLines");
 
             migrationBuilder.DropTable(
-                name: "TAB_MES_COMMANDES_INFOS",
-                schema: "dbo");
-
-            migrationBuilder.DropTable(
                 name: "Articles");
 
             migrationBuilder.DropTable(
@@ -341,9 +281,6 @@ namespace BonDeCommande.API.Migrations
 
             migrationBuilder.DropTable(
                 name: "Users");
-
-            migrationBuilder.DropTable(
-                name: "Roles");
 
             migrationBuilder.DropTable(
                 name: "WorkPosts");

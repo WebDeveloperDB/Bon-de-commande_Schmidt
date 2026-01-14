@@ -13,7 +13,7 @@ namespace BonDeCommande.API.Models
         public int OrderId { get; set; }
 
         [ForeignKey(nameof(OrderId))]
-        public virtual OrderBdc Order { get; set; } = null!;
+        public virtual Order Order { get; set; } = null!;
 
         [Required]
         public int ArticleId { get; set; }

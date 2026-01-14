@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace BonDeCommande.API.Models
 {
     [Table("Orders")]
-    public class OrderBdc
+    public class Order
     {
         [Key]
         public int Id { get; set; }

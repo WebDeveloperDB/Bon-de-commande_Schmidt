@@ -12,7 +12,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BonDeCommande.API.Migrations
 {
     [DbContext(typeof(MESDbContext))]
-    [Migration("20260113104302_InitialCreate")]
+    [Migration("20260114110211_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -24,58 +24,6 @@ namespace BonDeCommande.API.Migrations
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
-
-            modelBuilder.Entity("BonDeCommande.API.Model.Order", b =>
-                {
-                    b.Property<int>("PK_NumCommande")
-                        .HasColumnType("int");
-
-                    b.Property<string>("PK_Agence")
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("Agence")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CodeConsommateur")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("CodeProjet")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<int?>("EtatCoherence")
-                        .HasColumnType("int");
-
-                    b.Property<string>("Flux")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ID_AS400")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ID_EstEnProd")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("LivraisonContenantPDL")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("NumCommande")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("NumCommandeClient")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("RangPDL")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("RegroupementConsommateur")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("TypeCommande")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("PK_NumCommande", "PK_Agence");
-
-                    b.ToTable("TAB_MES_COMMANDES_INFOS", "dbo");
-                });
 
             modelBuilder.Entity("BonDeCommande.API.Models.Article", b =>
                 {
@@ -154,7 +102,7 @@ namespace BonDeCommande.API.Migrations
                     b.ToTable("ArticleWorkPostAuthorizations");
                 });
 
-            modelBuilder.Entity("BonDeCommande.API.Models.OrderBdc", b =>
+            modelBuilder.Entity("BonDeCommande.API.Models.Order", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -242,34 +190,6 @@ namespace BonDeCommande.API.Migrations
                     b.ToTable("OrderLines");
                 });
 
-            modelBuilder.Entity("BonDeCommande.API.Models.Role", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Description")
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Roles");
-                });
-
             modelBuilder.Entity("BonDeCommande.API.Models.Site", b =>
                 {
                     b.Property<int>("Id")
@@ -330,8 +250,10 @@ namespace BonDeCommande.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<int>("RoleId")
-                        .HasColumnType("int");
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int?>("SiteId")
                         .HasColumnType("int");
@@ -343,8 +265,6 @@ namespace BonDeCommande.API.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("RoleId");
 
                     b.HasIndex("SiteId");
 
@@ -418,7 +338,7 @@ namespace BonDeCommande.API.Migrations
                     b.Navigation("WorkPost");
                 });
 
-            modelBuilder.Entity("BonDeCommande.API.Models.OrderBdc", b =>
+            modelBuilder.Entity("BonDeCommande.API.Models.Order", b =>
                 {
                     b.HasOne("BonDeCommande.API.Models.WorkPost", "PreparationPost")
                         .WithMany("PreparationOrders")
@@ -452,7 +372,7 @@ namespace BonDeCommande.API.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.HasOne("BonDeCommande.API.Models.OrderBdc", "Order")
+                    b.HasOne("BonDeCommande.API.Models.Order", "Order")
                         .WithMany("OrderLines")
                         .HasForeignKey("OrderId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -465,12 +385,6 @@ namespace BonDeCommande.API.Migrations
 
             modelBuilder.Entity("BonDeCommande.API.Models.User", b =>
                 {
-                    b.HasOne("BonDeCommande.API.Models.Role", "Role")
-                        .WithMany("Users")
-                        .HasForeignKey("RoleId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
                     b.HasOne("BonDeCommande.API.Models.Site", "Site")
                         .WithMany("Users")
                         .HasForeignKey("SiteId");
@@ -479,8 +393,6 @@ namespace BonDeCommande.API.Migrations
                         .WithMany("Users")
                         .HasForeignKey("WorkPostId")
                         .OnDelete(DeleteBehavior.SetNull);
-
-                    b.Navigation("Role");
 
                     b.Navigation("Site");
 
@@ -505,14 +417,9 @@ namespace BonDeCommande.API.Migrations
                     b.Navigation("OrderLines");
                 });
 
-            modelBuilder.Entity("BonDeCommande.API.Models.OrderBdc", b =>
+            modelBuilder.Entity("BonDeCommande.API.Models.Order", b =>
                 {
                     b.Navigation("OrderLines");
-                });
-
-            modelBuilder.Entity("BonDeCommande.API.Models.Role", b =>
-                {
-                    b.Navigation("Users");
                 });
 
             modelBuilder.Entity("BonDeCommande.API.Models.Site", b =>

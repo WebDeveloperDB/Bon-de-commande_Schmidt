@@ -18,10 +18,8 @@ namespace BonDeCommande.API.Models
         public string Email { get; set; } = string.Empty;
 
         [Required]
-        public int RoleId { get; set; }
-
-        [ForeignKey(nameof(RoleId))]
-        public virtual Role Role { get; set; } = null!;
+        [MaxLength(50)]
+        public string Role { get; set; } = "Utilisateur";
 
         public int? WorkPostId { get; set; }
 
@@ -39,6 +37,6 @@ namespace BonDeCommande.API.Models
 
         public DateTime? UpdatedAt { get; set; }
 
-        public virtual ICollection<OrderBdc> Orders { get; set; } = new List<OrderBdc>();
+        public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
     }
 }

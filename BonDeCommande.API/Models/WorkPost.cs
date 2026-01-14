@@ -30,9 +30,9 @@ namespace BonDeCommande.API.Models
 
         public virtual ICollection<User> Users { get; set; } = new List<User>();
 
-        public virtual ICollection<OrderBdc> Orders { get; set; } = new List<OrderBdc>();
+        public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
 
-        public virtual ICollection<OrderBdc> PreparationOrders { get; set; } = new List<OrderBdc>();
+        public virtual ICollection<Order> PreparationOrders { get; set; } = new List<Order>();
 
         public virtual ICollection<Article> ArticlesToPrepare { get; set; } = new List<Article>();
 
