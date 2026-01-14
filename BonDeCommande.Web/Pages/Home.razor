@@ -14,10 +14,11 @@
                 et suivez l'avancement sans email manuel.
             </p>
             <div class="bdc-hero-actions">
-                <RadzenButton Text="Commander maintenant" Icon="inventory_2" ButtonStyle="ButtonStyle.Primary" Click="GoToCatalogueSection" />
-                <RadzenButton Text="@($"Panier ({Cart.TotalLines})")" Icon="shopping_cart" ButtonStyle="ButtonStyle.Secondary" Click="GoToCart" Disabled="@(Cart.TotalLines == 0)" />
-                <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Light" Click="GoToHistory" />
+                <RadzenButton Text="Commander maintenant" Icon="inventory_2" ButtonStyle="ButtonStyle.Primary" Click="OrderNow" Disabled="@_isLoading" />
+                <RadzenButton Text="@($"Panier ({Cart.TotalLines})")" Icon="shopping_cart" ButtonStyle="ButtonStyle.Secondary" Click="GoToCart" Disabled="@(Cart.TotalLines == 0 || _isLoading)" />
+                <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Light" Click="GoToHistory" Disabled="@_isLoading" />
             </div>
+
         </div>
         <div class="bdc-hero-right">
             <div class="bdc-stat-grid">

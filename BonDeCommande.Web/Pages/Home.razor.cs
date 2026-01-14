@@ -16,12 +16,18 @@ namespace BonDeCommande.Web.Pages
         [Inject]
         public required NavigationManager Navigation { get; set; }
 
+        [Inject]
+        public required OrderService Order { get; set; }
+
+
         public const string Uri = "/catalogue";
 
         private readonly DateTime _today = DateTime.Today;
         private List<ArticleDto> _articles = new();
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
+        private bool _isLoading = false;
+
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         private int SoonExpiringCount => _articles.Count(a => a.AvailableTo.HasValue && a.AvailableTo.Value.Date >= _today.Date && a.AvailableTo.Value.Date <= _today.AddDays(7));
@@ -108,6 +114,26 @@ namespace BonDeCommande.Web.Pages
         {
             Navigation.NavigateTo("/catalogue#catalogue");
         }
+
+        private async Task OrderNow()
+        {
+            if (Cart.IsEmpty)
+            {
+                GoToCatalogueSection();
+                return;
+            }
+
+            _isLoading = true;
+            try
+            {
+                await Order.CreateOrderAndDownloadPdfAsync();
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+        }
+
 
         public void Dispose()
         {

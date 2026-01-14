@@ -89,6 +89,8 @@ public class Program
         builder.Services.AddScoped<CatalogService>();
         builder.Services.AddScoped<CartState>();
         builder.Services.AddScoped<OrderHistoryStore>();
+        builder.Services.AddScoped<OrderService>();
+
 
         ///TODO:Define all Pages PagesInfos
         ///Used for breadcrumb
@@ -100,6 +102,8 @@ public class Program
         MESPage.SetPageInfos(typeof(AdminPosts), new PageInfos[] { new PageInfos("store", "Postes") }, typeof(AdminDashboard));
         MESPage.SetPageInfos(typeof(AdminRights), new PageInfos[] { new PageInfos("security", "Droits") }, typeof(AdminDashboard));
         MESPage.SetPageInfos(typeof(AdminUsers), new PageInfos[] { new PageInfos("group", "Utilisateurs") }, typeof(AdminDashboard));
+
+        builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
 
         // Maintenant, construisez et ex�cutez l'application
         await builder.Build().RunAsync();
