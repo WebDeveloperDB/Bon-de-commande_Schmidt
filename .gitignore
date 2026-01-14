@@ -1,9 +1,18 @@
+# Visual Studio
 .vs/
-**/bin/
-**/obj/
+bin/
+obj/
+
+# Build outputs
 *.user
 *.suo
-*.userosscache
-*.sln.docstates
-*.slnLaunch.user
+*.cache
+*.log
+
+# Rider / VS Code
+.idea/
 .vscode/
+
+# OS
+Thumbs.db
+.DS_Store
