@@ -50,7 +50,7 @@ String secret = builder.Configuration["JWTSettings:SecretKey"] ?? throw new Null
 ///TODO:Change var to match your need
 //Use siteA or levelA or both if you need to setup on multiple server depending your needs
 String alias = environment.Site.ToString();
-String logConnectionString = builder.Configuration[String.Format("ConnectionStrings_{0}:Log", alias)] ?? throw new NullReferenceException("Missing log connection string in settings !");
+String logConnectionString = builder.Configuration[String.Format("ConnectionStrings_{0}:Log", alias)] ?? "";
 TypeInfoLog maxLogLevel = environment.GetLogLevel();
 String logTableName = "TAB_LOG_BonDeCommande";//Default log table
 String logIncomingTableName = "TAB_LOG_BonDeCommande_IncomingMessages";//Standard incoming log table
@@ -95,7 +95,7 @@ Type logEntity = typeof(ApiLog);//Class used to log in default table through ent
 builder.Services.AddScoped<ControllerSettings>(s => new ControllerSettings(maxLogLevel, logConnectionString, logTableName, logScheme, "DateHeure", logEntity, logFile, logSource));
 
 ///TODO:Change to match your need, if necessery, duplicate thoses line & MESDbContext class to add more db
-String dataConnectionString = builder.Configuration[String.Format("ConnectionStrings_{0}:Data", alias)] ?? throw new NullReferenceException("Missing data connection string in settings !");
+String dataConnectionString = builder.Configuration[String.Format("ConnectionStrings_{0}:Data", alias)] ?? "";
 builder.Services.AddScoped<MESDbContext>(s => new MESDbContext(dataConnectionString));
 
 builder.Services.AddCors(options =>
@@ -205,7 +205,7 @@ app.UseAuthorization();
 //option.LogIncomingHeader = false;
 //endpointOptions.Add(option);
 
-if (enableWindowsEventLog)
+if (enableWindowsEventLog && !string.IsNullOrEmpty(logConnectionString))
 {
     app.UseMiddleware<ApiMiddelware>(
             new MiddelwareSettings(

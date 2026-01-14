@@ -8,6 +8,7 @@ namespace BonDeCommande.API.Pdf
     public class BonDeCommandeDocument : IDocument
     {
         private readonly CartPdfDto _data;
+        private readonly DateTime _generationDate = DateTime.Now;
 
         public BonDeCommandeDocument(CartPdfDto data)
         {
@@ -51,7 +52,7 @@ namespace BonDeCommande.API.Pdf
                     row.ConstantItem(150).Column(dateCol =>
                     {
                         dateCol.Item().Text("Date de recommande");
-                        dateCol.Item().Border(2).Background(Colors.White).Padding(5).AlignCenter().Text($"{DateTime.Now:dd/MM/yyyy} {DateTime.Now:HH:mm:ss}").Bold();
+                        dateCol.Item().Border(2).Background(Colors.White).Padding(5).AlignCenter().Text($"{_generationDate:dd/MM/yyyy} {_generationDate:HH:mm:ss}").Bold();
                         
                         dateCol.Item().PaddingTop(5).Text("Date de livraison");
                         dateCol.Item().Border(2).Background(Colors.White).Padding(5).ShowOnce().Height(25);
@@ -78,22 +79,26 @@ namespace BonDeCommande.API.Pdf
 
                     table.Header(header =>
                     {
-                        header.Cell().RowSpan(1).Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle().Text("N° Art.").Bold();
-                        header.Cell().RowSpan(1).Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle().Text("Désignation").Bold();
-                        header.Cell().RowSpan(1).Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle().Text("Unité").Bold();
-                        header.Cell().RowSpan(1).Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle().Text("Lieu de\nstockage").Bold();
-                        header.Cell().RowSpan(1).Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle().Text("Qté cdée").Bold();
-                        header.Cell().RowSpan(1).Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle().Text("Qté livrée").Bold();
+                        static IContainer Style(IContainer container) => container.Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle();
+
+                        header.Cell().Element(Style).Text("N° Art.").Bold();
+                        header.Cell().Element(Style).Text("Désignation").Bold();
+                        header.Cell().Element(Style).Text("Unité").Bold();
+                        header.Cell().Element(Style).Text("Lieu de\nstockage").Bold();
+                        header.Cell().Element(Style).Text("Qté cdée").Bold();
+                        header.Cell().Element(Style).Text("Qté livrée").Bold();
                     });
 
                     foreach (var line in _data.Lines)
                     {
-                        table.Cell().Border(1).Padding(2).AlignCenter().AlignMiddle().Text(line.Reference ?? "");
-                        table.Cell().Border(1).Padding(2).AlignLeft().AlignMiddle().Text(line.Designation ?? "");
-                        table.Cell().Border(1).Padding(2).AlignCenter().AlignMiddle().Text(line.Unit ?? "");
-                        table.Cell().Border(1).Padding(2).Text("");
-                        table.Cell().Border(1).Padding(2).AlignCenter().AlignMiddle().Text(line.Quantity.ToString("0.##"));
-                        table.Cell().Border(1).Padding(2).Text("");
+                        static IContainer CellStyle(IContainer container) => container.Border(1).Padding(2).AlignMiddle();
+
+                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Reference ?? "");
+                        table.Cell().Element(CellStyle).AlignLeft().Text(line.Designation ?? "");
+                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Unit ?? "");
+                        table.Cell().Element(CellStyle).Text("");
+                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Quantity.ToString("0.##"));
+                        table.Cell().Element(CellStyle).Text("");
                     }
                 });
 
@@ -108,7 +113,7 @@ namespace BonDeCommande.API.Pdf
         {
             container.Row(row =>
             {
-                row.RelativeItem().AlignCenter().Text(DateTime.Now.ToString("dd/MM/yyyy"));
+                row.RelativeItem().AlignCenter().Text(_generationDate.ToString("dd/MM/yyyy"));
                 row.RelativeItem().AlignRight().Text(x =>
                 {
                     x.Span("Page ");
