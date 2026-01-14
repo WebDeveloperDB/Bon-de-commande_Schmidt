@@ -45,6 +45,8 @@ public class Program
         string envController = builder.Configuration["Api:EnvironmentController"] ?? throw new Exception("missing Api:EnvironmentController settings !");
         string logController = builder.Configuration["Api:LogController"] ?? throw new Exception("missing Api:LogController settings !");
 
+        builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
+
         builder.RootComponents.Add<App>("#app");
         builder.RootComponents.Add<HeadOutlet>("head::after");
 
@@ -89,6 +91,7 @@ public class Program
         builder.Services.AddScoped<CatalogService>();
         builder.Services.AddScoped<CartState>();
         builder.Services.AddScoped<OrderHistoryStore>();
+        builder.Services.AddScoped<UserService>();
 
         ///TODO:Define all Pages PagesInfos
         ///Used for breadcrumb

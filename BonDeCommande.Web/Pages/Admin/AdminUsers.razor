@@ -1,5 +1,8 @@
 @page "/admin/users"
 @inherits MESPage
+@using BonDeCommande.Web.Services
+@using BonDeCommande.Shared.Models
+@inject UserService UserService
 
 <PageTitle>Administration - Utilisateurs</PageTitle>
 
@@ -25,50 +28,56 @@
                 </tr>
             </thead>
             <tbody>
-                <!-- Mock Data -->
-                <tr>
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">JD</div>
-                            <div>John Doe</div>
-                        </div>
-                    </td>
-                    <td>john.doe@exemple.com</td>
-                    <td>Administrateur</td>
-                    <td><span class="badge bg-success">Actif</span></td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                    </td>
-                </tr>
-                <tr>
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <div class="bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">AM</div>
-                            <div>Alice Martin</div>
-                        </div>
-                    </td>
-                    <td>alice.martin@exemple.com</td>
-                    <td>Utilisateur</td>
-                    <td><span class="badge bg-success">Actif</span></td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                    </td>
-                </tr>
-                 <tr>
-                    <td>
-                        <div class="d-flex align-items-center">
-                            <div class="bg-secondary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">PB</div>
-                            <div>Paul Bernard</div>
-                        </div>
-                    </td>
-                    <td>paul.bernard@exemple.com</td>
-                    <td>Magasinier</td>
-                    <td><span class="badge bg-secondary">Inactif</span></td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                    </td>
-                </tr>
+                @if (users == null)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center p-3">Chargement...</td>
+                    </tr>
+                }
+                else if (users.Count == 0)
+                {
+                    <tr>
+                        <td colspan="5" class="text-center p-3">Aucun utilisateur trouvé.</td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var user in users)
+                    {
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">
+                                        @(user.Name.Length > 1 ? user.Name.Substring(0, 2).ToUpper() : user.Name.ToUpper())
+                                    </div>
+                                    <div>@user.Name</div>
+                                </div>
+                            </td>
+                            <td>@user.Email</td>
+                            <td>@user.RoleId <!-- TODO: Display Role Name if available --></td>
+                            <td>
+                                @if(user.IsActive) {
+                                    <span class="badge bg-success">Actif</span>
+                                } else {
+                                    <span class="badge bg-secondary">Inactif</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                            </td>
+                        </tr>
+                    }
+                }
             </tbody>
         </table>
     </div>
 </div>
+
+@code {
+    private List<User> users;
+
+    protected override async Task OnInitializedAsync()
+    {
+        users = await UserService.GetUsersAsync();
+    }
+}
