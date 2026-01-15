@@ -4,10 +4,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace BonDeCommande.API.Controllers
 {
-    /// <summary>
-    /// Contrôleur pour tester la connexion à la base de données
-    /// </summary>
-    [Route("api/[controller]")]
+    
+    [Route("api/[controller]" )]
     [ApiController]
     public class TestConnectionController : ControllerBase
     {
@@ -18,16 +16,13 @@ namespace BonDeCommande.API.Controllers
             _context = context;
         }
 
-        /// <summary>
-        /// Test simple de connexion à la base de données
-        /// GET: api/TestConnection
-        /// </summary>
+        
         [HttpGet]
         public async Task<IActionResult> TestConnection()
         {
             try
             {
-                // Tester si on peut se connecter
+                
                 bool canConnect = await _context.Database.CanConnectAsync();
 
                 if (!canConnect)
@@ -39,7 +34,7 @@ namespace BonDeCommande.API.Controllers
                     });
                 }
 
-                // Compter le nombre d'enregistrements dans chaque table
+               
                 var stats = new
                 {
                     Success = true,
@@ -70,10 +65,7 @@ namespace BonDeCommande.API.Controllers
             }
         }
 
-        /// <summary>
-        /// Récupère tous les utilisateurs (exemple simple)
-        /// GET: api/TestConnection/users
-        /// </summary>
+       
         [HttpGet("users")]
         public async Task<IActionResult> GetUsers()
         {
@@ -112,10 +104,7 @@ namespace BonDeCommande.API.Controllers
             }
         }
 
-        /// <summary>
-        /// Récupère tous les articles
-        /// GET: api/TestConnection/articles
-        /// </summary>
+      
         [HttpGet("articles")]
         public async Task<IActionResult> GetArticles()
         {
@@ -153,10 +142,6 @@ namespace BonDeCommande.API.Controllers
             }
         }
 
-        /// <summary>
-        /// Récupère toutes les commandes avec leurs détails
-        /// GET: api/TestConnection/orders
-        /// </summary>
         [HttpGet("orders")]
         public async Task<IActionResult> GetOrders()
         {
@@ -205,3 +190,4 @@ namespace BonDeCommande.API.Controllers
         }
     }
 }
+

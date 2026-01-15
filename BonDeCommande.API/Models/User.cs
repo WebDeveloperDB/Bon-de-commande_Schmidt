@@ -39,4 +39,5 @@ namespace BonDeCommande.API.Models
 
         public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
     }
+
 }

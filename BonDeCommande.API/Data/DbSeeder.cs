@@ -3,17 +3,13 @@ using BonDeCommande.API.Models;
 
 namespace BonDeCommande.API.Data
 {
-    /// <summary>
-    /// Classe pour insérer des données de test dans la base de données
-    /// </summary>
+    
     public static class DbSeeder
     {
-        /// <summary>
-        /// Ajoute des données de test si la base est vide
-        /// </summary>
+       
         public static void SeedData(MESDbContext context)
         {
-            // Vérifier si des données existent déjà
+          
             if (context.Sites.Any())
             {
                 Console.WriteLine("?? La base contient déjà des données. Seed ignoré.");
@@ -22,7 +18,7 @@ namespace BonDeCommande.API.Data
 
             Console.WriteLine("?? Insertion de données de test...");
 
-            // 1. Créer des Sites
+          
             var site1 = new Site
             {
                 Name = "Site Mulhouse",
@@ -43,7 +39,7 @@ namespace BonDeCommande.API.Data
             context.SaveChanges();
             Console.WriteLine("? 2 sites créés");
 
-            // 2. Créer des Postes de Travail
+           
             var posteReception = new WorkPost
             {
                 Name = "Réception",
@@ -72,7 +68,7 @@ namespace BonDeCommande.API.Data
             context.SaveChanges();
             Console.WriteLine("? 3 postes de travail créés");
 
-            // 3. Créer des Utilisateurs avec rôles
+           
             var user1 = new User
             {
                 Name = "Jean Dupont",
@@ -117,7 +113,7 @@ namespace BonDeCommande.API.Data
             context.SaveChanges();
             Console.WriteLine("? 4 utilisateurs créés");
 
-            // 4. Créer des Articles
+         
             var article1 = new Article
             {
                 Reference = "ART-001",
@@ -164,7 +160,7 @@ namespace BonDeCommande.API.Data
             context.SaveChanges();
             Console.WriteLine("? 4 articles créés");
 
-            // 5. Créer des Autorisations Article/Poste
+            
             var auth1 = new ArticleWorkPostAuthorization
             {
                 ArticleId = article1.Id,
@@ -197,7 +193,7 @@ namespace BonDeCommande.API.Data
             context.SaveChanges();
             Console.WriteLine("? 4 autorisations créées");
 
-            // 6. Créer des Commandes
+         
             var order1 = new Order
             {
                 OrderNumber = "BDC-2024-001",
@@ -223,7 +219,7 @@ namespace BonDeCommande.API.Data
             context.SaveChanges();
             Console.WriteLine("? 2 commandes créées");
 
-            // 7. Créer des Lignes de Commande
+          
             var line1 = new OrderLine
             {
                 OrderId = order1.Id,
