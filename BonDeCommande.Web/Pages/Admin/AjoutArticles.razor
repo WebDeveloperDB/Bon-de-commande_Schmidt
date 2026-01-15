@@ -1,0 +1,146 @@
+﻿<div class="bdc-page bdc-admin">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <h2>Ajouter article</h2>
+            <div class="bdc-muted">Les champs marqués * sont obligatoires</div>
+        </div>
+
+        <div class="bdc-form-group">
+            <h3>Identification</h3>
+
+            <div class="bdc-form-row">
+                <label>Référence *</label>
+                <RadzenTextBox @bind-Value="Reference" 
+                                Style="width:100%"
+                               Placeholder="ex: 10509" />
+            </div>
+
+            <div class="bdc-form-row">
+                <label>Désignation *</label>
+                <RadzenTextBox @bind-Value="Designation"
+                               Style="width:100%"
+                               Placeholder="ex: description et taille de l'object'" />
+
+            </div>
+        </div>
+
+        <div class="bdc-form-group">
+            <h3>Logistique</h3>
+
+            <div class="bdc-form-row">
+                <label>Unité *</label>
+                <RadzenTextBox @bind-Value="Unite"
+                               Placeholder="ex: boîte, paire, pièce"
+                               Style="width:100%" />
+            </div>
+
+
+            <div class="bdc-form-row">
+                <label>Quantité</label>
+                <RadzenNumeric TValue="int"
+                               @bind-Value="Quantite"
+                               Min="1"
+                               Step="1"
+                               Style="width:100%" />
+            </div>
+
+        </div>
+
+        <div class="bdc-form-group">
+            <h3>Disponibilité</h3>
+
+            <div class="bdc-form-row">
+                <label>Début</label>
+
+                <RadzenDatePicker TValue="DateTime ?"
+                                  @bind-Value="Debut"
+                                  Disabled="@Permanent"
+                                  ShowTime="false"
+                                  DateFormat="dd/MM/yyyy"
+                                  Style="width:100%" />
+            </div>
+
+            <div class="bdc-form-row">
+                <label>Fin</label>
+                <RadzenDatePicker TValue="DateTime ?"
+                                  @bind-Value="Fin"
+                                  Disabled="@Permanent"
+                                  ShowTime="false"
+                                  Style="width:100%" />
+            </div>
+
+            <div class="bdc-form-row">
+                <RadzenCheckBox TValue="bool"
+                                @bind-Value="Permanent"
+                                Change="OnPermanentChanged" />
+
+                <label>Disponible en permanence</label>
+            </div>
+        </div>
+
+        <div class="bdc-form-group">
+            <h3>Poste de préparation</h3>
+
+            <div class="bdc-form-row">
+                <RadzenDropDown TValue="string"
+                                @bind-Value="PostePreparation" 
+                                Style="width:100%" />
+            </div>
+        </div>
+
+        <div class="bdc-form-actions">
+            <RadzenButton Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" Click="Save" />
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="Cancel" />
+        </div>
+    </section>
+
+</div>
+
+
+<style>
+    /* Styles for this specific component (scoped to this page) */
+    .bdc-header-title {
+        text-align: center;
+        width: 100%;
+    }
+
+    .button-container {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 20px;
+    }
+
+    .bdc-form-actions {
+        text-align: center;
+        margin-top : 30px;
+    }
+</style>
+
+
+@code {
+    string Reference;
+    string Designation;
+    string Unite;
+    DateTime? Debut;
+    DateTime? Fin;
+    bool Permanent;
+    string PostePreparation;
+    int Quantite = 1;
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    void Cancel() => OnClose.InvokeAsync();
+    void Save() => OnClose.InvokeAsync(); // front-only for now
+
+    void OnPermanentChanged(bool value)
+    {
+        Permanent = value;
+
+        if (Permanent)
+        {
+            Debut = null;
+            Fin = null;
+        }
+    }
+
+}
