@@ -15,7 +15,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyDescriptionAttribute(("Socle API de base.\nAuth avec token JWT, log SQL, config multi env.\nControlleurs e" +
     "nvironnement et log"))]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.1.2.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.1.2+5766ca36e3cf81482701bd64e7b6aca4604aca2b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.1.2+e210b43d50084347d0f3db3e1f9492025d1126d7")]
 [assembly: System.Reflection.AssemblyProductAttribute("MES.APITemplate2")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BonDeCommande.API")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.1.2.0")]

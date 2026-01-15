@@ -1,0 +1,15 @@
+# Visual Studio
+.vs/
+bin/*
+obj/*
+# Build outputs
+*.user
+*.suo
+*.cache
+*.log
+# Rider / VS Code
+.idea/
+.vscode/
+# OS
+Thumbs.db
+.DS_Store

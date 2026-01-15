@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "BonDeCommande.Web",
   "resources": {
-    "hash": "sha256-FcuPMHyIR8UYfj5NEWJUUlCEgE3wQet48oaWc7ozkRc=",
+    "hash": "sha256-JBZjRnu0zSyBPiISHAhA1kpYY9QxFDxlt0YtmDH7Y/Y=",
     "jsModuleNative": {
       "dotnet.native.js": "sha256-vtotCeXt2UD6oc459laJT32vBgigZ+eLoUmdeFkvYDk="
     },
@@ -265,20 +265,20 @@
       "mscorlib.wasm": "sha256-K9gNrsN9UmPqLs6J/FrkiKpmkVGnHjjqUsc7YGvesCY=",
       "netstandard.wasm": "sha256-4emjlXLM9qW3t2tlII20SDylBgG4ueI0wy9nh5FMd8g=",
       "System.Private.CoreLib.wasm": "sha256-2DN4v7I/tabltDEPdIO8sDBB0tY8zOm+0CvHbMssXW4=",
-      "BonDeCommande.Shared.wasm": "sha256-jt39UIUWfrMvcMRa3B2etBRzKkO1hoHhQ0Ejkajp2nI=",
+      "BonDeCommande.Shared.wasm": "sha256-PS0Lp8krvrTY4FGKnOQAmZgCX/Xj+UfWfkSvgX1FYNQ=",
       "MES.Contract.wasm": "sha256-UsNBCKwElDTZdWUbtRLOj7QF/SV1xZB/cU8lj8NHdjM=",
       "MES.Utilitaires.wasm": "sha256-isRtfBIPXTKZNuIFuX05SyGPwdCAnFiR82d9c9Lq2gQ=",
       "MES.Utilitaires.Web.wasm": "sha256-bPV5hPO/SGinsdRrFAd6GGLOOa1qFpMtvJR4OSGgHlU=",
       "MES.WebComponent.wasm": "sha256-mr2wKnwsz8e5clXldMnJQKW5OBNsr0IRmkCJey+3EMo=",
-      "BonDeCommande.Web.wasm": "sha256-N8ALj/3uV0DfRESjgTSX1SPB7CuALvXp9dp0TKEmh7c="
+      "BonDeCommande.Web.wasm": "sha256-46cvoMk9ENzGAA9M1i0VpB7isPuUxzH4yXXFWBOG7gI="
     },
     "pdb": {
-      "BonDeCommande.Shared.pdb": "sha256-LCMWyYMK4nUFW79Iy0YaJjafwn4nyzXxJMJhM2blvUw=",
+      "BonDeCommande.Shared.pdb": "sha256-Iy9G00VsoR4LoZU3LvR4IYhI43NXaUSbbwbN6oS8iBE=",
       "MES.Contract.pdb": "sha256-snFsxHP3NpcqEZUXLjIsgLD2XRRiF3BjrvmLA4SDoP0=",
       "MES.Utilitaires.pdb": "sha256-IGst1i/GSwvKS5ULnaLa64tDdwIJVcdN7xqzD6woTWA=",
       "MES.Utilitaires.Web.pdb": "sha256-ILcL0DeZs2+QL+XmCc1orjF/JTpeQluxEnTb8GoxVLo=",
       "MES.WebComponent.pdb": "sha256-ivw4xZSK7l7y7BWONCq6VAah64Gq7vVZZVzcffymWM0=",
-      "BonDeCommande.Web.pdb": "sha256-hEVvw/p2khmz/4vlTdnteG41An0GufHhehzgbH0cXk8="
+      "BonDeCommande.Web.pdb": "sha256-8T+ZUgpySmHEvcUyEVYjUW0XiWqwVI6Z8xyaO4eSMv0="
     },
     "satelliteResources": {
       "cs": {
