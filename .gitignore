@@ -1,15 +1,19 @@
 # Visual Studio
 .vs/
-bin/*
-obj/*
+# Le slash à la fin suffit pour dire "tous les dossiers nommés bin n'importe où"
+bin/
+obj/
+
 # Build outputs
 *.user
 *.suo
 *.cache
 *.log
+
 # Rider / VS Code
 .idea/
 .vscode/
+
 # OS
 Thumbs.db
 .DS_Store
