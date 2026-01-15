@@ -10,12 +10,17 @@
 
             <div class="bdc-form-row">
                 <label>Référence *</label>
-                <RadzenTextBox @bind-Value="Reference" Style="width:100%" />
+                <RadzenTextBox @bind-Value="Reference" 
+                                Style="width:100%"
+                               Placeholder="ex: 10509" />
             </div>
 
             <div class="bdc-form-row">
                 <label>Désignation *</label>
-                <RadzenTextBox @bind-Value="Designation" Style="width:100%" />
+                <RadzenTextBox @bind-Value="Designation"
+                               Style="width:100%"
+                               Placeholder="ex: description et taille de l'object'" />
+
             </div>
         </div>
 
@@ -24,13 +29,21 @@
 
             <div class="bdc-form-row">
                 <label>Unité *</label>
-                <RadzenDropDown TValue="string" @bind-Value="Unite" Style="width:100%" />
+                <RadzenTextBox @bind-Value="Unite"
+                               Placeholder="ex: boîte, paire, pièce"
+                               Style="width:100%" />
             </div>
 
+
             <div class="bdc-form-row">
-                <label>Lieu de stockage</label>
-                <RadzenDropDown TValue="string" @bind-Value="LieuStockage" Style="width:100%" />
+                <label>Quantité</label>
+                <RadzenNumeric TValue="int"
+                               @bind-Value="Quantite"
+                               Min="1"
+                               Step="1"
+                               Style="width:100%" />
             </div>
+
         </div>
 
         <div class="bdc-form-group">
@@ -43,6 +56,7 @@
                                   @bind-Value="Debut"
                                   Disabled="@Permanent"
                                   ShowTime="false"
+                                  DateFormat="dd/MM/yyyy"
                                   Style="width:100%" />
             </div>
 
@@ -59,6 +73,7 @@
                 <RadzenCheckBox TValue="bool"
                                 @bind-Value="Permanent"
                                 Change="OnPermanentChanged" />
+
                 <label>Disponible en permanence</label>
             </div>
         </div>
@@ -67,7 +82,9 @@
             <h3>Poste de préparation</h3>
 
             <div class="bdc-form-row">
-                <RadzenDropDown TValue="string" @bind-Value="PostePreparation" Style="width:100%" />
+                <RadzenDropDown TValue="string"
+                                @bind-Value="PostePreparation" 
+                                Style="width:100%" />
             </div>
         </div>
 
@@ -96,6 +113,7 @@
 
     .bdc-form-actions {
         text-align: center;
+        margin-top : 30px;
     }
 </style>
 
@@ -104,12 +122,11 @@
     string Reference;
     string Designation;
     string Unite;
-    string LieuStockage;
     DateTime? Debut;
     DateTime? Fin;
     bool Permanent;
     string PostePreparation;
-
+    int Quantite = 1;
     [Parameter] public EventCallback OnClose { get; set; }
 
     void Cancel() => OnClose.InvokeAsync();
