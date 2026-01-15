@@ -31,7 +31,8 @@ namespace BonDeCommande.API.Context
                 return null;
         }
 
-        public DbSet<User> Users { get; set; }
+        public DbSet<User> Users { get; set; } = null!;
+        public DbSet<Role> Roles { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -42,12 +43,18 @@ namespace BonDeCommande.API.Context
 
             builder.Entity<User>(entity =>
             {
-                entity.HasIndex(e => e.RoleId, "IX_Users_RoleId");
                 entity.HasIndex(e => e.SiteId, "IX_Users_SiteId");
                 entity.HasIndex(e => e.WorkPostId, "IX_Users_WorkPostId");
                 entity.Property(e => e.Email).HasMaxLength(150);
                 entity.Property(e => e.Name).HasMaxLength(100);
             });
+
+            builder.Entity<Role>(entity =>
+            {
+                entity.ToTable("Roles", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(50);
+            });
         }
+
     }
 }

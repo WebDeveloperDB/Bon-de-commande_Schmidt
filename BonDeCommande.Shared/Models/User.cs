@@ -11,7 +11,9 @@ public partial class User
 
     public string Email { get; set; } = null!;
 
-    public string Role { get; set; } = null!;
+    public int RoleId { get; set; }
+
+    public virtual Role? Role { get; set; }
 
     public int? WorkPostId { get; set; }
 
