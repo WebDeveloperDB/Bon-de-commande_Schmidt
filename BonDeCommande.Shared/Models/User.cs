@@ -17,7 +17,11 @@ public partial class User
 
     public int? WorkPostId { get; set; }
 
+    public virtual WorkPost? WorkPost { get; set; }
+
     public int? SiteId { get; set; }
+
+    public virtual Site? Site { get; set; }
 
     public bool IsActive { get; set; }
 

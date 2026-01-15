@@ -33,6 +33,8 @@ namespace BonDeCommande.API.Context
 
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<Role> Roles { get; set; } = null!;
+        public DbSet<WorkPost> WorkPosts { get; set; } = null!;
+        public DbSet<Site> Sites { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -53,6 +55,18 @@ namespace BonDeCommande.API.Context
             {
                 entity.ToTable("Roles", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(50);
+            });
+
+            builder.Entity<WorkPost>(entity =>
+            {
+                entity.ToTable("WorkPosts", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(100);
+            });
+
+            builder.Entity<Site>(entity =>
+            {
+                entity.ToTable("Sites", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(100);
             });
         }
 
