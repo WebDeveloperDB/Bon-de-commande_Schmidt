@@ -51,8 +51,6 @@ public class OrderService
 
             var pdfBytes = await response.Content.ReadAsByteArrayAsync();
 
-            _cart.Clear();
-
             await _js.InvokeVoidAsync(
                 "downloadFile",
                 $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
