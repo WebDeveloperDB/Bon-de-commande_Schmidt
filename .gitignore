@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Build results
 [Dd]ebug/
 [Rr]elease/
@@ -68,17 +67,6 @@ artifacts/
 *.dll
 *.exe
 *.pdb
-=======
-# Visual Studio
-.vs/
-bin/
-obj/
-
-# Build outputs
-*.user
-*.suo
-*.cache
-*.log
 
 # Rider / VS Code
 .idea/
@@ -87,4 +75,3 @@ obj/
 # OS
 Thumbs.db
 .DS_Store
->>>>>>> 4d9f1baadd7cb5318ef5cfbee8394cdf9e97aa5c
