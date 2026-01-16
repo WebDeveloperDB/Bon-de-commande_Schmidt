@@ -141,8 +141,8 @@
         {
             Cart.Clear();
             
-            _message = "Commande envoyée avec succès ! Redirection vers le catalogue...";
-            _isError = false;
+            _message = result.ErrorMessage ?? "Commande envoyée avec succès ! Redirection vers le catalogue...";
+            _isError = !string.IsNullOrEmpty(result.ErrorMessage);
             _isLoading = false;
             StateHasChanged();
 

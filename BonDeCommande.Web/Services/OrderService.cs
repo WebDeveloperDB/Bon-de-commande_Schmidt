@@ -64,7 +64,9 @@ public class OrderService
                 return (false, "Erreur lors de la création de la commande.");
             }
 
-            if (string.IsNullOrEmpty(recipientEmail))
+            bool emailSent = !string.IsNullOrEmpty(recipientEmail);
+            
+            if (!emailSent)
             {
                 var pdfBytes = await response.Content.ReadAsByteArrayAsync();
 
@@ -73,6 +75,8 @@ public class OrderService
                     $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
                     Convert.ToBase64String(pdfBytes)
                 );
+                
+                return (true, "Attention : Aucun email associé à ce magasin. Le PDF a été téléchargé.");
             }
 
             return (true, null);
