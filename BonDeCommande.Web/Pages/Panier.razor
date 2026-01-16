@@ -25,12 +25,15 @@
                 <RadzenDataGridColumn TItem="CartLineDto" Property="Unit" Title="Unite" Width="120px" />
                 <RadzenDataGridColumn TItem="CartLineDto" Title="Quantite" Width="140px">
                     <Template Context="line">
-                        <RadzenNumeric TValue="decimal" Value="@line.Quantity" ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" Min="0" Step="1" Style="width: 90px" />
+                        <RadzenNumeric TValue="decimal" Value="@line.Quantity"
+                            ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" Min="0" Step="1"
+                            Style="width: 90px" />
                     </Template>
                 </RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="CartLineDto" Title="Action" Width="120px">
                     <Template Context="line">
-                        <RadzenButton Text="Supprimer" Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Click="@(() => RemoveLine(line.ArticleId))" />
+                        <RadzenButton Text="Supprimer" Icon="delete" ButtonStyle="ButtonStyle.Danger"
+                            Size="ButtonSize.Small" Click="@(() => RemoveLine(line.ArticleId))" />
                     </Template>
                 </RadzenDataGridColumn>
             </Columns>
@@ -52,7 +55,8 @@
                 </div>
             </div>
             <div class="bdc-field">
-                <RadzenTextArea @bind-Value="Cart.Comment" Placeholder="Commentaire (optionnel)" Style="width: 100%; min-height: 90px;" />
+                <RadzenTextArea @bind-Value="Cart.Comment" Placeholder="Commentaire (optionnel)"
+                    Style="width: 100%; min-height: 90px;" />
             </div>
         </div>
 

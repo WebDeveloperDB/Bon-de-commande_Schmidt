@@ -20,28 +20,36 @@ public class ArticlesController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<ArticleDto>>> GetArticles()
     {
-        if (_context.Articles == null)
+        try
         {
-            return NotFound();
-        }
-
-        var articles = await _context.Articles
-            .Include(a => a.PreparationPost)
-            .ThenInclude(p => p!.Site)
-            .Where(a => !a.IsArchived)
-            .Select(a => new ArticleDto
+            if (_context.Articles == null)
             {
-                Id = a.Id,
-                Reference = a.Reference,
-                Designation = a.Designation,
-                Unit = a.Unit,
-                AvailableFrom = a.StartDate,
-                AvailableTo = a.EndDate,
-                PreparationPost = a.PreparationPost != null ? a.PreparationPost.Name : string.Empty,
-                ProductionSite = (a.PreparationPost != null && a.PreparationPost.Site != null) ? a.PreparationPost.Site.Name : string.Empty
-            })
-            .ToListAsync();
+                return NotFound("Table Articles not found in DbContext");
+            }
 
-        return Ok(articles);
+            var articles = await _context.Articles
+                .Include(a => a.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Where(a => !a.IsArchived)
+                .Select(a => new ArticleDto
+                {
+                    Id = a.Id,
+                    Reference = a.Reference,
+                    Designation = a.Designation,
+                    Unit = a.Unit,
+                    AvailableFrom = a.StartDate,
+                    AvailableTo = a.EndDate,
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Name : string.Empty,
+                    ProductionSite = (a.PreparationPost != null && a.PreparationPost.Site != null) ? a.PreparationPost.Site.Name : string.Empty
+                })
+                .ToListAsync();
+
+            return Ok(articles);
+        }
+        catch (Exception ex)
+        {
+            // RETOURNE L'ERREUR COMPLETE POUR DEBUG
+            return StatusCode(500, $"Internal Server Error: {ex.Message} \n\n StackTrace: {ex.StackTrace} \n\n InnerException: {ex.InnerException?.Message}");
+        }
     }
 }
