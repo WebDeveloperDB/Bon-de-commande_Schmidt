@@ -1,0 +1,84 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject UserService UserService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+<RadzenTemplateForm Data="@user" Submit="@((User args) => Submit(args))">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Nom" Component="Name" />
+            <RadzenTextBox @bind-Value="user.Name" Name="Name" style="width: 100%; display: block;" />
+            <RadzenRequiredValidator Component="Name" Text="Le nom est obligatoire" Popup="true" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Email" Component="Email" />
+            <RadzenTextBox @bind-Value="user.Email" Name="Email" style="width: 100%; display: block;" />
+            <RadzenRequiredValidator Component="Email" Text="L'email est obligatoire" Popup="true" />
+            <RadzenEmailValidator Component="Email" Text="Format d'email invalide" Popup="true" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Rôle" Component="RoleId" />
+            <RadzenDropDown @bind-Value="user.RoleId" Data="@roles" TextProperty="Name" ValueProperty="Id" Name="RoleId" style="width: 100%; display: block;" />
+            <RadzenRequiredValidator Component="RoleId" Text="Le rôle est obligatoire" Popup="true" DefaultValue="0" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Poste de travail" Component="WorkPostId" />
+            <RadzenDropDown @bind-Value="user.WorkPostId" Data="@workPosts" TextProperty="Name" ValueProperty="Id" Name="WorkPostId" style="width: 100%; display: block;" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Site" Component="SiteId" />
+            <RadzenDropDown @bind-Value="user.SiteId" Data="@sites" TextProperty="Name" ValueProperty="Id" Name="SiteId" style="width: 100%; display: block;" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Actif" Component="IsActive" class="me-2" />
+            <RadzenCheckBox @bind-Value="user.IsActive" Name="IsActive" />
+        </div>
+    </div>
+    <div class="row">
+        <div class="col-md-12 text-end">
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="@((args) => DialogService.Close(false))" Class="ms-2" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    User user = new User { IsActive = true };
+    List<Role> roles = new List<Role>();
+    List<WorkPost> workPosts = new List<WorkPost>();
+    List<Site> sites = new List<Site>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        roles = await UserService.GetRolesAsync();
+        workPosts = await UserService.GetWorkPostsAsync();
+        sites = await UserService.GetSitesAsync();
+    }
+
+    async Task Submit(User args)
+    {
+        bool success = await UserService.CreateUserAsync(args);
+        if (success)
+        {
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Utilisateur créé avec succès");
+            DialogService.Close(true);
+        }
+        else
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de créer l'utilisateur");
+        }
+    }
+}
