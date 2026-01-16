@@ -1,0 +1,59 @@
+@page "/admin/posts"
+@inherits MESPage
+
+<PageTitle>Administration - Postes</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestion des Postes de Préparation</h1>
+    <button class="btn btn-primary">
+        <span class="material-icons align-middle me-1">add_location</span> Nouveau Poste
+    </button>
+</div>
+
+<BonDeCommande.Web.Pages.Admin.Components.AdminTabs ActiveTab="posts" />
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+             <thead class="bg-light">
+                <tr>
+                    <th>Code</th>
+                    <th>Nom</th>
+                    <th>Localisation</th>
+                    <th>Responsable</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Mock Data -->
+                <tr>
+                    <td><strong>MAG-CEN</strong></td>
+                    <td>Magasin Central</td>
+                    <td>Bâtiment A, RDC</td>
+                    <td>Jean Michel</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                    </td>
+                </tr>
+                <tr>
+                    <td><strong>MAG-BERG</strong></td>
+                    <td>Magasin Bergheim</td>
+                    <td>Site Bergheim</td>
+                    <td>Sarah Connor</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                    </td>
+                </tr>
+                 <tr>
+                    <td><strong>ATELIER-1</strong></td>
+                    <td>Atelier Maintenance</td>
+                    <td>Bâtiment B</td>
+                    <td>-</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -2,6 +2,7 @@
 using BonDeCommande.Web.Services;
 using MES.WebComponent.Pages;
 using Microsoft.AspNetCore.Components;
+using Radzen;
 
 namespace BonDeCommande.Web.Pages
 {
@@ -16,12 +17,20 @@ namespace BonDeCommande.Web.Pages
         [Inject]
         public required NavigationManager Navigation { get; set; }
 
+        [Inject]
+        public required OrderService Order { get; set; }
+
+        [Inject]
+        public required NotificationService Notification { get; set; }
+
         public const string Uri = "/catalogue";
 
         private readonly DateTime _today = DateTime.Today;
         private List<ArticleDto> _articles = new();
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
+        private bool _isLoading = false;
+
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         private int SoonExpiringCount => _articles.Count(a => a.AvailableTo.HasValue && a.AvailableTo.Value.Date >= _today.Date && a.AvailableTo.Value.Date <= _today.AddDays(7));
@@ -107,6 +116,41 @@ namespace BonDeCommande.Web.Pages
         private void GoToCatalogueSection()
         {
             Navigation.NavigateTo("/catalogue#catalogue");
+        }
+
+        private async Task OrderNow()
+        {
+            if (Cart.IsEmpty)
+            {
+                GoToCatalogueSection();
+                return;
+            }
+
+            _isLoading = true;
+            try
+            {
+                var result = await Order.CreateOrderAndDownloadPdfAsync();
+                if (result.Success)
+                {
+                    Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = "Succès", Detail = "Commande créée et PDF téléchargé.", Duration = 4000 });
+                    _isLoading = false;
+                    StateHasChanged();
+                    await Task.Delay(5000);
+                    Cart.Clear();
+                }
+                else
+                {
+                    Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur", Detail = result.ErrorMessage, Duration = 6000 });
+                }
+            }
+            catch (Exception ex)
+            {
+                Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur critique", Detail = ex.Message, Duration = 6000 });
+            }
+            finally
+            {
+                _isLoading = false;
+            }
         }
 
         public void Dispose()

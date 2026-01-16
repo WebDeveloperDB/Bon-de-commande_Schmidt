@@ -1,5 +1,6 @@
 using BonDeCommande.Web;
 using BonDeCommande.Web.Pages;
+using BonDeCommande.Web.Pages.Admin;
 using BonDeCommande.Web.Services;
 using MES.Utilitaires.Model;
 using MES.Utilitaires.Web.Auth;
@@ -88,14 +89,23 @@ public class Program
         builder.Services.AddScoped<CatalogService>();
         builder.Services.AddScoped<CartState>();
         builder.Services.AddScoped<OrderHistoryStore>();
+        builder.Services.AddScoped<OrderService>();
+
 
         ///TODO:Define all Pages PagesInfos
         ///Used for breadcrumb
         MESPage.SetPageInfos(typeof(Home), new PageInfos[] { new PageInfos("inventory_2", "Catalogue") });
         MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));
         MESPage.SetPageInfos(typeof(Historique), new PageInfos[] { new PageInfos("history", "Historique") }, typeof(Home));
+        MESPage.SetPageInfos(typeof(AdminDashboard), new PageInfos[] { new PageInfos("settings", "Administration") });
+        MESPage.SetPageInfos(typeof(AdminArticles), new PageInfos[] { new PageInfos("inventory_2", "Articles") }, typeof(AdminDashboard));
+        MESPage.SetPageInfos(typeof(AdminPosts), new PageInfos[] { new PageInfos("store", "Postes") }, typeof(AdminDashboard));
+        MESPage.SetPageInfos(typeof(AdminRights), new PageInfos[] { new PageInfos("security", "Droits") }, typeof(AdminDashboard));
+        MESPage.SetPageInfos(typeof(AdminUsers), new PageInfos[] { new PageInfos("group", "Utilisateurs") }, typeof(AdminDashboard));
 
-        // Maintenant, construisez et exécutez l'application
+        builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
+
+        // Maintenant, construisez et exï¿½cutez l'application
         await builder.Build().RunAsync();
     }
 

@@ -1,6 +1,5 @@
 # Visual Studio
 .vs/
-# Le slash à la fin suffit pour dire "tous les dossiers nommés bin n'importe où"
 bin/
 obj/
 
