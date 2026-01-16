@@ -23,7 +23,13 @@ namespace BonDeCommande.API.Controllers
             {
                 return NotFound();
             }
-            return await _context.Sites.ToListAsync();
+            return await _context.Sites
+                .Select(s => new Site
+                {
+                    Id = s.Id,
+                    Name = s.Name
+                })
+                .ToListAsync();
         }
     }
 }

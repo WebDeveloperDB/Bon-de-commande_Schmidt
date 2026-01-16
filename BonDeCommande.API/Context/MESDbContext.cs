@@ -7,12 +7,18 @@ namespace BonDeCommande.API.Context
     public class MESDbContext : DbContext
     {
         private String _connectionString;
-        DbSet<Order>? Orders { get; set; }
+        public DbSet<Order> Orders { get; set; } = null!;
+        public DbSet<Article> Articles { get; set; } = null!;
+        public DbSet<BonDeCommande.API.Model.WorkPost> WorkPosts { get; set; } = null!;
+        public DbSet<BonDeCommande.API.Model.Site> Sites { get; set; } = null!;
+        public DbSet<User> Users { get; set; } = null!;
+        public DbSet<Role> Roles { get; set; } = null!;
 
         public MESDbContext(String connectionString)
         {
             _connectionString = connectionString;
         }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)
@@ -20,6 +26,7 @@ namespace BonDeCommande.API.Context
                 optionsBuilder.UseSqlServer(_connectionString);
             }
         }
+
         public Order? GetOrder(int orderNumber)
         {
             if (Orders != null)
@@ -27,11 +34,6 @@ namespace BonDeCommande.API.Context
             else
                 return null;
         }
-
-        public DbSet<User> Users { get; set; } = null!;
-        public DbSet<Role> Roles { get; set; } = null!;
-        public DbSet<WorkPost> WorkPosts { get; set; } = null!;
-        public DbSet<Site> Sites { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
@@ -54,13 +56,13 @@ namespace BonDeCommande.API.Context
                 entity.Property(e => e.Name).HasMaxLength(50);
             });
 
-            builder.Entity<WorkPost>(entity =>
+            builder.Entity<BonDeCommande.API.Model.WorkPost>(entity =>
             {
                 entity.ToTable("WorkPosts", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
             });
 
-            builder.Entity<Site>(entity =>
+            builder.Entity<BonDeCommande.API.Model.Site>(entity =>
             {
                 entity.ToTable("Sites", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);

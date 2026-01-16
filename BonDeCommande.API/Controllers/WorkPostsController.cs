@@ -23,7 +23,13 @@ namespace BonDeCommande.API.Controllers
             {
                 return NotFound();
             }
-            return await _context.WorkPosts.ToListAsync();
+            return await _context.WorkPosts
+                .Select(wp => new WorkPost
+                {
+                    Id = wp.Id,
+                    Name = wp.Name
+                })
+                .ToListAsync();
         }
     }
 }
