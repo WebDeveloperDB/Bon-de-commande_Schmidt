@@ -1,0 +1,86 @@
+using BonDeCommande.Shared.Models;
+using System.Net.Http.Json;
+
+namespace BonDeCommande.Web.Services
+{
+    public class UserService
+    {
+        private readonly HttpClient _httpClient;
+
+        public UserService(HttpClient httpClient)
+        {
+            _httpClient = httpClient;
+        }
+
+        public async Task<List<User>> GetUsersAsync()
+        {
+            try
+            {
+                var result = await _httpClient.GetFromJsonAsync<List<User>>("api/Users");
+                return result ?? new List<User>();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching users: {ex.Message}");
+                return new List<User>();
+            }
+        }
+
+        public async Task<List<Role>> GetRolesAsync()
+        {
+            try
+            {
+                var result = await _httpClient.GetFromJsonAsync<List<Role>>("api/Roles");
+                return result ?? new List<Role>();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching roles: {ex.Message}");
+                // Fallback or empty if API missing
+                return new List<Role>();
+            }
+        }
+
+        public async Task<List<WorkPost>> GetWorkPostsAsync()
+        {
+            try
+            {
+                var result = await _httpClient.GetFromJsonAsync<List<WorkPost>>("api/WorkPosts");
+                return result ?? new List<WorkPost>();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching workposts: {ex.Message}");
+                return new List<WorkPost>();
+            }
+        }
+
+        public async Task<List<Site>> GetSitesAsync()
+        {
+            try
+            {
+                var result = await _httpClient.GetFromJsonAsync<List<Site>>("api/Sites");
+                return result ?? new List<Site>();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching sites: {ex.Message}");
+                return new List<Site>();
+            }
+        }
+
+        public async Task<bool> CreateUserAsync(User user)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("api/Users", user);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating user: {ex.Message}");
+                return false;
+            }
+        }
+    }
+}

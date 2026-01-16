@@ -1,5 +1,6 @@
 ﻿using BonDeCommande.API.Model;
 using Microsoft.EntityFrameworkCore;
+using BonDeCommande.Shared.Models;
 
 namespace BonDeCommande.API.Context
 {
@@ -19,14 +20,6 @@ namespace BonDeCommande.API.Context
                 optionsBuilder.UseSqlServer(_connectionString);
             }
         }
-        protected override void OnModelCreating(ModelBuilder builder)
-        {
-            builder.Entity<Order>(entity =>
-            {
-                entity.ToTable("TAB_MES_COMMANDES_INFOS", "dbo").HasKey(o => new { o.PK_NumCommande, o.PK_Agence });
-            });
-        }
-
         public Order? GetOrder(int orderNumber)
         {
             if (Orders != null)
@@ -34,5 +27,45 @@ namespace BonDeCommande.API.Context
             else
                 return null;
         }
+
+        public DbSet<User> Users { get; set; } = null!;
+        public DbSet<Role> Roles { get; set; } = null!;
+        public DbSet<WorkPost> WorkPosts { get; set; } = null!;
+        public DbSet<Site> Sites { get; set; } = null!;
+
+        protected override void OnModelCreating(ModelBuilder builder)
+        {
+            builder.Entity<Order>(entity =>
+            {
+                entity.ToTable("TAB_MES_COMMANDES_INFOS", "dbo").HasKey(o => new { o.PK_NumCommande, o.PK_Agence });
+            });
+
+            builder.Entity<User>(entity =>
+            {
+                entity.HasIndex(e => e.SiteId, "IX_Users_SiteId");
+                entity.HasIndex(e => e.WorkPostId, "IX_Users_WorkPostId");
+                entity.Property(e => e.Email).HasMaxLength(150);
+                entity.Property(e => e.Name).HasMaxLength(100);
+            });
+
+            builder.Entity<Role>(entity =>
+            {
+                entity.ToTable("Roles", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(50);
+            });
+
+            builder.Entity<WorkPost>(entity =>
+            {
+                entity.ToTable("WorkPosts", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(100);
+            });
+
+            builder.Entity<Site>(entity =>
+            {
+                entity.ToTable("Sites", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(100);
+            });
+        }
+
     }
 }

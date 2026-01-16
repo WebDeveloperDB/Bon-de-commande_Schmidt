@@ -58,7 +58,7 @@ String logOutgoingTableName = "TAB_LOG_BonDeCommande_OutgoingMessages";//Standar
 String logScheme = "dbo";//Tables scheme, default dbo
 String logSource = "BonDeCommande";//Application event source, ie app name
 String logFile = "MSM Alertes";//Application event log file, default MSM Alertes
-bool enableWindowsEventLog = true;
+bool enableWindowsEventLog = false;
 bool preferApplicationEventLog = builder.Environment.EnvironmentName.StartsWith("DEBUG", StringComparison.OrdinalIgnoreCase);
 try
 {
