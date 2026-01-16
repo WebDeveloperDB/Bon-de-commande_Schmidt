@@ -8,9 +8,6 @@ namespace BonDeCommande.API.Context
     {
         private String _connectionString;
         DbSet<Order>? Orders { get; set; }
-        // DbSet<User> added below in public section, but for consistency lets ensure using is there if needed
-        // Actually I am moving it to public property in the previous tool call, but need to make sure 'User' is recognized.
-
 
         public MESDbContext(String connectionString)
         {
