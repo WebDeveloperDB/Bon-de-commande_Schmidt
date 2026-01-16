@@ -132,11 +132,11 @@ namespace BonDeCommande.Web.Pages
                 var result = await Order.CreateOrderAndDownloadPdfAsync();
                 if (result.Success)
                 {
-                    Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = "Succès", Detail = "Commande créée et PDF téléchargé.", Duration = 4000 });
+                    Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = "Succès", Detail = "Commande créée et PDF envoyé.", Duration = 4000 });
                     _isLoading = false;
                     StateHasChanged();
-                    await Task.Delay(5000);
                     Cart.Clear();
+                    await Task.Delay(4000);
                 }
                 else
                 {

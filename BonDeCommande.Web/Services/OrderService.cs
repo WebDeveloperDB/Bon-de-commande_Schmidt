@@ -42,20 +42,38 @@ public class OrderService
                 }).ToList()
             };
 
-            var response = await _http.PostAsJsonAsync("api/v1/orders/create-pdf", dto);
+            var magasinEmails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "Magasin Bergheim", "pourcommandesss@gmail.com" },
+                { "Magasin Central", "pourcommandesss@gmail.com" },
+                { "Magasin Emballage", "pourcommandesss@gmail.com" },
+                { "Magasin IT", "pourcommandesss@gmail.com" },
+                { "Magasin Maintenance", "pourcommandesss@gmail.com" },
+                { "Magasin Atelier", "pourcommandesss@gmail.com" }
+            };
+
+            if (!magasinEmails.TryGetValue(_cart.PreparationPost, out string? recipientEmail))
+            {
+                recipientEmail = "pourcommandesss@gmail.com";
+            }
+
+            var response = await _http.PostAsJsonAsync($"api/v1/orders/create-pdf?email={recipientEmail}", dto);
 
             if (!response.IsSuccessStatusCode)
             {
                 return (false, "Erreur lors de la création de la commande.");
             }
 
-            var pdfBytes = await response.Content.ReadAsByteArrayAsync();
+            if (string.IsNullOrEmpty(recipientEmail))
+            {
+                var pdfBytes = await response.Content.ReadAsByteArrayAsync();
 
-            await _js.InvokeVoidAsync(
-                "downloadFile",
-                $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
-                Convert.ToBase64String(pdfBytes)
-            );
+                await _js.InvokeVoidAsync(
+                    "downloadFile",
+                    $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
+                    Convert.ToBase64String(pdfBytes)
+                );
+            }
 
             return (true, null);
         }

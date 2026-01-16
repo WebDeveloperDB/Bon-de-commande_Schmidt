@@ -13,6 +13,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using QuestPDF.Infrastructure;
+using BonDeCommande.API.Services;
+using BonDeCommande.API.Models;
 
 QuestPDF.Settings.License = LicenseType.Community;
 QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
@@ -121,8 +123,6 @@ builder.Services.AddAuthentication(options =>
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 }).AddJwtBearer(jwtBearerOptions =>
 {
-    jwtBearerOptions.RequireHttpsMetadata = true;
-    jwtBearerOptions.SaveToken = true;
     jwtBearerOptions.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuerSigningKey = true,
@@ -164,6 +164,10 @@ builder.Services.AddSwaggerGen(c =>
 };
     c.AddSecurityRequirement(securityRequirements);
 });
+
+// Configure SMTP pour l'envoi des emails
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
 var app = builder.Build();
 

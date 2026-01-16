@@ -137,18 +137,18 @@
                 _message = result.ErrorMessage;
                 _isError = true;
             }
-            else
-            {
-                _message = "Commande créée et PDF téléchargé avec succès.";
-                _isError = false;
-                _isLoading = false;
-                StateHasChanged();
+        else
+        {
+            Cart.Clear();
+            
+            _message = "Commande envoyée avec succès ! Redirection vers le catalogue...";
+            _isError = false;
+            _isLoading = false;
+            StateHasChanged();
 
-                 await Task.Delay(5000);
-                
-                Cart.Clear();
-                _message = null;
-            }
+            await Task.Delay(3000);
+            Navigation.NavigateTo("/catalogue");
+        }
         }
         catch (Exception ex)
         {
