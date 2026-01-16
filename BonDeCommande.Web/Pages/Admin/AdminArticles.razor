@@ -1,0 +1,108 @@
+@page "/admin/articles"
+@inherits MESPage
+@inject Radzen.DialogService DialogService
+
+<PageTitle>Administration - Articles</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestion des Articles</h1>
+
+    <RadzenButton Text="Nouveau"
+                  Icon="add"
+                  ButtonStyle="ButtonStyle.Primary"
+                  Click="OpenAjoutArticles"/>
+</div>
+
+<BonDeCommande.Web.Pages.Admin.Components.AdminTabs ActiveTab="articles" />
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th>Ref</th>
+                    <th>Désignation</th>
+                    <th>Unité</th>
+                    <th>Quantité</th>
+                    <th>Disponibilité : début</th>
+                    <th>Disponibilité : fin</th>
+                    <th>Disponibilité</th>
+                    <th>poste de disponibilité</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Mock Data Row 1 -->
+                <tr>
+                    <td>103971</td>
+                    <td>BOMBE LAQUE BLANC PO A0</td>
+                    <td>Piece</td>
+                    <td>10</td>
+                    <td>10/10/2020</td>
+                    <td>10/12/2020</td>
+                    <td><span class="badge bg-success">Disponible</span></td>
+                    <td>selestat</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </td>
+                </tr>
+                <!-- Mock Data Row 2 -->
+                <tr>
+                    <td>1139249</td>
+                    <td>BOMBE LAQUE CANEO PO MAT</td>
+                    <td>Piece</td>
+                    <td>10</td>
+                    <td>10/10/2020</td>
+                    <td>10/12/2020</td>
+                    <td><span class="badge bg-warning text-dark">Stock faible</span></td>
+                    <td>selestat</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </td>
+                </tr>
+                <!-- Mock Data Row 3 -->
+                <tr>
+                    <td>200112</td>
+                    <td>LUBRIFIANT INDUSTRIEL</td>
+                    <td>Litre</td>
+                    <td>10</td>
+                    <td>10/10/2020</td>
+                    <td>10/12/2020</td>
+                    <td><span class="badge bg-success">Disponible</span></td>
+                    <td>Mulhouse</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    void OpenAjoutArticles()
+    {
+        DialogService.Open<AjoutArticles>(
+            "",
+
+            new Dictionary<string, object>
+            {
+                { "OnClose", EventCallback.Factory.Create(this, CloseDialog) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "750px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
+    }
+
+    void CloseDialog()
+    {
+        DialogService.Close();
+    }
+}

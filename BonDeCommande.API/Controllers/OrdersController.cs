@@ -24,7 +24,7 @@ namespace BonDeCommande.API.Controllers
         public async Task<IActionResult> Get(string orderNumber)
         {
             SetDefaultParameterValue();
-            await SendInfo(String.Format("Demande de récupération sur la commande n°{0}", orderNumber));
+            await SendInfo(String.Format("Demande de rÃ©cupÃ©ration sur la commande nÂ°{0}", orderNumber));
             
             Order? o = await _context.Orders
                 .Include(o => o.User)
@@ -37,6 +37,20 @@ namespace BonDeCommande.API.Controllers
                 return Ok(o);
             else
                 return Problem("No order found");
+        }
+
+        [HttpPost("create-pdf")]
+        [AllowAnonymous]
+        public IActionResult CreatePdf([FromBody] CartPdfDto dto)
+        {
+            var document = new BonDeCommandeDocument(dto);
+            var pdf = document.GeneratePdf();
+
+            return File(
+                pdf,
+                "application/pdf",
+                $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf"
+            );
         }
     }
 }

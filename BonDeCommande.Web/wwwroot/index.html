@@ -11,6 +11,8 @@
 
     <!--Blazor basic css for error message & stuff-->
     <link rel="stylesheet" href="css/app.css" />
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <!--Radzen base css-->
     <link rel="stylesheet" href="_content/Radzen.Blazor/css/material-base.css">
     <!--Bootstrape base css-->
@@ -81,6 +83,17 @@
             ;
         }
     </script>
+    <script>
+        window.downloadFile = (fileName, base64Data) => {
+            const link = document.createElement('a');
+            link.download = fileName;
+            link.href = "data:application/pdf;base64," + base64Data;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        };
+    </script>
+
 </body>
 
 </html>

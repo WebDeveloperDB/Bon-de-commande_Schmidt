@@ -1,3 +1,5 @@
+﻿@using BonDeCommande.Shared.Models
+
 @inherits MESPage
 @implements IDisposable
 @attribute [Route("/panier")]
@@ -57,7 +59,15 @@
         </div>
 
         <div class="bdc-actions">
-            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder" />
+            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder" Disabled="@_isLoading" />
+            
+            @if (_isLoading)
+            {
+                <div class="bdc-loading-overlay">
+                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="width: 30px; height: 30px; margin-right: 10px;" />
+                    <span>Téléchargement en cours...</span>
+                </div>
+            }
             <RadzenButton Text="Vider le panier" Icon="delete" ButtonStyle="ButtonStyle.Light" Click="ClearCart" />
             <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Secondary" Click="GoToHistory" />
         </div>
@@ -70,6 +80,10 @@
 </div>
 
 @code {
+
+    [Inject]
+    public OrderService Order { get; set; } = default!;
+
     [Inject]
     public required CartState Cart { get; set; }
 
@@ -81,6 +95,7 @@
 
     private string? _message;
     private bool _isError;
+    private bool _isLoading;
 
     protected override void OnInitialized()
     {
@@ -108,22 +123,45 @@
         Cart.Clear();
     }
 
-    private void CreateOrder()
+    private async Task CreateOrder()
     {
         _message = null;
         _isError = false;
+        _isLoading = true;
 
-        if (!Cart.IsValid())
+        try
         {
-            _message = "Panier vide ou quantites invalides.";
-            _isError = true;
-            return;
-        }
+            var result = await Order.CreateOrderAndDownloadPdfAsync();
+            if (!result.Success)
+            {
+                _message = result.ErrorMessage;
+                _isError = true;
+            }
+            else
+            {
+                _message = "Commande créée et PDF téléchargé avec succès.";
+                _isError = false;
+                _isLoading = false;
+                StateHasChanged();
 
-        var order = History.CreateFromCart(Cart);
-        Cart.Clear();
-        _message = $"Commande creee: {order.OrderNumber}";
+                 await Task.Delay(5000);
+                
+                Cart.Clear();
+                _message = null;
+            }
+        }
+        catch (Exception ex)
+        {
+            _message = $"Erreur : {ex.Message}";
+            _isError = true;
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
     }
+
 
     private void GoToHistory()
     {
