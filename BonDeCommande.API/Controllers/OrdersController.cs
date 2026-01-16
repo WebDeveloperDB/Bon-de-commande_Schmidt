@@ -1,5 +1,7 @@
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
+using BonDeCommande.API.Pdf;
+using BonDeCommande.Shared.Models;
 using MES.Utilitaires.API.Controller;
 using MES.Utilitaires.API.Model;
 using Microsoft.AspNetCore.Authorization;
