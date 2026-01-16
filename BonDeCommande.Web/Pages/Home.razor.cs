@@ -35,11 +35,11 @@ namespace BonDeCommande.Web.Pages
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         private int SoonExpiringCount => _articles.Count(a => a.AvailableTo.HasValue && a.AvailableTo.Value.Date >= _today.Date && a.AvailableTo.Value.Date <= _today.AddDays(7));
 
-        protected override void OnInitialized()
+        protected override async Task OnInitializedAsync()
         {
-            _articles = Catalog.GetArticles().ToList();
+            _articles = (await Catalog.GetArticlesAsync()).ToList();
             Cart.OnChange += OnCartChanged;
-            base.OnInitialized();
+            await base.OnInitializedAsync();
         }
 
         private void OnCartChanged()

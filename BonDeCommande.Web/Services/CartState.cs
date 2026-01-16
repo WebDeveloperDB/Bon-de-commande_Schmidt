@@ -41,7 +41,7 @@ public sealed class CartState
         Notify();
     }
 
-    public void UpdateQuantity(Guid articleId, decimal quantity)
+    public void UpdateQuantity(int articleId, decimal quantity)
     {
         var line = _lines.FirstOrDefault(l => l.ArticleId == articleId);
         if (line == null)
@@ -61,7 +61,7 @@ public sealed class CartState
         Notify();
     }
 
-    public void RemoveLine(Guid articleId)
+    public void RemoveLine(int articleId)
     {
         var line = _lines.FirstOrDefault(l => l.ArticleId == articleId);
         if (line != null)
