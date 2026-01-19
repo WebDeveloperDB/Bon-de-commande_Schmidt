@@ -1,4 +1,5 @@
 using BonDeCommande.API.Context;
+using BonDeCommande.API.Data;
 using MES.Utilitaires.API.Logging;
 using MES.Utilitaires.API.Logging.Model;
 using MES.Utilitaires.API.Model;
@@ -170,6 +171,34 @@ builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpS
 builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
 var app = builder.Build();
+
+// ?? Seed de données de test (uniquement en développement)
+if (builder.Environment.EnvironmentName.StartsWith("DEBUG", StringComparison.OrdinalIgnoreCase))
+{
+    using (var scope = app.Services.CreateScope())
+    {
+        var dbContext = scope.ServiceProvider.GetRequiredService<MESDbContext>();
+        try
+        {
+            // Vérifier la connexion à la base de données
+            if (dbContext.Database.CanConnect())
+            {
+                Console.WriteLine("? Connexion à la base de données réussie !");
+                
+                // Insérer les données de test
+                DbSeeder.SeedData(dbContext);
+            }
+            else
+            {
+                Console.WriteLine("? Impossible de se connecter à la base de données.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"? Erreur lors de la connexion ou du seed : {ex.Message}");
+        }
+    }
+}
 
 // Configure the HTTP request pipeline.
 if (environment.EnableSwagger())
