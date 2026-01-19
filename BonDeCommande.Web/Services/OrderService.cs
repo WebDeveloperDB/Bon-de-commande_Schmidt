@@ -9,12 +9,51 @@ public class OrderService
     private readonly HttpClient _http;
     private readonly IJSRuntime _js;
     private readonly CartState _cart;
+    private readonly OrderHistoryStore _history;
 
-    public OrderService(HttpClient http, IJSRuntime js, CartState cart)
+    public OrderService(HttpClient http, IJSRuntime js, CartState cart, OrderHistoryStore history)
     {
         _http = http;
         _js = js;
         _cart = cart;
+        _history = history;
+    }
+
+    public async Task DownloadOrderPdfAsync(string orderNumber)
+    {
+        try
+        {
+            var response = await _http.GetAsync($"api/v1/orders/{orderNumber}/pdf");
+            if (response.IsSuccessStatusCode)
+            {
+                var pdfBytes = await response.Content.ReadAsByteArrayAsync();
+                await _js.InvokeVoidAsync(
+                    "downloadFile",
+                    $"commande_{orderNumber}.pdf",
+                    Convert.ToBase64String(pdfBytes)
+                );
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur PDF: {ex.Message}");
+        }
+    }
+
+    public async Task GetOrdersAsync()
+    {
+        try
+        {
+            var orders = await _http.GetFromJsonAsync<List<OrderSummaryDto>>("api/v1/orders");
+            if (orders != null)
+            {
+                _history.SetOrders(orders);
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur lors de la récupération de l'historique : {ex.Message}");
+        }
     }
 
     public async Task<(bool Success, string? ErrorMessage)> CreateOrderAndDownloadPdfAsync()

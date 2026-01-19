@@ -13,7 +13,13 @@
         <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="OrderStatus?" />
     </div>
 
-    @if (!FilteredOrders.Any())
+    @if (_isLoading)
+    {
+        <div class="bdc-card">
+            <p>Chargement de l'historique...</p>
+        </div>
+    }
+    else if (!FilteredOrders.Any())
     {
         <div class="bdc-card">
             <p>Aucune commande pour le moment.</p>
@@ -38,6 +44,12 @@
                 <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="90px" />
                 <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
                 <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="140px" />
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center">
+                    <Template Context="order">
+                        <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
+                            Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" />
+                    </Template>
+                </RadzenDataGridColumn>
             </Columns>
         </RadzenDataGrid>
     }
@@ -47,12 +59,17 @@
     [Inject]
     public required OrderHistoryStore History { get; set; }
 
+    [Inject]
+    public required OrderService OrderService { get; set; }
+
     private string _searchText = string.Empty;
     private OrderStatus? _statusFilter;
     private List<StatusOption> _statusOptions = new();
+    private bool _isLoading = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
+        _isLoading = true;
         _statusOptions = new List<StatusOption>
         {
             new StatusOption { Label = "Tous", Value = null },
@@ -63,7 +80,17 @@
             new StatusOption { Label = "Annule", Value = OrderStatus.Canceled },
             new StatusOption { Label = "Bloque", Value = OrderStatus.Blocked }
         };
-        base.OnInitialized();
+
+        try
+        {
+            await OrderService.GetOrdersAsync();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        await base.OnInitializedAsync();
     }
 
     private IEnumerable<OrderSummaryDto> FilteredOrders => History.Orders.Where(MatchesFilter);
