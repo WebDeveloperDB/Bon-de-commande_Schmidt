@@ -51,18 +51,21 @@ namespace BonDeCommande.Web.Pages
 
         private bool MatchesFilter(ArticleDto article)
         {
-            if (_onlyAvailable && !IsAvailable(article, _today))
+
+            if (_onlyAvailable && !IsAvailable(article, _today))  // Vérification de la disponibilité
             {
                 return false;
             }
 
-            if (string.IsNullOrWhiteSpace(_searchText))
+
+            if (string.IsNullOrWhiteSpace(_searchText)) // Si pas de recherche, on garde tout
             {
                 return true;
             }
 
-            return article.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-                || article.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+            // Recherche textuelle sur Ref et Designation (insensible à la casse)
+            return article.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)    //contenue dans la reference
+                || article.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase);    //contenue dans la designation
         }
 
         private static bool IsAvailable(ArticleDto article, DateTime date)
