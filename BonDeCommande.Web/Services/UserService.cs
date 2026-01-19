@@ -96,5 +96,12 @@ namespace BonDeCommande.Web.Services
                 return false;
             }
         }
+
+        public async Task DeleteUserAsync(int userId)
+        {
+            var response = await _httpClient.DeleteAsync($"api/users/{userId}");
+            response.EnsureSuccessStatusCode();
+        }
+
     }
 }
