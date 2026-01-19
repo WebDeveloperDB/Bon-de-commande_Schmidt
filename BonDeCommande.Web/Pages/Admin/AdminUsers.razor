@@ -68,7 +68,7 @@
                                 }
                             </td>
                             <td class="text-end">
-                                <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="@(() => EditUser(user))"><span class="material-icons" style="font-size: 18px;">edit</span></button>
                             </td>
                         </tr>
                     }
@@ -96,6 +96,18 @@
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Nouvel Utilisateur",
                new Dictionary<string, object>(),
+               new DialogOptions() { Width = "500px", Height = "auto", Resizable = true, Draggable = true });
+
+        if (result == true)
+        {
+            await LoadUsers();
+        }
+    }
+
+    private async Task EditUser(User user)
+    {
+        var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Modifier l'utilisateur",
+               new Dictionary<string, object> { { "UserId", user.Id } },
                new DialogOptions() { Width = "500px", Height = "auto", Resizable = true, Draggable = true });
 
         if (result == true)

@@ -27,7 +27,7 @@ public class Article
     public int? PreparationPostId { get; set; }
 
     [ForeignKey("PreparationPostId")]
-    public WorkPost? PreparationPost { get; set; }
+    public BonDeCommande.Shared.Models.WorkPost? PreparationPost { get; set; }
 
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }

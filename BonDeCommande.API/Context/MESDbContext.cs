@@ -9,8 +9,8 @@ namespace BonDeCommande.API.Context
         private String _connectionString;
         public DbSet<Order> Orders { get; set; } = null!;
         public DbSet<Article> Articles { get; set; } = null!;
-        public DbSet<BonDeCommande.API.Model.WorkPost> WorkPosts { get; set; } = null!;
-        public DbSet<BonDeCommande.API.Model.Site> Sites { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.WorkPost> WorkPosts { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.Site> Sites { get; set; } = null!;
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<Role> Roles { get; set; } = null!;
 
@@ -56,13 +56,13 @@ namespace BonDeCommande.API.Context
                 entity.Property(e => e.Name).HasMaxLength(50);
             });
 
-            builder.Entity<BonDeCommande.API.Model.WorkPost>(entity =>
+            builder.Entity<BonDeCommande.Shared.Models.WorkPost>(entity =>
             {
                 entity.ToTable("WorkPosts", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
             });
 
-            builder.Entity<BonDeCommande.API.Model.Site>(entity =>
+            builder.Entity<BonDeCommande.Shared.Models.Site>(entity =>
             {
                 entity.ToTable("Sites", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
