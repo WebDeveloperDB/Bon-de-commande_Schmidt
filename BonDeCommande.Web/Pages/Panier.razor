@@ -97,6 +97,9 @@
     [Inject]
     public required NavigationManager Navigation { get; set; }
 
+    [Inject]
+    public required NotificationService Notification { get; set; }
+
     private string? _message;
     private bool _isError;
     private bool _isLoading;
@@ -140,18 +143,23 @@
             {
                 _message = result.ErrorMessage;
                 _isError = true;
+                Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur", Detail = _message, Duration = 6000 });
             }
             else
             {
-                _message = "Commande créée et PDF téléchargé avec succès.";
-                _isError = false;
+                var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
+                var summary = severity == NotificationSeverity.Success ? "Succès" : "Attention";
+                _message = result.ErrorMessage ?? "Commande envoyée avec succès ! Redirection vers le catalogue...";
+                
+                Notification.Notify(new NotificationMessage { Severity = severity, Summary = summary, Detail = _message, Duration = 6000 });
+
+                Cart.Clear();
+                _isError = !string.IsNullOrEmpty(result.ErrorMessage);
                 _isLoading = false;
                 StateHasChanged();
 
-                 await Task.Delay(5000);
-                
-                Cart.Clear();
-                _message = null;
+                await Task.Delay(3000);
+                Navigation.NavigateTo("/catalogue");
             }
         }
         catch (Exception ex)

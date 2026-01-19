@@ -5,6 +5,8 @@ using BonDeCommande.Shared.Models;
 using MES.Utilitaires.API.Controller;
 using MES.Utilitaires.API.Model;
 using Microsoft.AspNetCore.Authorization;
+using BonDeCommande.API.Services;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,10 +17,12 @@ namespace BonDeCommande.API.Controllers
     public class OrdersController : BaseController
     {
         private MESDbContext _context;
+        private readonly IEmailService _emailService;
 
-        public OrdersController(ControllerSettings settings, MESDbContext context) : base(settings)
+        public OrdersController(ControllerSettings settings, MESDbContext context, IEmailService emailService) : base(settings)
         {
             _context = context;
+            _emailService = emailService;
         }
 
         [HttpGet]
@@ -43,10 +47,28 @@ namespace BonDeCommande.API.Controllers
 
         [HttpPost("create-pdf")]
         [AllowAnonymous]
-        public IActionResult CreatePdf([FromBody] CartPdfDto dto)
+        public async Task<IActionResult> CreatePdf([FromBody] CartPdfDto dto, [FromQuery] string? email)
         {
             var document = new BonDeCommandeDocument(dto);
             var pdf = document.GeneratePdf();
+
+            if (!string.IsNullOrEmpty(email))
+            {
+                try
+                {
+                    await _emailService.SendEmailWithAttachmentAsync(
+                        email,
+                        $"Nouveau Bon de Commande - {DateTime.Now:dd/MM/yyyy}",
+                        "Veuillez trouver ci-joint le bon de commande.",
+                        pdf,
+                        $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf"
+                    );
+                }
+                catch (Exception ex)
+                {
+                    return Problem($"Erreur lors de l'envoi de l'email : {ex.Message}");
+                }
+            }
 
             return File(
                 pdf,
