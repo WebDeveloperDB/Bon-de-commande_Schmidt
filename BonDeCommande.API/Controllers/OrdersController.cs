@@ -1,14 +1,13 @@
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
 using BonDeCommande.API.Pdf;
-using BonDeCommande.Shared.Models;
 using MES.Utilitaires.API.Controller;
 using MES.Utilitaires.API.Model;
 using Microsoft.AspNetCore.Authorization;
 using BonDeCommande.API.Services;
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using CartPdfDto = BonDeCommande.Shared.Models.CartPdfDto;
 
 namespace BonDeCommande.API.Controllers
 {
@@ -49,32 +48,67 @@ namespace BonDeCommande.API.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> CreatePdf([FromBody] CartPdfDto dto, [FromQuery] string? email)
         {
-            var document = new BonDeCommandeDocument(dto);
-            var pdf = document.GeneratePdf();
-
-            if (!string.IsNullOrEmpty(email))
+            try
             {
-                try
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
+                if (user == null)
+                {
+                    user = await _context.Users.FirstOrDefaultAsync();
+                }
+
+                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Name == dto.Workstation);
+                
+                var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Name == dto.PreparationPost);
+
+                var order = new Order
+                {
+                    OrderNumber = $"CMD-{DateTime.Now:yyyyMMdd-HHmmss}",
+                    CreatedDate = DateTime.Now,
+                    UserId = user?.Id ?? 1,
+                    WorkPostId = workPost?.Id ?? 1,
+                    PreparationPostId = prepPost?.Id,
+                    Status = "En attente",
+                    Comments = dto.Comment
+                };
+
+                foreach (var lineDto in dto.Lines)
+                {
+                    order.OrderLines.Add(new OrderLine
+                    {
+                        ArticleId = lineDto.ArticleId,
+                        Quantity = lineDto.Quantity,
+                        Unit = lineDto.Unit,
+                        CreatedAt = DateTime.Now
+                    });
+                }
+
+                _context.Orders.Add(order);
+                await _context.SaveChangesAsync();
+
+                var document = new BonDeCommandeDocument(dto);
+                var pdf = document.GeneratePdf();
+
+                if (!string.IsNullOrEmpty(email))
                 {
                     await _emailService.SendEmailWithAttachmentAsync(
                         email,
-                        $"Nouveau Bon de Commande - {DateTime.Now:dd/MM/yyyy}",
+                        $"Nouveau Bon de Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
                         "Veuillez trouver ci-joint le bon de commande.",
                         pdf,
-                        $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf"
+                        $"commande_{order.OrderNumber}.pdf"
                     );
                 }
-                catch (Exception ex)
-                {
-                    return Problem($"Erreur lors de l'envoi de l'email : {ex.Message}");
-                }
-            }
 
-            return File(
-                pdf,
-                "application/pdf",
-                $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf"
-            );
+                return File(
+                    pdf,
+                    "application/pdf",
+                    $"commande_{order.OrderNumber}.pdf"
+                );
+            }
+            catch (Exception ex)
+            {
+                return Problem($"Erreur lors de l'enregistrement ou de la génération : {ex.Message}");
+            }
         }
     }
 }

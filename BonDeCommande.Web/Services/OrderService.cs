@@ -30,6 +30,7 @@ public class OrderService
             {
                 Site = _cart.Site,
                 Workstation = _cart.Workstation,
+                RequestedBy = _cart.RequestedBy,
                 PreparationPost = _cart.PreparationPost,
                 Comment = _cart.Comment,
                 Lines = _cart.Lines.Select(l => new CartLinePdfDto
