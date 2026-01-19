@@ -1,6 +1,5 @@
 ﻿using BonDeCommande.API.Models;
 using Microsoft.EntityFrameworkCore;
-using BonDeCommande.Shared.Models;
 
 namespace BonDeCommande.API.Context
 {
@@ -9,11 +8,11 @@ namespace BonDeCommande.API.Context
         private String _connectionString;
         
         public DbSet<Article> Articles { get; set; }
-        public DbSet<User> Users { get; set; }
+        public DbSet<BonDeCommande.API.Models.User> Users { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderLine> OrderLines { get; set; }
-        public DbSet<WorkPost> WorkPosts { get; set; }
-        public DbSet<Site> Sites { get; set; }
+        public DbSet<BonDeCommande.API.Models.WorkPost> WorkPosts { get; set; }
+        public DbSet<BonDeCommande.API.Models.Site> Sites { get; set; }
         public DbSet<ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
 
         public MESDbContext()
@@ -33,9 +32,10 @@ namespace BonDeCommande.API.Context
                 optionsBuilder.UseSqlServer(_connectionString);
             }
         }
+        
         protected override void OnModelCreating(ModelBuilder builder)
         {
-            builder.Entity<Site>(entity =>
+            builder.Entity<BonDeCommande.API.Models.Site>(entity =>
             {
                 entity.HasKey(s => s.Id);
                 entity.HasMany(s => s.WorkPosts)
@@ -44,7 +44,7 @@ namespace BonDeCommande.API.Context
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
-            builder.Entity<WorkPost>(entity =>
+            builder.Entity<BonDeCommande.API.Models.WorkPost>(entity =>
             {
                 entity.HasKey(wp => wp.Id);
                 
@@ -69,7 +69,7 @@ namespace BonDeCommande.API.Context
                     .OnDelete(DeleteBehavior.SetNull);
             });
 
-            builder.Entity<User>(entity =>
+            builder.Entity<BonDeCommande.API.Models.User>(entity =>
             {
                 entity.HasKey(u => u.Id);
                 entity.HasMany(u => u.Orders)
@@ -95,12 +95,31 @@ namespace BonDeCommande.API.Context
                     .HasForeignKey(ol => ol.OrderId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
+
+            builder.Entity<OrderLine>(entity =>
+            {
+                entity.HasKey(ol => ol.Id);
+            });
+
+            builder.Entity<ArticleWorkPostAuthorization>(entity =>
+            {
+                entity.HasKey(a => a.Id);
+                entity.HasOne(a => a.Article)
+                    .WithMany(art => art.Authorizations)
+                    .HasForeignKey(a => a.ArticleId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasOne(a => a.WorkPost)
+                    .WithMany(wp => wp.Authorizations)
+                    .HasForeignKey(a => a.WorkPostId)
+                    .OnDelete(DeleteBehavior.Cascade);
+            });
         }
 
         public Order? GetOrder(int orderNumber)
         {
             if (Orders != null)
-                return Orders.Where(o => o.NumCommande != null && o.NumCommande.Equals(orderNumber.ToString())).FirstOrDefault();
+                return Orders.Where(o => o.OrderNumber != null && o.OrderNumber.Equals(orderNumber.ToString())).FirstOrDefault();
             else
                 return null;
         }
