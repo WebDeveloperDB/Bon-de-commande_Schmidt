@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.2.11408.102 d18.0
+VisualStudioVersion = 18.1.11312.151 d18.0
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BonDeCommande.Shared", "BonDeCommande.Shared\BonDeCommande.Shared.csproj", "{DBECE92B-95F7-46CE-A013-5EF146A271FD}"
 EndProject
@@ -10,6 +10,25 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BonDeCommande.Web", "BonDeCommande.Web\BonDeCommande.Web.csproj", "{15E72DB4-60CB-4144-B879-9B666D46A40D}"
 EndProject
 Project("{66A26720-8FB5-11D2-AA7E-00C04F688DDE}") = "Solution Items", "Solution Items", "{D2FBD2C2-4A22-4B21-9F5F-5C2E2D1C3E93}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Éléments de solution", "Éléments de solution", "{FEFAF5DB-C819-45D5-B939-79D490F55FDF}"
+	ProjectSection(SolutionItems) = preProject
+		.gitignore = .gitignore
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_001_TAB_LOG_BonDeCommande.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_001_TAB_LOG_BonDeCommande.sql
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_002_TAB_LOG_BonDeCommande_IncomingMessages.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_002_TAB_LOG_BonDeCommande_IncomingMessages.sql
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_003_TAB_LOG_BonDeCommande_OutgoingMessages.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\10_Tables\10_003_TAB_LOG_BonDeCommande_OutgoingMessages.sql
+		ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\35_ProceduresStockees\35_999_spSALM_purge_BonDeCommande.sql = ScriptsSQL\01-NOYAU\CEN\CENT\06-LOG\35_ProceduresStockees\35_999_spSALM_purge_BonDeCommande.sql
+		Docs\BDC - Prez UHA.pdf = Docs\BDC - Prez UHA.pdf
+		Docs\CDC Appli BDC.pdf = Docs\CDC Appli BDC.pdf
+		Utiles\cookie.png = Utiles\cookie.png
+		Utiles\CreerEventSource.ps1 = Utiles\CreerEventSource.ps1
+		Docs\docs.txt = Docs\docs.txt
+		Docs\Exemple BonDeCommande Actuel.pdf = Docs\Exemple BonDeCommande Actuel.pdf
+		PROJECT_STRUCTURE.md = PROJECT_STRUCTURE.md
+		README.md = README.md
+		Utiles\ReadMeAuthent.txt = Utiles\ReadMeAuthent.txt
+		Utiles\ReadMeErreurWindowsLogLogger.txt = Utiles\ReadMeErreurWindowsLogLogger.txt
+	EndProjectSection
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution

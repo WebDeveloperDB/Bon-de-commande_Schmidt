@@ -1,4 +1,4 @@
-﻿using BonDeCommande.API.Model;
+﻿using BonDeCommande.API.Models;
 using Microsoft.EntityFrameworkCore;
 using BonDeCommande.Shared.Models;
 
@@ -13,6 +13,19 @@ namespace BonDeCommande.API.Context
         public DbSet<BonDeCommande.Shared.Models.Site> Sites { get; set; } = null!;
         public DbSet<User> Users { get; set; } = null!;
         public DbSet<Role> Roles { get; set; } = null!;
+        
+        public DbSet<Article> Articles { get; set; }
+        public DbSet<User> Users { get; set; }
+        public DbSet<Order> Orders { get; set; }
+        public DbSet<OrderLine> OrderLines { get; set; }
+        public DbSet<WorkPost> WorkPosts { get; set; }
+        public DbSet<Site> Sites { get; set; }
+        public DbSet<ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
+
+        public MESDbContext()
+        {
+            _connectionString = "Data Source=(localdb)\\MSSQLLocalDB;Initial Catalog=DB_BonDeCommande;Integrated Security=True;TrustServerCertificate=True";
+        }
 
         public MESDbContext(String connectionString)
         {
@@ -56,13 +69,13 @@ namespace BonDeCommande.API.Context
                 entity.Property(e => e.Name).HasMaxLength(50);
             });
 
-            builder.Entity<BonDeCommande.Shared.Models.WorkPost>(entity =>
+            builder.Entity<BonDeCommande.API.Model.WorkPost>(entity =>
             {
                 entity.ToTable("WorkPosts", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
             });
 
-            builder.Entity<BonDeCommande.Shared.Models.Site>(entity =>
+            builder.Entity<BonDeCommande.API.Model.Site>(entity =>
             {
                 entity.ToTable("Sites", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
