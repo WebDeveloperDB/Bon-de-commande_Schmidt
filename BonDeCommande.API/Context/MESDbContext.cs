@@ -1,5 +1,6 @@
 ﻿using BonDeCommande.API.Models;
 using Microsoft.EntityFrameworkCore;
+using BonDeCommande.Shared.Models;
 
 namespace BonDeCommande.API.Context
 {
@@ -32,7 +33,6 @@ namespace BonDeCommande.API.Context
                 optionsBuilder.UseSqlServer(_connectionString);
             }
         }
-
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.Entity<Site>(entity =>
@@ -95,25 +95,15 @@ namespace BonDeCommande.API.Context
                     .HasForeignKey(ol => ol.OrderId)
                     .OnDelete(DeleteBehavior.Cascade);
             });
-
-            builder.Entity<OrderLine>(entity =>
-            {
-                entity.HasKey(ol => ol.Id);
-            });
-
-            builder.Entity<ArticleWorkPostAuthorization>(entity =>
-            {
-                entity.HasKey(a => a.Id);
-                entity.HasOne(a => a.Article)
-                    .WithMany(art => art.Authorizations)
-                    .HasForeignKey(a => a.ArticleId)
-                    .OnDelete(DeleteBehavior.Cascade);
-
-                entity.HasOne(a => a.WorkPost)
-                    .WithMany(wp => wp.Authorizations)
-                    .HasForeignKey(a => a.WorkPostId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
         }
+
+        public Order? GetOrder(int orderNumber)
+        {
+            if (Orders != null)
+                return Orders.Where(o => o.NumCommande != null && o.NumCommande.Equals(orderNumber.ToString())).FirstOrDefault();
+            else
+                return null;
+        }
+
     }
 }
