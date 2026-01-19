@@ -1,3 +1,4 @@
+using BonDeCommande.Shared.Models;
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
 
@@ -12,11 +13,11 @@ namespace BonDeCommande.API.Data
           
             if (context.Sites.Any())
             {
-                Console.WriteLine("?? La base contient déjà des données. Seed ignoré.");
+                Console.WriteLine("?? La base contient dï¿½jï¿½ des donnï¿½es. Seed ignorï¿½.");
                 return;
             }
 
-            Console.WriteLine("?? Insertion de données de test...");
+            Console.WriteLine("?? Insertion de donnï¿½es de test...");
 
           
             var site1 = new Site
@@ -37,12 +38,12 @@ namespace BonDeCommande.API.Data
 
             context.Sites.AddRange(site1, site2);
             context.SaveChanges();
-            Console.WriteLine("? 2 sites créés");
+            Console.WriteLine("? 2 sites crï¿½ï¿½s");
 
            
             var posteReception = new WorkPost
             {
-                Name = "Réception",
+                Name = "Rï¿½ception",
                 Type = "Reception",
                 SiteId = site1.Id,
                 IsActive = true
@@ -50,7 +51,7 @@ namespace BonDeCommande.API.Data
 
             var postePreparation = new WorkPost
             {
-                Name = "Préparation",
+                Name = "Prï¿½paration",
                 Type = "Preparation",
                 SiteId = site1.Id,
                 IsActive = true
@@ -58,7 +59,7 @@ namespace BonDeCommande.API.Data
 
             var posteExpedition = new WorkPost
             {
-                Name = "Expédition",
+                Name = "Expï¿½dition",
                 Type = "Expedition",
                 SiteId = site2.Id,
                 IsActive = true
@@ -66,14 +67,22 @@ namespace BonDeCommande.API.Data
 
             context.WorkPosts.AddRange(posteReception, postePreparation, posteExpedition);
             context.SaveChanges();
-            Console.WriteLine("? 3 postes de travail créés");
+            Console.WriteLine("? 3 postes de travail crï¿½ï¿½s");
 
            
+            var roleAdmin = new Role { Name = "Administrateur" };
+            var rolePrep = new Role { Name = "Preparateur" };
+            var roleUser = new Role { Name = "Utilisateur" };
+            var roleGest = new Role { Name = "Gestionnaire" };
+            context.Roles.AddRange(roleAdmin, rolePrep, roleUser, roleGest);
+            context.SaveChanges();
+            Console.WriteLine("âžœ 4 roles crÃ©Ã©s");
+
             var user1 = new User
             {
                 Name = "Jean Dupont",
                 Email = "admin@bondecommande.fr",
-                Role = "Administrateur",
+                Role = roleAdmin,
                 WorkPostId = posteReception.Id,
                 SiteId = site1.Id,
                 IsActive = true
@@ -83,7 +92,7 @@ namespace BonDeCommande.API.Data
             {
                 Name = "Marie Martin",
                 Email = "marie.martin@bondecommande.fr",
-                Role = "Préparateur",
+                Role = rolePrep,
                 WorkPostId = postePreparation.Id,
                 SiteId = site1.Id,
                 IsActive = true
@@ -93,7 +102,7 @@ namespace BonDeCommande.API.Data
             {
                 Name = "Pierre Bernard",
                 Email = "pierre.bernard@bondecommande.fr",
-                Role = "Utilisateur",
+                Role = roleUser,
                 WorkPostId = posteExpedition.Id,
                 SiteId = site2.Id,
                 IsActive = true
@@ -103,7 +112,7 @@ namespace BonDeCommande.API.Data
             {
                 Name = "Sophie Gestionnaire",
                 Email = "sophie.gest@bondecommande.fr",
-                Role = "Gestionnaire",
+                Role = roleGest,
                 WorkPostId = null,
                 SiteId = site1.Id,
                 IsActive = true
@@ -111,14 +120,14 @@ namespace BonDeCommande.API.Data
 
             context.Users.AddRange(user1, user2, user3, user4);
             context.SaveChanges();
-            Console.WriteLine("? 4 utilisateurs créés");
+            Console.WriteLine("? 4 utilisateurs crï¿½ï¿½s");
 
          
             var article1 = new Article
             {
                 Reference = "ART-001",
                 Designation = "Vis M6x20",
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 StartDate = DateTime.Now.AddMonths(-6),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false,
@@ -128,8 +137,8 @@ namespace BonDeCommande.API.Data
             var article2 = new Article
             {
                 Reference = "ART-002",
-                Designation = "Écrou M6",
-                Unit = "Pièce",
+                Designation = "ï¿½crou M6",
+                Unit = "Piï¿½ce",
                 StartDate = DateTime.Now.AddMonths(-6),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false,
@@ -140,7 +149,7 @@ namespace BonDeCommande.API.Data
             {
                 Reference = "ART-003",
                 Designation = "Rondelle M6",
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 StartDate = DateTime.Now.AddMonths(-3),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false
@@ -150,7 +159,7 @@ namespace BonDeCommande.API.Data
             {
                 Reference = "ART-004",
                 Designation = "Boulon M8x30",
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 StartDate = DateTime.Now.AddMonths(-4),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false
@@ -158,7 +167,7 @@ namespace BonDeCommande.API.Data
 
             context.Articles.AddRange(article1, article2, article3, article4);
             context.SaveChanges();
-            Console.WriteLine("? 4 articles créés");
+            Console.WriteLine("? 4 articles crï¿½ï¿½s");
 
             
             var auth1 = new ArticleWorkPostAuthorization
@@ -191,14 +200,14 @@ namespace BonDeCommande.API.Data
 
             context.ArticleWorkPostAuthorizations.AddRange(auth1, auth2, auth3, auth4);
             context.SaveChanges();
-            Console.WriteLine("? 4 autorisations créées");
+            Console.WriteLine("? 4 autorisations crï¿½ï¿½es");
 
          
             var order1 = new Order
             {
                 OrderNumber = "BDC-2024-001",
                 CreatedDate = DateTime.Now.AddDays(-5),
-                Status = "En préparation",
+                Status = "En prï¿½paration",
                 UserId = user1.Id,
                 WorkPostId = posteReception.Id,
                 Comments = "Commande urgente"
@@ -208,7 +217,7 @@ namespace BonDeCommande.API.Data
             {
                 OrderNumber = "BDC-2024-002",
                 CreatedDate = DateTime.Now.AddDays(-2),
-                Status = "Validée",
+                Status = "Validï¿½e",
                 UserId = user2.Id,
                 WorkPostId = postePreparation.Id,
                 PreparationPostId = postePreparation.Id,
@@ -217,7 +226,7 @@ namespace BonDeCommande.API.Data
 
             context.Orders.AddRange(order1, order2);
             context.SaveChanges();
-            Console.WriteLine("? 2 commandes créées");
+            Console.WriteLine("? 2 commandes crï¿½ï¿½es");
 
           
             var line1 = new OrderLine
@@ -225,7 +234,7 @@ namespace BonDeCommande.API.Data
                 OrderId = order1.Id,
                 ArticleId = article1.Id,
                 Quantity = 50,
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 OrderedQty = 50
             };
 
@@ -234,7 +243,7 @@ namespace BonDeCommande.API.Data
                 OrderId = order1.Id,
                 ArticleId = article2.Id,
                 Quantity = 50,
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 OrderedQty = 50
             };
 
@@ -243,7 +252,7 @@ namespace BonDeCommande.API.Data
                 OrderId = order2.Id,
                 ArticleId = article3.Id,
                 Quantity = 100,
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 OrderedQty = 100,
                 DeliveredQty = 100
             };
@@ -253,16 +262,16 @@ namespace BonDeCommande.API.Data
                 OrderId = order2.Id,
                 ArticleId = article4.Id,
                 Quantity = 20,
-                Unit = "Pièce",
+                Unit = "Piï¿½ce",
                 OrderedQty = 20,
                 DeliveredQty = 20
             };
 
             context.OrderLines.AddRange(line1, line2, line3, line4);
             context.SaveChanges();
-            Console.WriteLine("? 4 lignes de commande créées");
+            Console.WriteLine("? 4 lignes de commande crï¿½ï¿½es");
 
-            Console.WriteLine("?? Données de test insérées avec succès !");
+            Console.WriteLine("?? Donnï¿½es de test insï¿½rï¿½es avec succï¿½s !");
         }
     }
 }

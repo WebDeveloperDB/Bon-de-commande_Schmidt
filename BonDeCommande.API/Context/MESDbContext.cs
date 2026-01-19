@@ -1,4 +1,5 @@
-﻿using BonDeCommande.API.Models;
+﻿
+using BonDeCommande.API.Models;
 using Microsoft.EntityFrameworkCore;
 using BonDeCommande.Shared.Models;
 
@@ -11,15 +12,9 @@ namespace BonDeCommande.API.Context
         public DbSet<Article> Articles { get; set; } = null!;
         public DbSet<BonDeCommande.Shared.Models.WorkPost> WorkPosts { get; set; } = null!;
         public DbSet<BonDeCommande.Shared.Models.Site> Sites { get; set; } = null!;
-        public DbSet<User> Users { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.User> Users { get; set; } = null!;
         public DbSet<Role> Roles { get; set; } = null!;
-        
-        public DbSet<Article> Articles { get; set; }
-        public DbSet<User> Users { get; set; }
-        public DbSet<Order> Orders { get; set; }
         public DbSet<OrderLine> OrderLines { get; set; }
-        public DbSet<WorkPost> WorkPosts { get; set; }
-        public DbSet<Site> Sites { get; set; }
         public DbSet<ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
 
         public MESDbContext()
@@ -40,19 +35,15 @@ namespace BonDeCommande.API.Context
             }
         }
 
-        public Order? GetOrder(int orderNumber)
-        {
-            if (Orders != null)
-                return Orders.Where(o => o.NumCommande != null && o.NumCommande.Equals(orderNumber.ToString())).FirstOrDefault();
-            else
-                return null;
-        }
-
         protected override void OnModelCreating(ModelBuilder builder)
         {
             builder.Entity<Order>(entity =>
             {
-                entity.ToTable("TAB_MES_COMMANDES_INFOS", "dbo").HasKey(o => new { o.PK_NumCommande, o.PK_Agence });
+                entity.HasKey(o => o.Id);
+                entity.HasMany(o => o.OrderLines)
+                    .WithOne(ol => ol.Order)
+                    .HasForeignKey(ol => ol.OrderId)
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
             builder.Entity<User>(entity =>
@@ -69,13 +60,13 @@ namespace BonDeCommande.API.Context
                 entity.Property(e => e.Name).HasMaxLength(50);
             });
 
-            builder.Entity<BonDeCommande.API.Model.WorkPost>(entity =>
+            builder.Entity<BonDeCommande.Shared.Models.WorkPost>(entity =>
             {
                 entity.ToTable("WorkPosts", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
             });
 
-            builder.Entity<BonDeCommande.API.Model.Site>(entity =>
+            builder.Entity<BonDeCommande.Shared.Models.Site>(entity =>
             {
                 entity.ToTable("Sites", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(100);
