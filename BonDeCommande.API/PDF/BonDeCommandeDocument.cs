@@ -8,11 +8,12 @@ namespace BonDeCommande.API.Pdf
     public class BonDeCommandeDocument : IDocument
     {
         private readonly CartPdfDto _data;
-        private readonly DateTime _generationDate = DateTime.Now;
+        private readonly DateTime _generationDate;
 
         public BonDeCommandeDocument(CartPdfDto data)
         {
             _data = data;
+            _generationDate = data.CreatedAt ?? DateTime.Now;
         }
 
         public DocumentMetadata GetMetadata() => DocumentMetadata.Default;

@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Authorization;
 using BonDeCommande.API.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using BonDeCommande.Shared.Models;
 using CartPdfDto = BonDeCommande.Shared.Models.CartPdfDto;
 
 namespace BonDeCommande.API.Controllers
@@ -25,6 +26,59 @@ namespace BonDeCommande.API.Controllers
         }
 
         [HttpGet]
+        [AllowAnonymous]
+        public async Task<ActionResult<IEnumerable<OrderSummaryDto>>> Get()
+        {
+            try
+            {
+                var ordersList = await _context.Orders
+                    .Include(o => o.User)
+                    .Include(o => o.PreparationPost)
+                    .ThenInclude(p => p!.Site)
+                    .Include(o => o.OrderLines)
+                    .OrderByDescending(o => o.CreatedDate)
+                    .ToListAsync();
+
+                var dtos = ordersList.Select(o => new OrderSummaryDto
+                {
+                    OrderNumber = o.OrderNumber,
+                    CreatedAt = o.CreatedDate,
+                    Status = MapStatus(o.Status),
+                    LineCount = o.OrderLines.Count,
+                    Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
+                    PreparationPost = o.PreparationPost != null ? o.PreparationPost.Name : "N/A",
+                    RequestedBy = o.User != null ? o.User.Name : "Inconnu",
+                    Comment = o.Comments ?? string.Empty
+                }).ToList();
+
+                return Ok(dtos);
+            }
+            catch (Exception ex)
+            {
+                return Problem($"Erreur lors de la récupération : {ex.Message}");
+            }
+        }
+
+        private static OrderStatus MapStatus(string? status)
+        {
+            if (string.IsNullOrEmpty(status)) return OrderStatus.Pending;
+
+            return status.ToLower() switch
+            {
+                "en attente" => OrderStatus.Pending,
+                "en préparation" => OrderStatus.Preparing,
+                "en preparation" => OrderStatus.Preparing,
+                "validée" => OrderStatus.Ready,
+                "validée " => OrderStatus.Ready,
+                "prêt" => OrderStatus.Ready,
+                "livré" => OrderStatus.Delivered,
+                "annulé" => OrderStatus.Canceled,
+                "bloqué" => OrderStatus.Blocked,
+                _ => Enum.TryParse<OrderStatus>(status, true, out var result) ? result : OrderStatus.Pending
+            };
+        }
+
+        [HttpGet]
         [Route("{orderNumber}")]
         public async Task<IActionResult> Get(string orderNumber)
         {
@@ -34,6 +88,8 @@ namespace BonDeCommande.API.Controllers
             Order? o = await _context.Orders
                 .Include(o => o.User)
                 .Include(o => o.WorkPost)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
                 .Include(o => o.OrderLines)
                 .ThenInclude(ol => ol.Article)
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
@@ -42,6 +98,52 @@ namespace BonDeCommande.API.Controllers
                 return Ok(o);
             else
                 return Problem("No order found");
+        }
+
+        [HttpGet("{orderNumber}/pdf")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetPdf(string orderNumber)
+        {
+            var order = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.WorkPost)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Include(o => o.OrderLines)
+                .ThenInclude(ol => ol.Article)
+                .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+
+            if (order == null)
+            {
+                return NotFound("Commande introuvable");
+            }
+
+            var dto = new CartPdfDto
+            {
+                Site = order.PreparationPost?.Site?.Name ?? "N/A",
+                Workstation = order.WorkPost?.Name ?? "N/A",
+                RequestedBy = order.User?.Name ?? "N/A",
+                PreparationPost = order.PreparationPost?.Name ?? "N/A",
+                Comment = order.Comments,
+                CreatedAt = order.CreatedDate,
+                Lines = order.OrderLines.Select(ol => new CartLinePdfDto
+                {
+                    ArticleId = ol.ArticleId,
+                    Reference = ol.Article?.Reference ?? "",
+                    Designation = ol.Article?.Designation ?? "",
+                    Unit = ol.Unit,
+                    Quantity = ol.Quantity
+                }).ToList()
+            };
+
+            var document = new BonDeCommandeDocument(dto);
+            var pdf = document.GeneratePdf();
+
+            return File(
+                pdf,
+                "application/pdf",
+                $"commande_{order.OrderNumber}.pdf"
+            );
         }
 
         [HttpPost("create-pdf")]
@@ -70,6 +172,8 @@ namespace BonDeCommande.API.Controllers
                     Status = "En attente",
                     Comments = dto.Comment
                 };
+
+                dto.CreatedAt = order.CreatedDate;
 
                 foreach (var lineDto in dto.Lines)
                 {
