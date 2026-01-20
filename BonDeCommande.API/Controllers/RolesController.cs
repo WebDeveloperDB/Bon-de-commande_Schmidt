@@ -10,7 +10,7 @@ namespace BonDeCommande.API.Controllers
         [HttpGet]
         public ActionResult<IEnumerable<Role>> GetRoles()
         {
-            // Retourner les rôles statiques puisqu'il n'y a pas de table Roles en BDD
+            
             var roles = new List<Role>
             {
                 new Role { Id = 1, Name = "Administrateur", Description = "Accès complet à l'administration" },
