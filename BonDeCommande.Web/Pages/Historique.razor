@@ -9,8 +9,9 @@
     </div>
 
     <div class="bdc-toolbar">
-        <RadzenTextBox @bind-Value="_searchText" Placeholder="Rechercher numero ou demandeur" Style="width: 320px" />
+        <RadzenTextBox Value="@_searchText" @oninput="@(args => _searchText = args.Value?.ToString() ?? string.Empty)" Placeholder="Rechercher numero ou demandeur" Style="width: 320px" />
         <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="OrderStatus?" />
+        <RadzenDropDown Data="@_sortOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_sortOrder" Style="width: 200px" TValue="string" />
     </div>
 
     @if (_isLoading)
@@ -29,21 +30,21 @@
     {
         <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" AllowSorting="true">
             <Columns>
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numero" Width="140px" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Date" Width="170px">
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numero" Width="140px" Sortable="true" />
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="170px" Sortable="true">
                     <Template Context="order">
                         @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")
                     </Template>
                 </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Statut" Width="140px">
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Status" Title="Statut" Width="140px" Sortable="true">
                     <Template Context="order">
                         @StatusLabel(order.Status)
                     </Template>
                 </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="90px" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="140px" />
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" Sortable="true" />
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="90px" Sortable="true" />
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste prep" Width="180px" Sortable="true" />
+                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="140px" Sortable="true" />
                 <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center">
                     <Template Context="order">
                         <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
@@ -65,6 +66,8 @@
     private string _searchText = string.Empty;
     private OrderStatus? _statusFilter;
     private List<StatusOption> _statusOptions = new();
+    private string _sortOrder = "desc";
+    private List<SortOption> _sortOptions = new();
     private bool _isLoading = true;
 
     protected override async Task OnInitializedAsync()
@@ -81,6 +84,12 @@
             new StatusOption { Label = "Bloque", Value = OrderStatus.Blocked }
         };
 
+        _sortOptions = new List<SortOption>
+        {
+            new SortOption { Label = "Plus récent d'abord", Value = "desc" },
+            new SortOption { Label = "Plus ancien d'abord", Value = "asc" }
+        };
+
         try
         {
             await OrderService.GetOrdersAsync();
@@ -93,7 +102,17 @@
         await base.OnInitializedAsync();
     }
 
-    private IEnumerable<OrderSummaryDto> FilteredOrders => History.Orders.Where(MatchesFilter);
+    private IEnumerable<OrderSummaryDto> FilteredOrders
+    {
+        get
+        {
+            var filtered = History.Orders.Where(MatchesFilter);
+            
+            return _sortOrder == "asc"
+                ? filtered.OrderBy(o => o.CreatedAt)
+                : filtered.OrderByDescending(o => o.CreatedAt);
+        }
+    }
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
@@ -129,5 +148,11 @@
     {
         public string Label { get; set; } = string.Empty;
         public OrderStatus? Value { get; set; }
+    }
+
+    private sealed class SortOption
+    {
+        public string Label { get; set; } = string.Empty;
+        public string Value { get; set; } = string.Empty;
     }
 }
