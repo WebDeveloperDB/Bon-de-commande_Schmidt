@@ -5,6 +5,8 @@
 @inject UserService UserService
 @inject DialogService DialogService
 
+@inject NotificationService NotificationService
+
 <PageTitle>Administration - Utilisateurs</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -130,8 +132,16 @@
 
         if (confirm == true)
         {
-            await UserService.DeleteUserAsync(user.Id);
-            await LoadUsers();
+            bool success = await UserService.DeleteUserAsync(user.Id);
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Utilisateur supprimé avec succès");
+                await LoadUsers();
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer l'utilisateur");
+            }
         }
     }
 
