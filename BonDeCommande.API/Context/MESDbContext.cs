@@ -1,4 +1,5 @@
-﻿using BonDeCommande.API.Models;
+﻿
+using BonDeCommande.API.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace BonDeCommande.API.Context
@@ -6,13 +7,13 @@ namespace BonDeCommande.API.Context
     public class MESDbContext : DbContext
     {
         private String _connectionString;
-        
-        public DbSet<Article> Articles { get; set; }
-        public DbSet<User> Users { get; set; }
-        public DbSet<Order> Orders { get; set; }
+        public DbSet<Order> Orders { get; set; } = null!;
+        public DbSet<Article> Articles { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.WorkPost> WorkPosts { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.Site> Sites { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.User> Users { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.Role> Roles { get; set; } = null!;
         public DbSet<OrderLine> OrderLines { get; set; }
-        public DbSet<WorkPost> WorkPosts { get; set; }
-        public DbSet<Site> Sites { get; set; }
         public DbSet<ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
 
         public MESDbContext()
@@ -32,60 +33,9 @@ namespace BonDeCommande.API.Context
                 optionsBuilder.UseSqlServer(_connectionString);
             }
         }
+
         protected override void OnModelCreating(ModelBuilder builder)
         {
-            builder.Entity<Site>(entity =>
-            {
-                entity.HasKey(s => s.Id);
-                entity.HasMany(s => s.WorkPosts)
-                    .WithOne(wp => wp.Site)
-                    .HasForeignKey(wp => wp.SiteId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
-
-            builder.Entity<WorkPost>(entity =>
-            {
-                entity.HasKey(wp => wp.Id);
-                
-                entity.HasMany(wp => wp.Users)
-                    .WithOne(u => u.WorkPost)
-                    .HasForeignKey(u => u.WorkPostId)
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                entity.HasMany(wp => wp.Orders)
-                    .WithOne(o => o.WorkPost)
-                    .HasForeignKey(o => o.WorkPostId)
-                    .OnDelete(DeleteBehavior.Restrict);
-
-                entity.HasMany(wp => wp.PreparationOrders)
-                    .WithOne(o => o.PreparationPost)
-                    .HasForeignKey(o => o.PreparationPostId)
-                    .OnDelete(DeleteBehavior.SetNull);
-
-                entity.HasMany(wp => wp.ArticlesToPrepare)
-                    .WithOne(a => a.PreparationPost)
-                    .HasForeignKey(a => a.PreparationPostId)
-                    .OnDelete(DeleteBehavior.SetNull);
-            });
-
-            builder.Entity<User>(entity =>
-            {
-                entity.HasKey(u => u.Id);
-                entity.HasMany(u => u.Orders)
-                    .WithOne(o => o.User)
-                    .HasForeignKey(o => o.UserId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
-
-            builder.Entity<Article>(entity =>
-            {
-                entity.HasKey(a => a.Id);
-                entity.HasMany(a => a.OrderLines)
-                    .WithOne(ol => ol.Article)
-                    .HasForeignKey(ol => ol.ArticleId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
-
             builder.Entity<Order>(entity =>
             {
                 entity.HasKey(o => o.Id);
@@ -93,6 +43,32 @@ namespace BonDeCommande.API.Context
                     .WithOne(ol => ol.Order)
                     .HasForeignKey(ol => ol.OrderId)
                     .OnDelete(DeleteBehavior.Cascade);
+            });
+
+            builder.Entity<BonDeCommande.Shared.Models.User>(entity =>
+            {
+                entity.HasIndex(e => e.SiteId, "IX_Users_SiteId");
+                entity.HasIndex(e => e.WorkPostId, "IX_Users_WorkPostId");
+                entity.Property(e => e.Email).HasMaxLength(150);
+                entity.Property(e => e.Name).HasMaxLength(100);
+            });
+
+            builder.Entity<BonDeCommande.Shared.Models.Role>(entity =>
+            {
+                entity.ToTable("Roles", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(50);
+            });
+
+            builder.Entity<BonDeCommande.Shared.Models.WorkPost>(entity =>
+            {
+                entity.ToTable("WorkPosts", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(100);
+            });
+
+            builder.Entity<BonDeCommande.Shared.Models.Site>(entity =>
+            {
+                entity.ToTable("Sites", "dbo");
+                entity.Property(e => e.Name).HasMaxLength(100);
             });
         }
 

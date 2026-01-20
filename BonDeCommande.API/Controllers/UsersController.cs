@@ -1,9 +1,7 @@
 using BonDeCommande.API.Context;
-using BonDeCommande.API.Data;
 using BonDeCommande.Shared.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using ApiUser = BonDeCommande.API.Models.User;
 
 namespace BonDeCommande.API.Controllers
 {
@@ -18,57 +16,32 @@ namespace BonDeCommande.API.Controllers
             _context = context;
         }
 
+        [HttpGet("test")]
+        public IActionResult Test()
+        {
+            return Ok(new { message = "API is working!" });
+        }
+
         [HttpGet]
         public async Task<ActionResult<IEnumerable<BonDeCommande.Shared.Models.User>>> GetUsers()
         {
-            if (_context.Users == null)
-            {
-                return NotFound();
-            }
-
             var users = await _context.Users
                 .Include(u => u.WorkPost)
                 .Include(u => u.Site)
+                .Include(u => u.Role)
                 .ToListAsync();
 
-            var result = users.Select(MapToSharedUser).ToList();
-            return Ok(result);
-        }
-        [HttpPost]
-        public async Task<ActionResult<User>> PostUser(User user)
-        {
-            if (_context.Users == null)
-            {
-                return Problem("Entity set 'MESDbContext.Users'  is null.");
-            }
-
-            var role = RoleCatalog.FindById(user.RoleId) ?? RoleCatalog.FindByName(user.Role?.Name);
-            var roleName = role?.Name ?? "Utilisateur";
-
-            var dtos = users.Select(u => new BonDeCommande.Shared.Models.User
-            {
-                Id = u.Id,
-                Name = u.Name,
-                Email = u.Email,
-                RoleId = u.Role == "Administrateur" ? 1 : (u.Role == "Préparateur" ? 2 : 3),
-                WorkPostId = u.WorkPostId,
-                SiteId = u.SiteId,
-                IsActive = u.IsActive,
-                CreatedAt = u.CreatedAt,
-                UpdatedAt = u.UpdatedAt
-            }).ToList();
-
-            return Ok(dtos);
+            return Ok(users);
         }
 
         [HttpPost]
         public async Task<ActionResult<BonDeCommande.Shared.Models.User>> PostUser(BonDeCommande.Shared.Models.User userDto)
         {
-            var user = new BonDeCommande.API.Models.User
+            var user = new BonDeCommande.Shared.Models.User
             {
                 Name = userDto.Name,
                 Email = userDto.Email,
-                Role = userDto.RoleId == 1 ? "Administrateur" : (userDto.RoleId == 2 ? "Préparateur" : "Utilisateur"),
+                RoleId = userDto.RoleId,
                 WorkPostId = userDto.WorkPostId,
                 SiteId = userDto.SiteId,
                 IsActive = true,
@@ -76,64 +49,103 @@ namespace BonDeCommande.API.Controllers
                 UpdatedAt = DateTime.UtcNow
             };
 
-            var entity = new ApiUser
+            _context.Users.Add(user);
+            await _context.SaveChangesAsync();
+
+            userDto.Id = user.Id;
+            return CreatedAtAction("GetUsers", new { id = user.Id }, userDto);
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> PutUser(int id, BonDeCommande.Shared.Models.User userDto)
+        {
+            if (id != userDto.Id)
             {
-                Name = user.Name,
-                Email = user.Email,
-                Role = roleName,
-                WorkPostId = user.WorkPostId,
-                SiteId = user.SiteId,
-                IsActive = user.IsActive,
-                CreatedAt = DateTime.UtcNow,
+                return BadRequest();
+            }
+
+            // Retrieve existing user
+            var existingUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
+            if (existingUser == null)
+            {
+                return NotFound();
+            }
+
+            // Update the user
+            var updatedUser = new BonDeCommande.Shared.Models.User
+            {
+                Id = userDto.Id,
+                Name = userDto.Name,
+                Email = userDto.Email,
+                RoleId = userDto.RoleId,
+                WorkPostId = userDto.WorkPostId,
+                SiteId = userDto.SiteId,
+                IsActive = userDto.IsActive,
+                CreatedAt = existingUser.CreatedAt,
                 UpdatedAt = DateTime.UtcNow
             };
 
-            _context.Users.Add(entity);
-            await _context.SaveChangesAsync();
+            _context.Entry(updatedUser).State = EntityState.Modified;
 
-            if (entity.WorkPostId.HasValue)
+            try
             {
-                entity.WorkPost = await _context.WorkPosts.FindAsync(entity.WorkPostId.Value);
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!UserExists(id))
+                {
+                    return NotFound();
+                }
+                else
+                {
+                    throw;
+                }
             }
 
-            if (entity.SiteId.HasValue)
-            {
-                entity.Site = await _context.Sites.FindAsync(entity.SiteId.Value);
-            }
-
-            var result = MapToSharedUser(entity);
-            return CreatedAtAction("GetUsers", new { id = result.Id }, result);
+            return NoContent();
         }
 
-        private static User MapToSharedUser(ApiUser user)
+        [HttpGet("{id}")]
+        public async Task<ActionResult<User>> GetUser(int id)
         {
-            var role = RoleCatalog.FindByName(user.Role);
-
-            return new User
+            if (_context.Users == null)
             {
-                Id = user.Id,
-                Name = user.Name,
-                Email = user.Email,
-                RoleId = role?.Id ?? 0,
-                Role = role,
-                WorkPostId = user.WorkPostId,
-                WorkPost = user.WorkPost == null ? null : new WorkPost
-                {
-                    Id = user.WorkPost.Id,
-                    Name = user.WorkPost.Name
-                },
-                SiteId = user.SiteId,
-                Site = user.Site == null ? null : new Site
-                {
-                    Id = user.Site.Id,
-                    Name = user.Site.Name
-                },
-                IsActive = user.IsActive,
-                CreatedAt = user.CreatedAt,
-                UpdatedAt = user.UpdatedAt
-            };
-            userDto.Id = user.Id;
-            return CreatedAtAction("GetUsers", new { id = user.Id }, userDto);
+                return NotFound();
+            }
+            var user = await _context.Users.FindAsync(id);
+
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            return user;
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteUser(int id)
+        {
+            if (_context.Users == null)
+            {
+                return NotFound();
+            }
+            var user = await _context.Users.FindAsync(id);
+            if (user == null)
+            {
+                return NotFound();
+            }
+
+            _context.Users.Remove(user);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
+
+        private bool UserExists(int id)
+        {
+            return (_context.Users?.Any(e => e.Id == id)).GetValueOrDefault();
         }
     }
 }
