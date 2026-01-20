@@ -9,10 +9,15 @@ public sealed class OrderHistoryStore
 
     public OrderHistoryStore()
     {
-        Seed();
     }
 
     public IReadOnlyList<OrderSummaryDto> Orders => _orders;
+
+    public void SetOrders(IEnumerable<OrderSummaryDto> orders)
+    {
+        _orders.Clear();
+        _orders.AddRange(orders);
+    }
 
     public OrderSummaryDto CreateFromCart(CartState cart)
     {
@@ -31,34 +36,5 @@ public sealed class OrderHistoryStore
         _sequence++;
         _orders.Insert(0, order);
         return order;
-    }
-
-    private void Seed()
-    {
-        var now = DateTime.Now;
-
-        _orders.Add(new OrderSummaryDto
-        {
-            OrderNumber = "BDC-0988",
-            CreatedAt = now.AddDays(-5),
-            Status = OrderStatus.Delivered,
-            LineCount = 4,
-            Site = "CEN",
-            PreparationPost = "Magasin Central",
-            RequestedBy = "Utilisateur",
-            Comment = "Urgent"
-        });
-
-        _orders.Add(new OrderSummaryDto
-        {
-            OrderNumber = "BDC-0989",
-            CreatedAt = now.AddDays(-2),
-            Status = OrderStatus.Preparing,
-            LineCount = 2,
-            Site = "CEN",
-            PreparationPost = "Magasin Bergheim",
-            RequestedBy = "Utilisateur",
-            Comment = string.Empty
-        });
     }
 }
