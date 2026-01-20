@@ -65,7 +65,7 @@
                         }
                         else
                         {
-                            <span class="badge bg-secondary">Inactif</span>
+                            <span class="badge bg-danger">Inactif</span>
                         }
                     </Template>
                 </RadzenDataGridColumn>
@@ -162,7 +162,22 @@
 
     async Task OpenEditPosts(WorkPost post)
     {
-        // TODO: Implement Edit logic, potentially passing the ID or object to AjoutPosts
+        var result = await DialogService.OpenAsync<AjoutPosts>(
+            "Modifier Poste",
+            new Dictionary<string, object>
+            {
+                { "PostId", post.Id },
+                { "OnClose", EventCallback.Factory.Create(this, CloseDialog) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "500px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
+
+        await LoadPosts();
     }
 
     void CloseDialog()

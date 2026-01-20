@@ -2,7 +2,7 @@
 @using BonDeCommande.Web.Services
 @using Radzen
 @using Radzen.Blazor
-@inject HttpClient Http
+@inject UserService UserService 
 @inject NotificationService NotificationService
 @inject DialogService DialogService
 
@@ -56,6 +56,13 @@
         </div>
     </div>
 
+    <div class="row mb-3">
+        <div class="col-md-12 d-flex align-items-center">
+             <RadzenLabel Text="Actif" Component="IsActive" Style="margin-right: 10px;" />
+             <RadzenCheckBox @bind-Value="model.IsActive" Name="IsActive" />
+        </div>
+    </div>
+
     <div class="row">
         <div class="col-md-12 text-end">
             <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" />
@@ -66,16 +73,18 @@
 
 @code {
     [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public int? PostId { get; set; }
 
-    // Use a model class for cleaner binding
     public class PostModel
     {
+        public int Id { get; set; }
         public string PostCharge { get; set; } = "";
         public string Designation { get; set; } = "";
         public string Phone { get; set; } = "";
         public string? Email { get; set; }
         public int SiteId { get; set; }
         public string? SortType { get; set; }
+        public bool IsActive { get; set; } = true;
     }
 
     PostModel model = new PostModel();
@@ -92,25 +101,37 @@
     protected override async Task OnInitializedAsync()
     {
         await LoadSites();
+        if (PostId.HasValue)
+        {
+            await LoadPost(PostId.Value);
+        }
+    }
+
+    async Task LoadPost(int id)
+    {
+        var post = await UserService.GetWorkPostByIdAsync(id);
+        if (post != null)
+        {
+            model = new PostModel
+            {
+                Id = post.Id,
+                PostCharge = post.PostCharge,
+                Designation = post.Designation,
+                Phone = post.Phone,
+                Email = post.Email,
+                SiteId = post.SiteId,
+                SortType = post.SortType,
+                IsActive = post.IsActive
+            };
+        }
     }
 
     async Task LoadSites()
     {
-        try
+        sites = await UserService.GetSitesAsync();
+        if (sites.Any() && !PostId.HasValue)
         {
-            var response = await Http.GetFromJsonAsync<List<Site>>("api/Sites");
-            if (response != null)
-            {
-                sites = response;
-                if (sites.Any())
-                {
-                    model.SiteId = sites.First().Id;
-                }
-            }
-        }
-        catch (Exception ex)
-        {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de charger les sites: {ex.Message}");
+            model.SiteId = sites.First().Id;
         }
     }
 
@@ -120,31 +141,38 @@
     {
         try
         {
-            
-            var workPost = new
+            var workPost = new WorkPost
             {
+                Id = model.Id,
                 PostCharge = model.PostCharge,
                 Designation = model.Designation,
                 Phone = model.Phone,
                 Email = model.Email,
                 SortType = model.SortType,
                 SiteId = model.SiteId,
-                IsActive = true
+                IsActive = model.IsActive,
+                Site = null!
             };
 
-            var response = await Http.PostAsJsonAsync("api/WorkPosts", workPost);
-
-            if (response.IsSuccessStatusCode)
+            bool success;
+            if (PostId.HasValue)
             {
-                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Poste de travail créé avec succès");
+                success = await UserService.UpdateWorkPostAsync(workPost);
+            }
+            else
+            {
+                success = await UserService.CreateWorkPostAsync(workPost);
+            }
+
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", PostId.HasValue ? "Poste modifié avec succès" : "Poste créé avec succès");
                 DialogService.Close(true);
-                
                 await OnClose.InvokeAsync(); 
             }
             else
             {
-                var error = await response.Content.ReadAsStringAsync();
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Échec de la création: {error}");
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Une erreur est survenue lors de l'enregistrement.");
             }
         }
         catch (Exception ex)

@@ -55,6 +55,47 @@ namespace BonDeCommande.Web.Services
             }
         }
 
+        public async Task<WorkPost?> GetWorkPostByIdAsync(int id)
+        {
+            try
+            {
+                return await _httpClient.GetFromJsonAsync<WorkPost>($"api/WorkPosts/{id}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching workpost {id}: {ex.Message}");
+                return null;
+            }
+        }
+
+        public async Task<bool> CreateWorkPostAsync(WorkPost post)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("api/WorkPosts", post);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating workpost: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateWorkPostAsync(WorkPost post)
+        {
+            try
+            {
+                var response = await _httpClient.PutAsJsonAsync($"api/WorkPosts/{post.Id}", post);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating workpost: {ex.Message}");
+                return false;
+            }
+        }
+
         public async Task<List<Site>> GetSitesAsync()
         {
             try

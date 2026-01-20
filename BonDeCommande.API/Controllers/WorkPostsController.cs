@@ -36,9 +36,62 @@ namespace BonDeCommande.API.Controllers
                     Site = wp.Site,
                     Phone = wp.Phone,
                     Email = wp.Email, 
-                    SortType = wp.SortType
+                    SortType = wp.SortType,
+                    IsActive = wp.IsActive
                 })
                 .ToListAsync();
+        }
+
+        [HttpGet("{id}")]
+        public async Task<ActionResult<WorkPost>> GetWorkPost(int id)
+        {
+            if (_context.WorkPosts == null)
+            {
+                return NotFound();
+            }
+            var workPost = await _context.WorkPosts.Include(wp => wp.Site).FirstOrDefaultAsync(wp => wp.Id == id);
+
+            if (workPost == null)
+            {
+                return NotFound();
+            }
+
+            return workPost;
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> PutWorkPost(int id, WorkPost workPost)
+        {
+            if (id != workPost.Id)
+            {
+                return BadRequest();
+            }
+
+            _context.Entry(workPost).State = EntityState.Modified;
+            workPost.UpdatedAt = DateTime.UtcNow;
+
+            if (workPost.Site != null) 
+            {
+                _context.Entry(workPost.Site).State = EntityState.Unchanged;
+            }
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!WorkPostExists(id))
+                {
+                    return NotFound();
+                }
+                else
+                {
+                    throw;
+                }
+            }
+
+            return NoContent();
         }
 
         [HttpPost]
@@ -52,7 +105,7 @@ namespace BonDeCommande.API.Controllers
 
             workPost.CreatedAt = DateTime.UtcNow;
             workPost.UpdatedAt = DateTime.UtcNow;
-            workPost.IsActive = true;
+            if (workPost.IsActive == false && workPost.Id == 0) workPost.IsActive = true; 
             
             workPost.Site = null!;
 
@@ -60,6 +113,11 @@ namespace BonDeCommande.API.Controllers
             await _context.SaveChangesAsync();
 
             return CreatedAtAction(nameof(GetWorkPosts), new { id = workPost.Id }, workPost);
+        }
+
+        private bool WorkPostExists(int id)
+        {
+            return (_context.WorkPosts?.Any(e => e.Id == id)).GetValueOrDefault();
         }
     }
 }
