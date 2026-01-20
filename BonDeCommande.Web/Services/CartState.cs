@@ -9,10 +9,10 @@ public sealed class CartState
     public event Action? OnChange;
 
     public IReadOnlyList<CartLineDto> Lines => _lines;
-    public string Site { get; set; } = "CEN";
-    public string Workstation { get; set; } = "Poste A1";
-    public string PreparationPost { get; set; } = "Magasin Central";
-    public string RequestedBy { get; set; } = "Utilisateur";
+    public string Site { get; set; } = "Site Mulhouse";
+    public string Workstation { get; set; } = "Réception";
+    public string PreparationPost { get; set; } = "Préparation";
+    public string RequestedBy { get; set; } = "Jean Dupont";
     public string? Comment { get; set; }
 
     public int TotalLines => _lines.Count;

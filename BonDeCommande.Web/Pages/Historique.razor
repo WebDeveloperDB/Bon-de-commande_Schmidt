@@ -10,8 +10,11 @@
 
     <div class="bdc-toolbar">
         <RadzenTextBox Value="@_searchText" @oninput="@(args => _searchText = args.Value?.ToString() ?? string.Empty)" Placeholder="Rechercher numero ou demandeur" Style="width: 320px" />
-        <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="OrderStatus?" />
+        <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="int" />
+        <RadzenDropDown Data="@_availableSites" @bind-Value="_siteFilter" Placeholder="Site" AllowClear="true" Style="width: 150px" />
+        <RadzenDropDown Data="@_availablePosts" @bind-Value="_preparationPostFilter" Placeholder="Poste" AllowClear="true" Style="width: 150px" />
         <RadzenDropDown Data="@_sortOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_sortOrder" Style="width: 200px" TValue="string" />
+        <RadzenButton Icon="get_app" Text="Export" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
     </div>
 
     @if (_isLoading)
@@ -63,9 +66,19 @@
     [Inject]
     public required OrderService OrderService { get; set; }
 
+    [Inject]
+    public required IJSRuntime JSRuntime { get; set; }
+
     private string _searchText = string.Empty;
-    private OrderStatus? _statusFilter;
+    private int _statusFilter = -1;
     private List<StatusOption> _statusOptions = new();
+    
+    private string? _siteFilter;
+    private List<string> _availableSites = new();
+
+    private string? _preparationPostFilter;
+    private List<string> _availablePosts = new();
+
     private string _sortOrder = "desc";
     private List<SortOption> _sortOptions = new();
     private bool _isLoading = true;
@@ -75,13 +88,13 @@
         _isLoading = true;
         _statusOptions = new List<StatusOption>
         {
-            new StatusOption { Label = "Tous", Value = null },
-            new StatusOption { Label = "En attente", Value = OrderStatus.Pending },
-            new StatusOption { Label = "En preparation", Value = OrderStatus.Preparing },
-            new StatusOption { Label = "Pret", Value = OrderStatus.Ready },
-            new StatusOption { Label = "Livre", Value = OrderStatus.Delivered },
-            new StatusOption { Label = "Annule", Value = OrderStatus.Canceled },
-            new StatusOption { Label = "Bloque", Value = OrderStatus.Blocked }
+            new StatusOption { Label = "Tous", Value = -1 },
+            new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
+            new StatusOption { Label = "En preparation", Value = (int)OrderStatus.Preparing },
+            new StatusOption { Label = "Pret", Value = (int)OrderStatus.Ready },
+            new StatusOption { Label = "Livre", Value = (int)OrderStatus.Delivered },
+            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled },
+            new StatusOption { Label = "Bloque", Value = (int)OrderStatus.Blocked }
         };
 
         _sortOptions = new List<SortOption>
@@ -93,6 +106,21 @@
         try
         {
             await OrderService.GetOrdersAsync();
+            
+            // Populate filters based on data
+            _availableSites = History.Orders
+                .Select(o => o.Site)
+                .Where(s => !string.IsNullOrEmpty(s))
+                .Distinct()
+                .OrderBy(s => s)
+                .ToList();
+
+            _availablePosts = History.Orders
+                .Select(o => o.PreparationPost)
+                .Where(p => !string.IsNullOrEmpty(p))
+                .Distinct()
+                .OrderBy(p => p)
+                .ToList();
         }
         finally
         {
@@ -116,11 +144,25 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
-        if (_statusFilter.HasValue && order.Status != _statusFilter.Value)
+        // Status filter
+        if (_statusFilter != -1 && (int)order.Status != _statusFilter)
         {
             return false;
         }
 
+        // Site filter
+        if (!string.IsNullOrEmpty(_siteFilter) && order.Site != _siteFilter)
+        {
+            return false;
+        }
+
+        // Preparation Post filter
+        if (!string.IsNullOrEmpty(_preparationPostFilter) && order.PreparationPost != _preparationPostFilter)
+        {
+            return false;
+        }
+
+        // Search text
         if (string.IsNullOrWhiteSpace(_searchText))
         {
             return true;
@@ -128,6 +170,31 @@
 
         return order.OrderNumber.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
             || order.RequestedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private async Task ExportToCsv()
+    {
+        var builder = new System.Text.StringBuilder();
+        // UTF-8 BOM is added by GetPreamble below, but CSV needs to be semicolon separated for Excel in many regions
+        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Poste preparation;Demandeur");
+
+        foreach (var order in FilteredOrders)
+        {
+            builder.AppendLine($"{order.OrderNumber};{order.CreatedAt:yyyy-MM-dd HH:mm};{StatusLabel(order.Status)};{order.LineCount};{order.Site};{order.PreparationPost};{order.RequestedBy}");
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetBytes(builder.ToString());
+        var preamble = System.Text.Encoding.UTF8.GetPreamble();
+        var allBytes = new byte[preamble.Length + bytes.Length];
+        
+        Array.Copy(preamble, 0, allBytes, 0, preamble.Length);
+        Array.Copy(bytes, 0, allBytes, preamble.Length, bytes.Length);
+
+        await JSRuntime.InvokeVoidAsync(
+            "downloadFile", 
+            $"historique_{DateTime.Now:yyyyMMdd_HHmm}.csv", 
+            Convert.ToBase64String(allBytes)
+        );
     }
 
     private static string StatusLabel(OrderStatus status)
@@ -147,7 +214,7 @@
     private sealed class StatusOption
     {
         public string Label { get; set; } = string.Empty;
-        public OrderStatus? Value { get; set; }
+        public int Value { get; set; }
     }
 
     private sealed class SortOption

@@ -89,7 +89,8 @@ public class OrderService
                 { "Magasin Emballage", "pourcommandesss@gmail.com" },
                 { "Magasin IT", "pourcommandesss@gmail.com" },
                 { "Magasin Maintenance", "pourcommandesss@gmail.com" },
-                { "Magasin Atelier", "pourcommandesss@gmail.com" }
+                { "Magasin Atelier", "pourcommandesss@gmail.com" },
+                { "Préparation", "pourcommandesss@gmail.com" }
             };
 
             if (!magasinEmails.TryGetValue(_cart.PreparationPost, out string? recipientEmail))
