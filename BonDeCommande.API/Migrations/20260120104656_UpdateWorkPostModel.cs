@@ -15,15 +15,15 @@ namespace BonDeCommande.API.Migrations
                 table: "WorkPosts",
                 newName: "PostCharge");
 
-            migrationBuilder.DropColumn(
-                name: "Type",
-                table: "WorkPosts");
+            // migrationBuilder.DropColumn(
+            //     name: "Type",
+            //     table: "WorkPosts");
 
             // Check if EmailCopy exists before dropping? EF requires it to exist.
             // Since it was added in the missing migration, it exists in DB.
-            migrationBuilder.DropColumn(
-                name: "EmailCopy",
-                table: "WorkPosts");
+            // migrationBuilder.DropColumn(
+            //     name: "EmailCopy",
+            //     table: "WorkPosts");
 
             migrationBuilder.AddColumn<string>(
                 name: "Designation",

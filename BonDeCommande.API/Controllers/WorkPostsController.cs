@@ -26,12 +26,14 @@ namespace BonDeCommande.API.Controllers
                 return NotFound();
             }
             return await _context.WorkPosts
+                .Include(wp => wp.Site)
                 .Select(wp => new WorkPost
                 {
                     Id = wp.Id,
                     PostCharge = wp.PostCharge,
                     Designation = wp.Designation,
                     SiteId = wp.SiteId,
+                    Site = wp.Site,
                     Phone = wp.Phone,
                     Email = wp.Email, 
                     SortType = wp.SortType

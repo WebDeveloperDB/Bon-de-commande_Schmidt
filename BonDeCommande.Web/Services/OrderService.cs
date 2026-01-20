@@ -101,7 +101,8 @@ public class OrderService
 
             if (!response.IsSuccessStatusCode)
             {
-                return (false, "Erreur lors de la création de la commande.");
+                var error = await response.Content.ReadAsStringAsync();
+                return (false, $"Erreur API : {error}");
             }
 
             bool emailSent = !string.IsNullOrEmpty(recipientEmail);
