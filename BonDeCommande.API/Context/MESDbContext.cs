@@ -1,6 +1,5 @@
 ﻿using BonDeCommande.API.Models;
 using Microsoft.EntityFrameworkCore;
-using BonDeCommande.Shared.Models;
 
 namespace BonDeCommande.API.Context
 {
@@ -100,7 +99,7 @@ namespace BonDeCommande.API.Context
         public Order? GetOrder(int orderNumber)
         {
             if (Orders != null)
-                return Orders.Where(o => o.NumCommande != null && o.NumCommande.Equals(orderNumber.ToString())).FirstOrDefault();
+                return Orders.Where(o => o.OrderNumber != null && o.OrderNumber.Equals(orderNumber.ToString())).FirstOrDefault();
             else
                 return null;
         }

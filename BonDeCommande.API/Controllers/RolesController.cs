@@ -1,7 +1,6 @@
-using BonDeCommande.API.Context;
+using BonDeCommande.API.Data;
 using BonDeCommande.Shared.Models;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace BonDeCommande.API.Controllers
 {
@@ -9,21 +8,10 @@ namespace BonDeCommande.API.Controllers
     [ApiController]
     public class RolesController : ControllerBase
     {
-        private readonly MESDbContext _context;
-
-        public RolesController(MESDbContext context)
-        {
-            _context = context;
-        }
-
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Role>>> GetRoles()
+        public ActionResult<IEnumerable<Role>> GetRoles()
         {
-            if (_context.Roles == null)
-            {
-                return NotFound();
-            }
-            return await _context.Roles.ToListAsync();
+            return Ok(RoleCatalog.Roles);
         }
     }
 }
