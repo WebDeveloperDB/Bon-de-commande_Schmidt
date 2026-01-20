@@ -4,6 +4,7 @@
 @using BonDeCommande.Web.Services
 @inject DialogService DialogService
 @inject NotificationService NotificationService
+@inject IJSRuntime JSRuntime
 @inject UserService UserService
 
 <PageTitle>Administration - Postes</PageTitle>
@@ -16,6 +17,8 @@
                 <div class="bdc-muted">Administration des postes de préparation.</div>
             </div>
             <div class="bdc-cart-summary">
+                 <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary" Click="@ImportExcel" Style="margin-right: 10px;" />
+                 <InputFile id="fileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
                 <RadzenButton Text="Nouveau Poste" 
                             Icon="add" 
                             ButtonStyle="ButtonStyle.Primary" 
@@ -210,6 +213,40 @@
             {
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer le poste");
             }
+        }
+    }
+
+    async Task ImportExcel()
+    {
+        await JSRuntime.InvokeVoidAsync("eval", "document.getElementById('fileInput').click()");
+    }
+
+    async Task UploadFiles(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        if (file == null) return;
+
+        try
+        {
+            var content = new MultipartFormDataContent();
+            var fileContent = new StreamContent(file.OpenReadStream(1024 * 1024 * 5));
+            fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            content.Add(fileContent, "file", file.Name);
+
+            var result = await UserService.ImportWorkPostsAsync(content);
+            if (result.Success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Import excel ajouté avec succès");
+                await LoadPosts();
+            }
+            else
+            {
+                 NotificationService.Notify(NotificationSeverity.Error, "Erreur");
+            }
+        }
+        catch (Exception ex)
+        {
+             NotificationService.Notify(NotificationSeverity.Error, "Erreur");
         }
     }
 }
