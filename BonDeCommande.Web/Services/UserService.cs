@@ -151,5 +151,18 @@ namespace BonDeCommande.Web.Services
             }
         }
 
+        public async Task<bool> DeleteWorkPostAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync($"api/WorkPosts/{id}");
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error deleting workpost: {ex.Message}");
+                return false;
+            }
+        }
     }
 }

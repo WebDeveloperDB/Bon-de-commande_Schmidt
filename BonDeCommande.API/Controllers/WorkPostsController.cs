@@ -115,6 +115,25 @@ namespace BonDeCommande.API.Controllers
             return CreatedAtAction(nameof(GetWorkPosts), new { id = workPost.Id }, workPost);
         }
 
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteWorkPost(int id)
+        {
+            if (_context.WorkPosts == null)
+            {
+                return NotFound();
+            }
+            var workPost = await _context.WorkPosts.FindAsync(id);
+            if (workPost == null)
+            {
+                return NotFound();
+            }
+
+            _context.WorkPosts.Remove(workPost);
+            await _context.SaveChangesAsync();
+
+            return NoContent();
+        }
+
         private bool WorkPostExists(int id)
         {
             return (_context.WorkPosts?.Any(e => e.Id == id)).GetValueOrDefault();
