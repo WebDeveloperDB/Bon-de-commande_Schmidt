@@ -1,5 +1,4 @@
 using BonDeCommande.API.Context;
-using BonDeCommande.API.Model;
 using BonDeCommande.Shared.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
