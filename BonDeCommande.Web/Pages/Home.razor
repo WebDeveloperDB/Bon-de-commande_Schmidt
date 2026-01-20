@@ -78,17 +78,19 @@
         </div>
 
         <div class="bdc-toolbar">
-            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+            <RadzenTextBox Value="@_searchText"
+                ValueChanged="@(value => { _searchText = value; RefreshFilteredArticles(); })"
                 Placeholder="Rechercher reference ou designation" Style="width: 320px" />
-            <RadzenCheckBox @bind-Value="_onlyAvailable" />
+            <RadzenCheckBox TValue="bool" Value="@_onlyAvailable"
+                ValueChanged="@(value => { _onlyAvailable = value; RefreshFilteredArticles(); })" />
             <span>Disponibles uniquement</span>
             <RadzenButton Text="Reinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                 Click="ResetFilters" />
         </div>
 
-        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true" PageSize="10"
-            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
-            FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+        <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
+            PageSize="10" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+            ColumnWidth="200px" FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
             StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
             NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
             OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"

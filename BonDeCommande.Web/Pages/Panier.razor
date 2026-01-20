@@ -20,7 +20,8 @@
     }
     else
     {
-        <RadzenDataGrid Data="@Cart.Lines" TItem="CartLineDto" AllowPaging="true" PageSize="10" AllowSorting="true">
+        <RadzenDataGrid @ref="_grid" Data="@_lines" TItem="CartLineDto" AllowPaging="true" PageSize="10"
+            AllowSorting="true">
             <Columns>
                 <RadzenDataGridColumn TItem="CartLineDto" Property="Reference" Title="Ref" Width="120px" />
                 <RadzenDataGridColumn TItem="CartLineDto" Property="Designation" Title="Designation" />
@@ -28,7 +29,7 @@
                 <RadzenDataGridColumn TItem="CartLineDto" Title="Quantite" Width="140px">
                     <Template Context="line">
                         <RadzenNumeric TValue="decimal" Value="@line.Quantity"
-                            ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" Min="0" Step="1"
+                            ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" Min="1" Step="1"
                             Style="width: 90px" />
                     </Template>
                 </RadzenDataGridColumn>
@@ -63,12 +64,14 @@
         </div>
 
         <div class="bdc-actions">
-            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder" Disabled="@_isLoading" />
-            
+            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Primary" Click="CreateOrder"
+                Disabled="@_isLoading" />
+
             @if (_isLoading)
             {
                 <div class="bdc-loading-overlay">
-                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="width: 30px; height: 30px; margin-right: 10px;" />
+                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate"
+                        Style="width: 30px; height: 30px; margin-right: 10px;" />
                     <span>Téléchargement en cours...</span>
                 </div>
             }
@@ -103,16 +106,26 @@
     private string? _message;
     private bool _isError;
     private bool _isLoading;
+    private List<CartLineDto> _lines = new();
+    private RadzenDataGrid<CartLineDto>? _grid;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         Cart.OnChange += OnCartChanged;
-        base.OnInitialized();
+        await Cart.InitializeAsync();
+        RefreshLines();
+        await base.OnInitializedAsync();
     }
 
     private void OnCartChanged()
     {
+        RefreshLines();
         _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void RefreshLines()
+    {
+        _lines = Cart.Lines.ToList();
     }
 
     private void OnQuantityChanged(int articleId, decimal value)
@@ -120,14 +133,20 @@
         Cart.UpdateQuantity(articleId, value);
     }
 
-    private void RemoveLine(int articleId)
+    private async Task RemoveLine(int articleId)
     {
         Cart.RemoveLine(articleId);
+        RefreshLines();
+        if (_grid != null) await _grid.Reload();
+        StateHasChanged();
     }
 
-    private void ClearCart()
+    private async Task ClearCart()
     {
         Cart.Clear();
+        RefreshLines();
+        if (_grid != null) await _grid.Reload();
+        StateHasChanged();
     }
 
     private async Task CreateOrder()
@@ -143,14 +162,21 @@
             {
                 _message = result.ErrorMessage;
                 _isError = true;
-                Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur", Detail = _message, Duration = 6000 });
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = NotificationSeverity.Error,
+                    Summary = "Erreur",
+                    Detail =
+                _message,
+                    Duration = 6000
+                });
             }
             else
             {
                 var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
                 var summary = severity == NotificationSeverity.Success ? "Succès" : "Attention";
                 _message = result.ErrorMessage ?? "Commande envoyée avec succès ! Redirection vers le catalogue...";
-                
+
                 Notification.Notify(new NotificationMessage { Severity = severity, Summary = summary, Detail = _message, Duration = 6000 });
 
                 Cart.Clear();
