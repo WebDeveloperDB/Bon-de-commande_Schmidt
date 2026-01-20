@@ -1,13 +1,15 @@
 @page "/admin/posts"
 @inherits MESPage
+@inject DialogService DialogService
 
 <PageTitle>Administration - Postes</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1>Gestion des Postes de Préparation</h1>
-    <button class="btn btn-primary">
-        <span class="material-icons align-middle me-1">add_location</span> Nouveau Poste
-    </button>
+        <RadzenButton Text="Nouveau Poste"
+                  Icon="add"
+                  ButtonStyle="ButtonStyle.Primary"
+                  Click="OpenAjoutArticles"/>
 </div>
 
 
@@ -17,8 +19,8 @@
         <table class="table table-hover mb-0">
              <thead class="bg-light">
                 <tr>
-                    <th>Code</th>
-                    <th>Nom</th>
+                    <th>Poste de charge</th>
+                    <th>Désignation</th>
                     <th>Localisation</th>
                     <th>Responsable</th>
                     <th class="text-end">Actions</th>
@@ -57,3 +59,28 @@
         </table>
     </div>
 </div>
+
+@code {
+    void OpenAjoutArticles()
+    {
+        DialogService.Open<AjoutPosts>(
+            "",
+
+            new Dictionary<string, object>
+            {
+                { "OnClose", EventCallback.Factory.Create(this, CloseDialog) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "750px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
+    }
+
+    void CloseDialog()
+    {
+        DialogService.Close();
+    }
+}

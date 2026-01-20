@@ -62,7 +62,7 @@ namespace BonDeCommande.API.Context
             builder.Entity<BonDeCommande.Shared.Models.WorkPost>(entity =>
             {
                 entity.ToTable("WorkPosts", "dbo");
-                entity.Property(e => e.Name).HasMaxLength(100);
+                entity.Property(e => e.PostCharge).HasMaxLength(100);
             });
 
             builder.Entity<BonDeCommande.Shared.Models.Site>(entity =>

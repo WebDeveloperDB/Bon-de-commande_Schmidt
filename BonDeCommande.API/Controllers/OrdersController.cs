@@ -46,7 +46,7 @@ namespace BonDeCommande.API.Controllers
                     Status = MapStatus(o.Status),
                     LineCount = o.OrderLines.Count,
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
-                    PreparationPost = o.PreparationPost != null ? o.PreparationPost.Name : "N/A",
+                    PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = o.User != null ? o.User.Name : "Inconnu",
                     Comment = o.Comments ?? string.Empty
                 }).ToList();
@@ -121,9 +121,9 @@ namespace BonDeCommande.API.Controllers
             var dto = new CartPdfDto
             {
                 Site = order.PreparationPost?.Site?.Name ?? "N/A",
-                Workstation = order.WorkPost?.Name ?? "N/A",
+                Workstation = order.WorkPost?.Designation ?? "N/A",
                 RequestedBy = order.User?.Name ?? "N/A",
-                PreparationPost = order.PreparationPost?.Name ?? "N/A",
+                PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                 Comment = order.Comments,
                 CreatedAt = order.CreatedDate,
                 Lines = order.OrderLines.Select(ol => new CartLinePdfDto
@@ -158,9 +158,9 @@ namespace BonDeCommande.API.Controllers
                     user = await _context.Users.FirstOrDefaultAsync();
                 }
 
-                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Name == dto.Workstation);
+                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.Workstation);
                 
-                var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Name == dto.PreparationPost);
+                var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.PreparationPost);
 
                 var order = new Order
                 {

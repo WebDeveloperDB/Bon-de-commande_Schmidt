@@ -43,24 +43,27 @@ namespace BonDeCommande.API.Data
            
             var posteReception = new WorkPost
             {
-                Name = "Réception",
-                Type = "Reception",
+                PostCharge = "Réception",
+                Designation = "Reception",
+                Phone = "0102030405",
                 SiteId = site1.Id,
                 IsActive = true
             };
 
             var postePreparation = new WorkPost
             {
-                Name = "Préparation",
-                Type = "Preparation",
+                PostCharge = "Préparation",
+                Designation = "Preparation",
+                Phone = "0102030405",
                 SiteId = site1.Id,
                 IsActive = true
             };
 
             var posteExpedition = new WorkPost
             {
-                Name = "Expédition",
-                Type = "Expedition",
+                PostCharge = "Expédition",
+                Designation = "Expedition",
+                Phone = "0102030405",
                 SiteId = site2.Id,
                 IsActive = true
             };
