@@ -28,32 +28,20 @@ namespace BonDeCommande.API.Controllers
             var users = await _context.Users
                 .Include(u => u.WorkPost)
                 .Include(u => u.Site)
+                .Include(u => u.Role)
                 .ToListAsync();
 
-            var dtos = users.Select(u => new BonDeCommande.Shared.Models.User
-            {
-                Id = u.Id,
-                Name = u.Name,
-                Email = u.Email,
-                RoleId = u.Role == "Administrateur" ? 1 : (u.Role == "Préparateur" ? 2 : 3),
-                WorkPostId = u.WorkPostId,
-                SiteId = u.SiteId,
-                IsActive = u.IsActive,
-                CreatedAt = u.CreatedAt,
-                UpdatedAt = u.UpdatedAt
-            }).ToList();
-
-            return Ok(dtos);
+            return Ok(users);
         }
 
         [HttpPost]
         public async Task<ActionResult<BonDeCommande.Shared.Models.User>> PostUser(BonDeCommande.Shared.Models.User userDto)
         {
-            var user = new BonDeCommande.API.Models.User
+            var user = new BonDeCommande.Shared.Models.User
             {
                 Name = userDto.Name,
                 Email = userDto.Email,
-                Role = userDto.RoleId == 1 ? "Administrateur" : (userDto.RoleId == 2 ? "Préparateur" : "Utilisateur"),
+                RoleId = userDto.RoleId,
                 WorkPostId = userDto.WorkPostId,
                 SiteId = userDto.SiteId,
                 IsActive = true,
@@ -69,28 +57,35 @@ namespace BonDeCommande.API.Controllers
         }
 
         [HttpPut("{id}")]
-        public async Task<IActionResult> PutUser(int id, User user)
+        public async Task<IActionResult> PutUser(int id, BonDeCommande.Shared.Models.User userDto)
         {
-            if (id != user.Id)
+            if (id != userDto.Id)
             {
                 return BadRequest();
             }
 
-            // Preserve creation date
+            // Retrieve existing user
             var existingUser = await _context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id);
-            if (existingUser != null)
+            if (existingUser == null)
             {
-                user.CreatedAt = existingUser.CreatedAt;
+                return NotFound();
             }
 
-            user.UpdatedAt = DateTime.Now;
+            // Update the user
+            var updatedUser = new BonDeCommande.Shared.Models.User
+            {
+                Id = userDto.Id,
+                Name = userDto.Name,
+                Email = userDto.Email,
+                RoleId = userDto.RoleId,
+                WorkPostId = userDto.WorkPostId,
+                SiteId = userDto.SiteId,
+                IsActive = userDto.IsActive,
+                CreatedAt = existingUser.CreatedAt,
+                UpdatedAt = DateTime.UtcNow
+            };
 
-            // Ensure Navigation properties are null
-            user.Role = null;
-            user.WorkPost = null;
-            user.Site = null;
-
-            _context.Entry(user).State = EntityState.Modified;
+            _context.Entry(updatedUser).State = EntityState.Modified;
 
             try
             {

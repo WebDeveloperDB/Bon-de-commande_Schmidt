@@ -43,7 +43,7 @@ namespace BonDeCommande.API.Data
            
             var posteReception = new WorkPost
             {
-                Name = "R�ception",
+                Name = "Réception",
                 Type = "Reception",
                 SiteId = site1.Id,
                 IsActive = true
@@ -51,7 +51,7 @@ namespace BonDeCommande.API.Data
 
             var postePreparation = new WorkPost
             {
-                Name = "Pr�paration",
+                Name = "Préparation",
                 Type = "Preparation",
                 SiteId = site1.Id,
                 IsActive = true
@@ -59,7 +59,7 @@ namespace BonDeCommande.API.Data
 
             var posteExpedition = new WorkPost
             {
-                Name = "Exp�dition",
+                Name = "Expédition",
                 Type = "Expedition",
                 SiteId = site2.Id,
                 IsActive = true
@@ -82,52 +82,60 @@ namespace BonDeCommande.API.Data
             {
                 Name = "Jean Dupont",
                 Email = "admin@bondecommande.fr",
-                Role = roleAdmin,
+                RoleId = roleAdmin.Id,
                 WorkPostId = posteReception.Id,
                 SiteId = site1.Id,
-                IsActive = true
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             var user2 = new User
             {
                 Name = "Marie Martin",
                 Email = "marie.martin@bondecommande.fr",
-                Role = rolePrep,
+                RoleId = rolePrep.Id,
                 WorkPostId = postePreparation.Id,
                 SiteId = site1.Id,
-                IsActive = true
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             var user3 = new User
             {
                 Name = "Pierre Bernard",
                 Email = "pierre.bernard@bondecommande.fr",
-                Role = roleUser,
+                RoleId = roleUser.Id,
                 WorkPostId = posteExpedition.Id,
                 SiteId = site2.Id,
-                IsActive = true
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             var user4 = new User
             {
                 Name = "Sophie Gestionnaire",
                 Email = "sophie.gest@bondecommande.fr",
-                Role = roleGest,
+                RoleId = roleGest.Id,
                 WorkPostId = null,
                 SiteId = site1.Id,
-                IsActive = true
+                IsActive = true,
+                CreatedAt = DateTime.UtcNow,
+                UpdatedAt = DateTime.UtcNow
             };
 
             context.Users.AddRange(user1, user2, user3, user4);
             context.SaveChanges();
-            Console.WriteLine("? 4 utilisateurs cr��s");
+            Console.WriteLine("✓ 4 utilisateurs créés");
 
          
             var article1 = new Article
             {
                 Reference = "ART-001",
                 Designation = "Vis M6x20",
-                Unit = "Pi�ce",
+                Unit = "Pièce",
                 StartDate = DateTime.Now.AddMonths(-6),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false,
@@ -137,8 +145,8 @@ namespace BonDeCommande.API.Data
             var article2 = new Article
             {
                 Reference = "ART-002",
-                Designation = "�crou M6",
-                Unit = "Pi�ce",
+                Designation = "Écrou M6",
+                Unit = "Pièce",
                 StartDate = DateTime.Now.AddMonths(-6),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false,
@@ -149,7 +157,7 @@ namespace BonDeCommande.API.Data
             {
                 Reference = "ART-003",
                 Designation = "Rondelle M6",
-                Unit = "Pi�ce",
+                Unit = "Pièce",
                 StartDate = DateTime.Now.AddMonths(-3),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false
@@ -159,7 +167,7 @@ namespace BonDeCommande.API.Data
             {
                 Reference = "ART-004",
                 Designation = "Boulon M8x30",
-                Unit = "Pi�ce",
+                Unit = "Pièce",
                 StartDate = DateTime.Now.AddMonths(-4),
                 EndDate = DateTime.Now.AddYears(2),
                 IsArchived = false

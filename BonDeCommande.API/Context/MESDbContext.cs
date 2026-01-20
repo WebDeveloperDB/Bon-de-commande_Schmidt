@@ -12,7 +12,7 @@ namespace BonDeCommande.API.Context
         public DbSet<BonDeCommande.Shared.Models.WorkPost> WorkPosts { get; set; } = null!;
         public DbSet<BonDeCommande.Shared.Models.Site> Sites { get; set; } = null!;
         public DbSet<BonDeCommande.Shared.Models.User> Users { get; set; } = null!;
-        public DbSet<Role> Roles { get; set; } = null!;
+        public DbSet<BonDeCommande.Shared.Models.Role> Roles { get; set; } = null!;
         public DbSet<OrderLine> OrderLines { get; set; }
         public DbSet<ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
 
@@ -45,7 +45,7 @@ namespace BonDeCommande.API.Context
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            builder.Entity<User>(entity =>
+            builder.Entity<BonDeCommande.Shared.Models.User>(entity =>
             {
                 entity.HasIndex(e => e.SiteId, "IX_Users_SiteId");
                 entity.HasIndex(e => e.WorkPostId, "IX_Users_WorkPostId");
@@ -53,7 +53,7 @@ namespace BonDeCommande.API.Context
                 entity.Property(e => e.Name).HasMaxLength(100);
             });
 
-            builder.Entity<Role>(entity =>
+            builder.Entity<BonDeCommande.Shared.Models.Role>(entity =>
             {
                 entity.ToTable("Roles", "dbo");
                 entity.Property(e => e.Name).HasMaxLength(50);
