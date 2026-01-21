@@ -55,6 +55,47 @@ namespace BonDeCommande.Web.Services
             }
         }
 
+        public async Task<WorkPost?> GetWorkPostByIdAsync(int id)
+        {
+            try
+            {
+                return await _httpClient.GetFromJsonAsync<WorkPost>($"api/WorkPosts/{id}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error fetching workpost {id}: {ex.Message}");
+                return null;
+            }
+        }
+
+        public async Task<bool> CreateWorkPostAsync(WorkPost post)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsJsonAsync("api/WorkPosts", post);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error creating workpost: {ex.Message}");
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateWorkPostAsync(WorkPost post)
+        {
+            try
+            {
+                var response = await _httpClient.PutAsJsonAsync($"api/WorkPosts/{post.Id}", post);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating workpost: {ex.Message}");
+                return false;
+            }
+        }
+
         public async Task<List<Site>> GetSitesAsync()
         {
             try
@@ -110,5 +151,37 @@ namespace BonDeCommande.Web.Services
             }
         }
 
+        public async Task<bool> DeleteWorkPostAsync(int id)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync($"api/WorkPosts/{id}");
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error deleting workpost: {ex.Message}");
+                return false;
+            }
+        }
+        public async Task<(bool Success, string Message)> ImportWorkPostsAsync(MultipartFormDataContent content)
+        {
+            try
+            {
+                var response = await _httpClient.PostAsync("api/WorkPosts/import", content);
+                var contentStr = await response.Content.ReadAsStringAsync();
+                
+                if (response.IsSuccessStatusCode)
+                {
+                    return (true, contentStr);
+                }
+                return (false, contentStr);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error importing workposts: {ex.Message}");
+                return (false, ex.Message);
+            }
+        }
     }
 }
