@@ -15,6 +15,11 @@ namespace BonDeCommande.API.Migrations
                 table: "WorkPosts",
                 newName: "PostCharge");
 
+            migrationBuilder.RenameColumn(
+                name: "Type",
+                table: "WorkPosts",
+                newName: "SortType");
+
             // migrationBuilder.DropColumn(
             //     name: "Type",
             //     table: "WorkPosts");
