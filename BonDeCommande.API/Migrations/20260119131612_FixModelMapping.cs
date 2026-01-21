@@ -62,16 +62,16 @@ namespace BonDeCommande.API.Migrations
                 nullable: false,
                 defaultValue: 0);
 
-            migrationBuilder.AlterColumn<string>(
-                name: "Type",
-                schema: "dbo",
-                table: "WorkPosts",
-                type: "nvarchar(max)",
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "nvarchar(50)",
-                oldMaxLength: 50,
-                oldNullable: true);
+            // migrationBuilder.AlterColumn<string>(
+            //     name: "Type",
+            //     schema: "dbo",
+            //     table: "WorkPosts",
+            //     type: "nvarchar(max)",
+            //     nullable: true,
+            //     oldClrType: typeof(string),
+            //     oldType: "nvarchar(50)",
+            //     oldMaxLength: 50,
+            //     oldNullable: true);
 
             migrationBuilder.AlterColumn<string>(
                 name: "Location",
@@ -108,6 +108,9 @@ namespace BonDeCommande.API.Migrations
                 {
                     table.PrimaryKey("PK_Roles", x => x.Id);
                 });
+
+            migrationBuilder.Sql("INSERT INTO Roles (Name) VALUES ('Utilisateur')");
+            migrationBuilder.Sql("UPDATE Users SET RoleId = (SELECT TOP 1 Id FROM Roles)");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Users_RoleId",

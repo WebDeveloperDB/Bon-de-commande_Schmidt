@@ -39,7 +39,7 @@ public class ArticlesController : ControllerBase
                     Unit = a.Unit,
                     AvailableFrom = a.StartDate,
                     AvailableTo = a.EndDate,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Name : string.Empty,
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : string.Empty,
                     ProductionSite = (a.PreparationPost != null && a.PreparationPost.Site != null) ? a.PreparationPost.Site.Name : string.Empty
                 })
                 .ToListAsync();

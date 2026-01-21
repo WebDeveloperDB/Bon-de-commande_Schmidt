@@ -1,73 +1,85 @@
 @page "/admin/posts"
 @inherits MESPage
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+@inject IJSRuntime JSRuntime
+
 
 <PageTitle>Administration - Postes</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Gestion des Postes de Préparation</h1>
-    <button class="btn btn-primary">
-        <span class="material-icons align-middle me-1">add_location</span> Nouveau Poste
-    </button>
-</div>
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Gestion des Postes</h2>
+                <div class="bdc-muted">Administration des postes de préparation.</div>
+            </div>
+            <div class="bdc-cart-summary">
+                 <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary" Click="@ImportExcel" Style="margin-right: 10px;" />
+                 <InputFile id="fileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
+                <RadzenButton Text="Nouveau Poste" 
+                            Icon="add" 
+                            ButtonStyle="ButtonStyle.Primary" 
+                            Click="OpenAjoutPosts"/>
+            </div>
+        </div>
 
-<div class="card shadow-sm">
-    <div class="card-body p-0">
-        @if (_isLoading)
-        {
-            <div class="text-center p-5">
-                <div class="spinner-border text-primary" role="status">
-                    <span class="visually-hidden">Chargement...</span>
+        <div class="bdc-toolbar">
+            <RadzenTextBox @bind-Value="@_searchText" 
+                          @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                          Placeholder="Rechercher poste ou désignation" 
+                          Style="width: 320px" />
+            
+            <RadzenCheckBox @bind-Value="_onlyActive" />
+            <span>Actifs uniquement</span>
+            
+            <RadzenButton Text="Réinitialiser" 
+                        Icon="restart_alt" 
+                        ButtonStyle="ButtonStyle.Light"
+                        Click="ResetFilters" />
+        </div>
+
+        <RadzenDataGrid Data="@FilteredPosts" TItem="WorkPost" AllowPaging="true" PageSize="10"
+            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
+            FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+            <EmptyTemplate>
+                <div style="text-align: center; padding: 2rem;">
+                    <RadzenIcon Icon="search_off"
+                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                    <div style="color: var(--rz-text-disabled-color);">Aucun poste trouvé</div>
                 </div>
-                <p class="mt-2 text-muted">Chargement des postes de travail...</p>
-            </div>
-        }
-        else if (_workPosts == null || !_workPosts.Any())
-        {
-            <div class="text-center p-5">
-                <span class="material-icons text-muted" style="font-size: 48px;">inbox</span>
-                <p class="mt-2 text-muted">Aucun poste de travail trouvé.</p>
-            </div>
-        }
-        else
-        {
-            <table class="table table-hover mb-0">
-                <thead class="bg-light">
-                    <tr>
-                        <th>Code</th>
-                        <th>Nom</th>
-                        <th>Localisation</th>
-                        <th>Type</th>
-                        <th>Statut</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var post in _workPosts)
-                    {
-                        <tr>
-                            <td><strong>@post.SiteCode</strong></td>
-                            <td>@post.Name</td>
-                            <td>@post.SiteName</td>
-                            <td>@(post.Type ?? "-")</td>
-                            <td>
-                                @if (post.IsActive)
-                                {
-                                    <span class="badge bg-success">Actif</span>
-                                }
-                                else
-                                {
-                                    <span class="badge bg-secondary">Inactif</span>
-                                }
-                            </td>
-                            <td class="text-end">
-                                <button class="btn btn-sm btn-outline-secondary">
-                                    <span class="material-icons" style="font-size: 18px;">edit</span>
-                                </button>
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        }
-    </div>
+            </EmptyTemplate>
+            <Columns>
+                <RadzenDataGridColumn TItem="WorkPost" Property="PostCharge" Title="Poste de charge" Width="150px" />
+                <RadzenDataGridColumn TItem="WorkPost" Property="Designation" Title="Désignation" />
+                <RadzenDataGridColumn TItem="WorkPost" Property="Site.Name" Title="Localisation" Width="180px" />
+                <RadzenDataGridColumn TItem="WorkPost" Property="Phone" Title="Téléphone" Width="150px" />
+                <RadzenDataGridColumn TItem="WorkPost" Property="IsActive" Title="Statut" Width="120px">
+                    <Template Context="post">
+                        @if (post.IsActive)
+                        {
+                            <span class="badge bg-success">Actif</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Inactif</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                    <Template Context="post">
+                         <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditPosts(post)"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                          <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteWorkPost(post))"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
 </div>

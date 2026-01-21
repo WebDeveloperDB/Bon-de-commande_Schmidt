@@ -1,0 +1,183 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject UserService UserService 
+@inject NotificationService NotificationService
+@inject DialogService DialogService
+
+<RadzenTemplateForm Data="@model" Submit="@((PostModel args) => Save(args))">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Poste de charge" Component="PostCharge" />
+            <RadzenTextBox @bind-Value="model.PostCharge" Name="PostCharge" style="width: 100%; display: block;" Placeholder="ex: ABCD7" />
+            <RadzenRequiredValidator Component="PostCharge" Text="Le poste de charge est obligatoire" Popup="true" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Désignation" Component="Designation" />
+            <RadzenTextBox @bind-Value="model.Designation" Name="Designation" style="width: 100%; display: block;" Placeholder="ex: Explication du poste" />
+            <RadzenRequiredValidator Component="Designation" Text="La désignation est obligatoire" Popup="true" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Téléphone" Component="Phone" />
+            <RadzenTextBox @bind-Value="model.Phone" Name="Phone" style="width: 100%; display: block;" Placeholder="ex: 06 06 06 06 06" />
+            <RadzenRequiredValidator Component="Phone" Text="Le téléphone est obligatoire" Popup="true" />
+            <RadzenRegexValidator Component="Phone" Text="Format de téléphone invalide (10 chiffres)" Pattern="^(?:(?:\+|00)33|0)\s*[1-9](?:[\s.-]*\d{2}){4}$" Popup="true" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Email" Component="Email" />
+            <RadzenTextBox @bind-Value="model.Email" Name="Email" style="width: 100%; display: block;" Placeholder="ex: exemple@exemple.com" />
+            <RadzenRequiredValidator Component="Email" Text="L'email est obligatoire" Popup="true" />
+            <RadzenEmailValidator Component="Email" Text="Format d'email invalide" Popup="true" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Site" Component="SiteId" />
+            <RadzenDropDown @bind-Value="model.SiteId" Data="@sites" TextProperty="Name" ValueProperty="Id" Name="SiteId" style="width: 100%; display: block;" Placeholder="Sélectionnez un site" />
+            <RadzenRequiredValidator Component="SiteId" Text="Le site est obligatoire" Popup="true" DefaultValue="0" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Type de tri" Component="SortType" />
+            <RadzenDropDown @bind-Value="model.SortType" Data="@typesTrieOptions" Name="SortType" style="width: 100%; display: block;" Placeholder="Sélectionnez un type de tri" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-12 d-flex align-items-center">
+             <RadzenLabel Text="Actif" Component="IsActive" Style="margin-right: 10px;" />
+             <RadzenCheckBox @bind-Value="model.IsActive" Name="IsActive" />
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-12 text-end">
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="@Cancel" Class="ms-2" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public EventCallback OnClose { get; set; }
+    [Parameter] public int? PostId { get; set; }
+
+    public class PostModel
+    {
+        public int Id { get; set; }
+        public string PostCharge { get; set; } = "";
+        public string Designation { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public string? Email { get; set; }
+        public int SiteId { get; set; }
+        public string? SortType { get; set; }
+        public bool IsActive { get; set; } = true;
+    }
+
+    PostModel model = new PostModel();
+
+    List<string> typesTrieOptions = new List<string>
+    {
+        "Désignation",
+        "Lieu de stockage",
+        "N° d'article",
+    };
+    
+    List<Site> sites = new List<Site>();
+    
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSites();
+        if (PostId.HasValue)
+        {
+            await LoadPost(PostId.Value);
+        }
+    }
+
+    async Task LoadPost(int id)
+    {
+        var post = await UserService.GetWorkPostByIdAsync(id);
+        if (post != null)
+        {
+            model = new PostModel
+            {
+                Id = post.Id,
+                PostCharge = post.PostCharge,
+                Designation = post.Designation,
+                Phone = post.Phone,
+                Email = post.Email,
+                SiteId = post.SiteId,
+                SortType = post.SortType,
+                IsActive = post.IsActive
+            };
+        }
+    }
+
+    async Task LoadSites()
+    {
+        sites = await UserService.GetSitesAsync();
+        if (sites.Any() && !PostId.HasValue)
+        {
+            model.SiteId = sites.First().Id;
+        }
+    }
+
+    void Cancel() => OnClose.InvokeAsync();
+    
+    async Task Save(PostModel? args = null)
+    {
+        try
+        {
+            var workPost = new WorkPost
+            {
+                Id = model.Id,
+                PostCharge = model.PostCharge,
+                Designation = model.Designation,
+                Phone = model.Phone,
+                Email = model.Email,
+                SortType = model.SortType,
+                SiteId = model.SiteId,
+                IsActive = model.IsActive,
+                Site = null!
+            };
+
+            bool success;
+            if (PostId.HasValue)
+            {
+                success = await UserService.UpdateWorkPostAsync(workPost);
+            }
+            else
+            {
+                success = await UserService.CreateWorkPostAsync(workPost);
+            }
+
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", PostId.HasValue ? "Poste modifié avec succès" : "Poste créé avec succès");
+                DialogService.Close(true);
+                await OnClose.InvokeAsync(); 
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Une erreur est survenue lors de l'enregistrement.");
+            }
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Une erreur est survenue: {ex.Message}");
+        }
+    }
+}

@@ -30,7 +30,7 @@ namespace BonDeCommande.API.Controllers
                     return StatusCode(500, new
                     {
                         Success = false,
-                        Message = "? Impossible de se connecter à la base de données"
+                        Message = "? Impossible de se connecter ï¿½ la base de donnï¿½es"
                     });
                 }
 
@@ -38,7 +38,7 @@ namespace BonDeCommande.API.Controllers
                 var stats = new
                 {
                     Success = true,
-                    Message = "? Connexion réussie !",
+                    Message = "? Connexion rï¿½ussie !",
                     DatabaseName = _context.Database.GetDbConnection().Database,
                     Tables = new
                     {
@@ -81,7 +81,7 @@ namespace BonDeCommande.API.Controllers
                         u.Name,
                         u.Email,
                         u.Role,
-                        WorkPost = u.WorkPost != null ? u.WorkPost.Name : null,
+                        WorkPost = u.WorkPost != null ? u.WorkPost.Designation : null,
                         Site = u.Site != null ? u.Site.Name : null,
                         u.IsActive
                     })
@@ -121,7 +121,7 @@ namespace BonDeCommande.API.Controllers
                         a.Unit,
                         a.StartDate,
                         a.EndDate,
-                        PreparationPost = a.PreparationPost != null ? a.PreparationPost.Name : "Aucun"
+                        PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : "Aucun"
                     })
                     .ToListAsync();
 
@@ -159,7 +159,7 @@ namespace BonDeCommande.API.Controllers
                         OrderDate = o.CreatedDate,
                         o.Status,
                         User = o.User.Name,
-                        WorkPost = o.WorkPost.Name,
+                        WorkPost = o.WorkPost.Designation,
                         LinesCount = o.OrderLines.Count,
                         Lines = o.OrderLines.Select(ol => new
                         {
@@ -190,4 +190,3 @@ namespace BonDeCommande.API.Controllers
         }
     }
 }
-

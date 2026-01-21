@@ -82,9 +82,7 @@
             <h3>Poste de préparation</h3>
 
             <div class="bdc-form-row">
-                <RadzenDropDown TValue="string"
-                                @bind-Value="PostePreparation" 
-                                Style="width:100%" />
+               <RadzenDropDown @bind-Value="PostePreparation" Data="@workPosts" TextProperty="Designation" ValueProperty="Designation" Name="PostePreparation" Placeholder="Sélectionner un poste" Style="width: 100%; display: block;" />
             </div>
         </div>
 
@@ -118,6 +116,10 @@
 </style>
 
 
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@inject UserService UserService
+
 @code {
     string Reference;
     string Designation;
@@ -128,6 +130,13 @@
     string PostePreparation;
     int Quantite = 1;
     [Parameter] public EventCallback OnClose { get; set; }
+
+    List<WorkPost> workPosts = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        workPosts = await UserService.GetWorkPostsAsync();
+    }
 
     void Cancel() => OnClose.InvokeAsync();
     void Save() => OnClose.InvokeAsync(); // front-only for now
@@ -142,5 +151,4 @@
             Fin = null;
         }
     }
-
 }
