@@ -33,10 +33,8 @@ namespace BonDeCommande.API.Migrations
                 nullable: false,
                 defaultValue: "");
 
-            // Pre-fill existing Phone nulls to allow NOT NULL constraint
-            migrationBuilder.Sql("UPDATE WorkPosts SET Phone = '' WHERE Phone IS NULL");
-
-            migrationBuilder.AlterColumn<string>(
+            // Add Phone column
+            migrationBuilder.AddColumn<string>(
                 name: "Phone",
                 table: "WorkPosts",
                 type: "nvarchar(100)",
@@ -44,7 +42,8 @@ namespace BonDeCommande.API.Migrations
                 nullable: false,
                 defaultValue: "");
 
-            migrationBuilder.AlterColumn<string>(
+            // Add Email column
+            migrationBuilder.AddColumn<string>(
                 name: "Email",
                 table: "WorkPosts",
                 type: "nvarchar(50)",
