@@ -38,6 +38,7 @@ namespace BonDeCommande.API.Migrations
                 nullable: false,
                 defaultValue: "");
 
+            // Add Phone column
             migrationBuilder.AddColumn<string>(
                 name: "Phone",
                 table: "WorkPosts",
@@ -46,6 +47,7 @@ namespace BonDeCommande.API.Migrations
                 nullable: false,
                 defaultValue: "");
 
+            // Add Email column
             migrationBuilder.AddColumn<string>(
                 name: "Email",
                 table: "WorkPosts",
