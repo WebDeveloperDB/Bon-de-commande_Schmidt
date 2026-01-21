@@ -1,0 +1,57 @@
+using BonDeCommande.API.Models;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using Microsoft.Extensions.Options;
+using MimeKit;
+
+namespace BonDeCommande.API.Services
+{
+    public class SmtpEmailService : IEmailService
+    {
+        private readonly SmtpSettings _settings;
+        private readonly ILogger<SmtpEmailService> _logger;
+
+        public SmtpEmailService(IOptions<SmtpSettings> settings, ILogger<SmtpEmailService> logger)
+        {
+            _settings = settings.Value;
+            _logger = logger;
+        }
+
+        public async Task SendEmailWithAttachmentAsync(string toEmail, string subject, string body, byte[] attachment, string fileName)
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
+            message.To.Add(new MailboxAddress("", toEmail));
+            message.Subject = subject;
+
+            var builder = new BodyBuilder
+            {
+                HtmlBody = body
+            };
+
+            builder.Attachments.Add(fileName, attachment);
+            message.Body = builder.ToMessageBody();
+
+            using var client = new SmtpClient();
+            try
+            {
+                await client.ConnectAsync(_settings.Server, _settings.Port, _settings.EnableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None);
+                
+                if (!string.IsNullOrEmpty(_settings.Username))
+                {
+                    await client.AuthenticateAsync(_settings.Username, _settings.Password);
+                }
+
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+                
+                _logger.LogInformation("Email envoyé avec succès à {toEmail}", toEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erreur lors de l'envoi de l'email à {toEmail}", toEmail);
+                throw;
+            }
+        }
+    }
+}

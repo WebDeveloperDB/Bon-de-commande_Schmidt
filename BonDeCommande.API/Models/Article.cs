@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using BonDeCommande.Shared.Models;
 
 namespace BonDeCommande.API.Models
 {

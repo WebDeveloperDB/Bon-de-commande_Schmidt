@@ -81,6 +81,34 @@ namespace BonDeCommande.Web.Services
                 Console.WriteLine($"Error creating user: {ex.Message}");
                 return false;
             }
+            }
+
+        public async Task<bool> UpdateUserAsync(User user)
+        {
+            try
+            {
+                var response = await _httpClient.PutAsJsonAsync($"api/Users/{user.Id}", user);
+                return response.IsSuccessStatusCode;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating user: {ex.Message}");
+                return false;
+            }
         }
+
+        public async Task<bool> DeleteUserAsync(int userId)
+        {
+            try
+            {
+                var response = await _httpClient.DeleteAsync($"api/users/{userId}");
+                return response.IsSuccessStatusCode;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
     }
 }

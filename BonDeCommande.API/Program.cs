@@ -14,6 +14,8 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using QuestPDF.Infrastructure;
+using BonDeCommande.API.Services;
+using BonDeCommande.API.Models;
 
 QuestPDF.Settings.License = LicenseType.Community;
 QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
@@ -104,17 +106,20 @@ builder.Services.AddCors(options =>
     options.AddPolicy("DefaultPolicy",
     builder =>
     {
-        builder.AllowAnyOrigin()
+        builder.WithOrigins("https://localhost:7080", "http://localhost:5288")
         .AllowAnyHeader()
-        .WithMethods("GET", "PUT", "POST", "DELETE", "OPTIONS");
+        .AllowAnyMethod();
     });
 });
 
 // Add services to the container.
 
 builder.Services.AddControllers().AddJsonOptions(options =>
-    options.JsonSerializerOptions.Converters.Add(new TypeJsonConverter())
-);
+{
+    options.JsonSerializerOptions.Converters.Add(new TypeJsonConverter());
+    options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+});
+
 
 builder.Services.AddAuthentication(options =>
 {
@@ -122,8 +127,6 @@ builder.Services.AddAuthentication(options =>
     options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
 }).AddJwtBearer(jwtBearerOptions =>
 {
-    jwtBearerOptions.RequireHttpsMetadata = true;
-    jwtBearerOptions.SaveToken = true;
     jwtBearerOptions.TokenValidationParameters = new TokenValidationParameters
     {
         ValidateIssuerSigningKey = true,
@@ -166,6 +169,10 @@ builder.Services.AddSwaggerGen(c =>
     c.AddSecurityRequirement(securityRequirements);
 });
 
+// Configure SMTP pour l'envoi des emails
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
+builder.Services.AddScoped<IEmailService, SmtpEmailService>();
+
 var app = builder.Build();
 
 // ?? Seed de données de test (uniquement en développement)
@@ -201,6 +208,11 @@ if (environment.EnableSwagger())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+if (builder.Environment.EnvironmentName == "DEBUG")
+{
+    app.UseDeveloperExceptionPage();
 }
 
 app.UseHttpsRedirection();

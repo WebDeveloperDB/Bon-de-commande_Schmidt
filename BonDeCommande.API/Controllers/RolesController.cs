@@ -13,13 +13,20 @@ namespace BonDeCommande.API.Controllers
             
             var roles = new List<Role>
             {
-                new Role { Id = 1, Name = "Administrateur", Description = "Accès complet à l'administration" },
-                new Role { Id = 2, Name = "Préparateur", Description = "Prépare les commandes" },
+                new Role { Id = 1, Name = "Administrateur", Description = "AccÃ¨s complet Ã  l'administration" },
+                new Role { Id = 2, Name = "PrÃ©parateur", Description = "PrÃ©pare les commandes" },
                 new Role { Id = 3, Name = "Gestionnaire", Description = "Consulte toutes les commandes" },
-                new Role { Id = 4, Name = "Utilisateur", Description = "Crée des commandes" }
+                new Role { Id = 4, Name = "Utilisateur", Description = "CrÃ©e des commandes" }
             };
 
-            return Ok(roles);
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<Role>>> GetRoles()
+        {
+            if (_context.Roles == null)
+            {
+                return NotFound();
+            }
+            return await _context.Roles.ToListAsync();
         }
     }
 }

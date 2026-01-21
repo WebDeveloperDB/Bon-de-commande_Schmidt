@@ -27,6 +27,7 @@ namespace BonDeCommande.Web.Pages
 
         private readonly DateTime _today = DateTime.Today;
         private List<ArticleDto> _articles = new();
+        private List<ArticleDto> _filteredArticles = new();
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
@@ -37,17 +38,25 @@ namespace BonDeCommande.Web.Pages
 
         protected override async Task OnInitializedAsync()
         {
+            await Cart.InitializeAsync();
             _articles = (await Catalog.GetArticlesAsync()).ToList();
+            RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
         }
 
         private void OnCartChanged()
         {
+            // Ne pas appeler RefreshFilteredArticles() ici pour préserver les filtres du DataGrid
             _ = InvokeAsync(StateHasChanged);
         }
 
-        private IEnumerable<ArticleDto> FilteredArticles => _articles.Where(MatchesFilter);
+        private void RefreshFilteredArticles()
+        {
+            _filteredArticles = _articles.Where(MatchesFilter).ToList();
+        }
+
+        private IEnumerable<ArticleDto> FilteredArticles => _filteredArticles;
 
         private bool MatchesFilter(ArticleDto article)
         {
@@ -104,6 +113,7 @@ namespace BonDeCommande.Web.Pages
         {
             _searchText = string.Empty;
             _onlyAvailable = true;
+            RefreshFilteredArticles();
         }
 
         private void GoToCart()
@@ -135,11 +145,15 @@ namespace BonDeCommande.Web.Pages
                 var result = await Order.CreateOrderAndDownloadPdfAsync();
                 if (result.Success)
                 {
-                    Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Success, Summary = "Succès", Detail = "Commande créée et PDF téléchargé.", Duration = 4000 });
+                    var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
+                    var detail = result.ErrorMessage ?? "Commande créée et PDF envoyé.";
+
+                    Notification.Notify(new NotificationMessage { Severity = severity, Summary = severity == NotificationSeverity.Success ? "Succès" : "Attention", Detail = detail, Duration = 6000 });
+
                     _isLoading = false;
                     StateHasChanged();
-                    await Task.Delay(5000);
                     Cart.Clear();
+                    await Task.Delay(4000);
                 }
                 else
                 {
