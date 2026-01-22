@@ -48,14 +48,15 @@ namespace BonDeCommande.API.Context
             {
                 entity.ToTable("WorkPosts", "dbo");
                 entity.HasIndex(e => e.SiteId, "IX_WorkPosts_SiteId");
-                entity.Property(e => e.Email).HasMaxLength(150);
+                entity.Property(e => e.Email).HasMaxLength(50);
                 entity.Property(e => e.PostCharge).HasMaxLength(100);
             });
 
             builder.Entity<User>(entity =>
             {
                 entity.ToTable("Users", "dbo");
-                entity.Property(e => e.Name).HasMaxLength(50);
+                entity.Property(e => e.Name).HasMaxLength(100);
+                entity.Property(e => e.Email).HasMaxLength(150);
             });
 
             builder.Entity<Role>(entity =>
@@ -74,7 +75,7 @@ namespace BonDeCommande.API.Context
             {
                 entity.HasKey(a => a.Id);
                 entity.HasOne(a => a.Article)
-                    .WithMany() // Article (API) might have it, but keeping simple for now. Modify if Article compilation fails.
+                    .WithMany(a => a.Authorizations)
                     .HasForeignKey(a => a.ArticleId)
                     .OnDelete(DeleteBehavior.Cascade);
 
