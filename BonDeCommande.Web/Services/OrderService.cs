@@ -103,7 +103,7 @@ public class OrderService
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync();
-                return (false, $"Erreur API : {error}");
+                return (false, error);
             }
 
             bool emailSent = !string.IsNullOrEmpty(recipientEmail);

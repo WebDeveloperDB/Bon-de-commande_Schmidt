@@ -152,6 +152,21 @@ namespace BonDeCommande.API.Controllers
         {
             try
             {
+                var articleIds = dto.Lines.Select(l => l.ArticleId).ToList();
+                var articles = await _context.Articles
+                    .Where(a => articleIds.Contains(a.Id))
+                    .ToListAsync();
+
+                var invalidArticles = articles
+                    .Where(a => a.PreparationPostId == null)
+                    .Select(a => $"{a.Reference} - {a.Designation}")
+                    .ToList();
+
+                if (invalidArticles.Any())
+                {
+                    return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail à été envoyé à l'administrateur.");
+                }
+
                 var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
                 if (user == null)
                 {
