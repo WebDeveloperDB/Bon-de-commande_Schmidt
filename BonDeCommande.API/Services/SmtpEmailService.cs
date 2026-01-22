@@ -53,5 +53,41 @@ namespace BonDeCommande.API.Services
                 throw;
             }
         }
+
+        public async Task SendEmailAsync(string toEmail, string subject, string body)
+        {
+            var message = new MimeMessage();
+            message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
+            message.To.Add(new MailboxAddress("", toEmail));
+            message.Subject = subject;
+
+            var builder = new BodyBuilder
+            {
+                HtmlBody = body
+            };
+
+            message.Body = builder.ToMessageBody();
+
+            using var client = new SmtpClient();
+            try
+            {
+                await client.ConnectAsync(_settings.Server, _settings.Port, _settings.EnableSsl ? SecureSocketOptions.StartTls : SecureSocketOptions.None);
+                
+                if (!string.IsNullOrEmpty(_settings.Username))
+                {
+                    await client.AuthenticateAsync(_settings.Username, _settings.Password);
+                }
+
+                await client.SendAsync(message);
+                await client.DisconnectAsync(true);
+                
+                _logger.LogInformation("Email simple envoyé avec succès à {toEmail}", toEmail);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erreur lors de l'envoi de l'email simple à {toEmail}", toEmail);
+                throw;
+            }
+        }
     }
 }

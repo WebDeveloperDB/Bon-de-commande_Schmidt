@@ -152,28 +152,82 @@ namespace BonDeCommande.API.Controllers
         {
             try
             {
+                // On récupère l'utilisateur qui fait la demande.
+                // Si on ne le trouve pas (cas improbable mais possible), on prend le premier user de la base par défaut pour éviter de planter.
+                var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
+                if (user == null)
+                {
+                    user = await _context.Users.FirstOrDefaultAsync() ?? throw new Exception("Aucun utilisateur trouvé en base");
+                }
+
+                // De même pour le poste de travail : on cherche celui indiqué, sinon on prend le premier qui vient.
+                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.Workstation);
+                if (workPost == null)
+                {
+                     workPost = await _context.WorkPosts.FirstOrDefaultAsync() ?? throw new Exception("Aucun poste de travail trouvé en base");
+                }
+
+                // On récupère tous les articles de la commande pour vérifier leurs infos.
                 var articleIds = dto.Lines.Select(l => l.ArticleId).ToList();
                 var articles = await _context.Articles
                     .Where(a => articleIds.Contains(a.Id))
                     .ToListAsync();
 
+                // Ici c'est la validation critique : on liste les articles qui n'ont pas de "Poste de préparation" associé.
+                // Ce sont eux qui bloquent la commande.
                 var invalidArticles = articles
                     .Where(a => a.PreparationPostId == null)
                     .Select(a => $"{a.Reference} - {a.Designation}")
                     .ToList();
-
+                
                 if (invalidArticles.Any())
                 {
-                    return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail à été envoyé à l'administrateur.");
-                }
+                    // Si on a des articles invalides, on crée quand même une trace de la commande mais avec le statut "Bloqué".
+                    // Ça permet à l'admin de voir ce qui a été tenté.
+                    var blockedOrder = new Order
+                    {
+                        OrderNumber = $"CMD-{DateTime.Now:yyyyMMdd-HHmmss}",
+                        CreatedDate = DateTime.Now,
+                        UserId = user.Id,
+                        WorkPostId = workPost.Id, // Utilisation de l'ID du poste trouvé (ou le premier)
+                        Status = "Bloqué",
+                        Comments = dto.Comment
+                    };
 
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
-                if (user == null)
-                {
-                    user = await _context.Users.FirstOrDefaultAsync();
-                }
+                    // On ajoute les lignes pour que la commande soit complète en base.
+                    foreach (var lineDto in dto.Lines)
+                    {
+                        blockedOrder.OrderLines.Add(new OrderLine
+                        {
+                            ArticleId = lineDto.ArticleId,
+                            Quantity = lineDto.Quantity,
+                            Unit = lineDto.Unit,
+                            CreatedAt = DateTime.Now
+                        });
+                    }
 
-                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.Workstation);
+                    // Sauvegarde de la commande bloquée.
+                    _context.Orders.Add(blockedOrder);
+                    await _context.SaveChangesAsync();
+
+                    // ALERTE ADMIN : On envoie un mail pour prévenir qu'une commande est bloquée.
+                    var adminEmail = "pourcommandesss@gmail.com";
+                    var subject = $"ALERTE : Commande bloquée {blockedOrder.OrderNumber}";
+                    var body = $@"
+                        <h3>Une commande a été bloquée</h3>
+                        <p><strong>Numéro de commande :</strong> {blockedOrder.OrderNumber}</p>
+                        <p><strong>Raison :</strong> Les articles suivants n'ont pas de poste de préparation configuré :</p>
+                        <ul>
+                            {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
+                        </ul>
+                        <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/commandes'>Gérer les commandes</a></p>
+                    ";
+
+                    await _emailService.SendEmailAsync(adminEmail, subject, body);
+
+                    // Et on renvoie une erreur au client pour qu'il sache pourquoi ça ne passe pas.
+                    return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
+                }
                 
                 var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.PreparationPost);
 
@@ -181,8 +235,8 @@ namespace BonDeCommande.API.Controllers
                 {
                     OrderNumber = $"CMD-{DateTime.Now:yyyyMMdd-HHmmss}",
                     CreatedDate = DateTime.Now,
-                    UserId = user?.Id ?? 1,
-                    WorkPostId = workPost?.Id ?? 1,
+                    UserId = user.Id,
+                    WorkPostId = workPost.Id,
                     PreparationPostId = prepPost?.Id,
                     Status = "En attente",
                     Comments = dto.Comment
@@ -224,9 +278,15 @@ namespace BonDeCommande.API.Controllers
                     $"commande_{order.OrderNumber}.pdf"
                 );
             }
+            catch (DbUpdateException dbEx)
+            {
+                var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+                return Problem($"Erreur base de données lors de l'enregistrement : {innerMessage}");
+            }
             catch (Exception ex)
             {
-                return Problem($"Erreur lors de l'enregistrement ou de la génération : {ex.Message}");
+                var innerMessage = ex.InnerException?.Message ?? ex.Message;
+                return Problem($"Erreur lors de l'enregistrement ou de la génération : {innerMessage}");
             }
         }
     }
