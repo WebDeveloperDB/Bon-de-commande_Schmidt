@@ -46,11 +46,12 @@ sqlcmd -S "(localdb)\\MSSQLLocalDB" -E -d DB_BonDeCommande_LOG -i "ScriptsSQL\\0
 
 ## 4) Schema metier via EF Core (base DATA)
 Le projet contient des migrations EF dans `BonDeCommande.API/Migrations`.
-Sur la branche `develop`, les migrations presentes sont:
+Sur la branche `Ach-DEV`, les migrations presentes sont:
 - `20260114110211_InitialCreate`
 - `20260119131612_FixModelMapping`
 - `20260120104656_UpdateWorkPostModel`
 - `20260122135953_AddArticleExcelColumns`
+- `20260122150055_FixArticleColumnNames` (corrige les accents des colonnes Articles)
 
 Installer l outil EF si besoin:
 ```powershell
@@ -103,6 +104,11 @@ dotnet run --project BonDeCommande.ArticlesImport -- --excel "C:\\chemin\\vers\\
 Pour conserver les articles existants (pas de suppression), ajoute:
 ```powershell
 dotnet run --project BonDeCommande.ArticlesImport -- --sheet BaseArticle --no-replace
+```
+
+Jeu de test (import partiel depuis Excel):
+```powershell
+dotnet run --project BonDeCommande.ArticlesImport -- --sheet BaseArticle --max-rows 50
 ```
 
 ## 6) Donnees de test (seed)
