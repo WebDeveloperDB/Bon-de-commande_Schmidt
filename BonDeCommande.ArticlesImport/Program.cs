@@ -39,7 +39,7 @@ internal static class Program
             return 1;
         }
 
-        var result = ImportArticles(context, excelPath, sheetName, options.BatchSize, options.ReplaceData);
+        var result = ImportArticles(context, excelPath, sheetName, options.BatchSize, options.ReplaceData, options.MaxRows);
         Console.WriteLine($"Imported {result.Imported} rows, skipped {result.Skipped} rows.");
         return 0;
     }
@@ -49,7 +49,8 @@ internal static class Program
         string excelPath,
         string sheetName,
         int batchSize,
-        bool replaceData)
+        bool replaceData,
+        int? maxRows)
     {
         using var workbook = new XLWorkbook(excelPath);
         var worksheet = workbook.Worksheets.FirstOrDefault(s => s.Name.Equals(sheetName, StringComparison.OrdinalIgnoreCase));
@@ -71,6 +72,7 @@ internal static class Program
         var imported = 0;
         var skipped = 0;
         var batch = new List<Article>(batchSize);
+        var processed = 0;
 
         context.ChangeTracker.AutoDetectChangesEnabled = false;
 
@@ -81,6 +83,13 @@ internal static class Program
             {
                 continue;
             }
+
+            if (maxRows.HasValue && processed >= maxRows.Value)
+            {
+                break;
+            }
+
+            processed++;
 
             var reference = Truncate(GetCellString(row, 1), 50);
             if (string.IsNullOrWhiteSpace(reference))
@@ -301,6 +310,7 @@ internal static class Program
         Console.WriteLine("  --config <path>           Path to appsettings JSON for connection string lookup.");
         Console.WriteLine("  --site <code>             Site code for connection string (default: CEN).");
         Console.WriteLine("  --batch-size <n>           Rows per batch (default: 500).");
+        Console.WriteLine("  --max-rows <n>            Max number of data rows to import.");
         Console.WriteLine("  --no-replace              Do not delete existing article data.");
         Console.WriteLine("  --help                    Show help.");
     }
@@ -314,6 +324,7 @@ internal static class Program
         string? ConfigPath,
         string? SiteCode,
         int BatchSize,
+        int? MaxRows,
         bool ReplaceData,
         bool ShowHelp)
     {
@@ -325,6 +336,7 @@ internal static class Program
             string? configPath = null;
             string? siteCode = null;
             var batchSize = 500;
+            int? maxRows = null;
             var replaceData = true;
             var showHelp = false;
 
@@ -388,6 +400,15 @@ internal static class Program
                     }
                     i++;
                 }
+
+                if (arg.Equals("--max-rows", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(next))
+                {
+                    if (int.TryParse(next, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+                    {
+                        maxRows = Math.Max(1, parsed);
+                    }
+                    i++;
+                }
             }
 
             return new ImportOptions(
@@ -397,6 +418,7 @@ internal static class Program
                 configPath,
                 siteCode,
                 batchSize,
+                maxRows,
                 replaceData,
                 showHelp);
         }
