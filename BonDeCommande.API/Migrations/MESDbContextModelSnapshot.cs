@@ -30,35 +30,180 @@ namespace BonDeCommande.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("ColVide1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("col vide (1)");
+
+                    b.Property<string>("ColVide2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("col vide (2)");
+
+                    b.Property<string>("Commentaires")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Commentaires");
+
+                    b.Property<string>("Concept")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Concept");
+
+                    b.Property<string>("Config")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Config");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Date1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Date (1)");
+
+                    b.Property<string>("Date2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Date (2)");
+
+                    b.Property<string>("DebutValidite1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Début de validité (1)");
+
+                    b.Property<string>("DebutValidite2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Début de validité (2)");
+
+                    b.Property<string>("DepotOrigine")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Dépôt d'origine");
+
+                    b.Property<string>("DepotPourCls")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Dépôt pour CLS");
+
+                    b.Property<string>("DepotPourLvr")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Dépôt pour LVR");
+
+                    b.Property<string>("DepotPourU1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Dépôt pour U1");
+
+                    b.Property<string>("DepotPourU2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Dépôt pour U2");
+
+                    b.Property<string>("DepotPourU3")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Dépôt pour U3");
 
                     b.Property<string>("Designation")
                         .IsRequired()
                         .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
+                        .HasColumnType("nvarchar(200)")
+                        .HasColumnName("Designation");
 
-                    b.Property<DateTime>("EndDate")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTime?>("EndDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("applicable jusqu'au");
+
+                    b.Property<string>("Famille")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Famille");
 
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
 
+                    b.Property<string>("LieuStockageCls")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu de stockage CLS");
+
+                    b.Property<string>("LieuStockageDepotOrigine")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu stk dépôt d'or.");
+
+                    b.Property<string>("LieuStockageLvr")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu de stockage LVR");
+
+                    b.Property<string>("LieuStockageLvrQuinc")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu de stockage LVR QUINC");
+
+                    b.Property<string>("LieuStockageU1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu de stockage U1");
+
+                    b.Property<string>("LieuStockageU2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu de stockage U2");
+
+                    b.Property<string>("LieuStockageU3")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Lieu de stockage U3");
+
+                    b.Property<string>("MajCodePeremption101214")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("MAJ Code péremption 10/12/14");
+
+                    b.Property<string>("Pdc")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("PDC");
+
                     b.Property<int?>("PreparationPostId")
                         .HasColumnType("int");
+
+                    b.Property<string>("Quantite")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Quantité");
 
                     b.Property<string>("Reference")
                         .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Article");
 
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime2");
+                    b.Property<DateTime?>("StartDate")
+                        .HasColumnType("datetime2")
+                        .HasColumnName("applicable à compter du");
+
+                    b.Property<string>("Statut041029042021")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("STATUT 04 10 29/04/2021");
+
+                    b.Property<string>("StatutArticle1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Statut article (1)");
+
+                    b.Property<string>("StatutArticle2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Statut article (2)");
 
                     b.Property<string>("Unit")
-                        .IsRequired()
                         .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasColumnType("nvarchar(50)")
+                        .HasColumnName("Unité de déduction");
+
+                    b.Property<string>("UniteDepotOrigine")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Unité pour dépôt d'origine");
+
+                    b.Property<string>("UnitePourCls")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Unité pour CLS");
+
+                    b.Property<string>("UnitePourLvr")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Unité pour LVR");
+
+                    b.Property<string>("UnitePourU1")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Unité pour U1");
+
+                    b.Property<string>("UnitePourU2")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Unité pour U2");
+
+                    b.Property<string>("UnitePourU3")
+                        .HasColumnType("nvarchar(max)")
+                        .HasColumnName("Unité pour U3");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -282,11 +427,11 @@ namespace BonDeCommande.API.Migrations
 
                     b.HasIndex("RoleId");
 
-                    b.HasIndex(new[] { "SiteId" }, "IX_Users_SiteId");
+                    b.HasIndex("SiteId");
 
-                    b.HasIndex(new[] { "WorkPostId" }, "IX_Users_WorkPostId");
+                    b.HasIndex("WorkPostId");
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", "dbo");
                 });
 
             modelBuilder.Entity("BonDeCommande.Shared.Models.WorkPost", b =>
@@ -334,7 +479,7 @@ namespace BonDeCommande.API.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("SiteId");
+                    b.HasIndex(new[] { "SiteId" }, "IX_WorkPosts_SiteId");
 
                     b.ToTable("WorkPosts", "dbo");
                 });
