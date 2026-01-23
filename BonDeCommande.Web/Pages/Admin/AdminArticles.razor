@@ -1,17 +1,30 @@
 @page "/admin/articles"
 @inherits MESPage
 @inject Radzen.DialogService DialogService
+@inject BonDeCommande.Web.Services.OrderService OrderService
 
 <PageTitle>Administration - Articles</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1>Gestion des Articles</h1>
 
-    <RadzenButton Text="Nouveau"
-                  Icon="add"
-                  ButtonStyle="ButtonStyle.Primary"
-                  Click="OpenAjoutArticles"/>
+    <div>
+         <RadzenButton Text="Commandes bloquées"
+                      Icon="report_problem"
+                      ButtonStyle="ButtonStyle.Warning"
+                      Click="ToggleBlockedPanel"
+                      Class="me-2" />
+
+        <RadzenButton Text="Nouveau"
+                      Icon="add"
+                      ButtonStyle="ButtonStyle.Primary"
+                      Click="OpenAjoutArticles"/>
+    </div>
 </div>
+
+<div class="d-flex position-relative" style="overflow-x: hidden;"> 
+    <!-- Main Content Area -->
+    <div class="flex-grow-1 transition-all" style="@(showBlockedPanel ? "width: 65%;" : "width: 100%;")">
 
 
 
@@ -82,7 +95,84 @@
     </div>
 </div>
 
+    </div>
+
+    <!-- Side Panel (Flex Item, not Absolute) -->
+    @if (showBlockedPanel)
+    {
+        <div class="shadow-lg border-start bg-white p-3 d-flex flex-column" 
+             style="width: 35%; min-width: 350px; height: auto; animation: slideIn 0.3s forwards;">
+            
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h4 class="text-danger m-0"><span class="material-icons align-middle me-2">report_problem</span>Commandes Bloquées</h4>
+                <button class="btn btn-sm btn-close" @onclick="ToggleBlockedPanel"></button>
+            </div>
+
+            <div style="flex-grow: 1; overflow-y: auto;">
+                @if (blockedOrders == null || !blockedOrders.Any())
+                {
+                    <div class="alert alert-success">Aucune commande bloquée pour le moment.</div>
+                }
+                else
+                {
+                    @foreach (var order in blockedOrders)
+                    {
+                        <div class="card mb-3 border-danger">
+                            <div class="card-header bg-danger text-white d-flex justify-content-between">
+                                <strong>@order.OrderNumber</strong>
+                                <small>@order.CreatedAt.ToShortDateString()</small>
+                            </div>
+                            <div class="card-body">
+                                <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
+                                <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
+                                <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
+                                
+                                <button class="btn btn-warning w-100" @onclick="() => UnblockOrder(order.OrderNumber)">
+                                    <span class="material-icons align-middle" style="font-size:16px;">lock_open</span> Débloquer & Repasser en attente
+                                </button>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    }
+</div>
+
+<style>
+    @@keyframes slideIn {
+        from { transform: translateX(100%); }
+        to { transform: translateX(0); }
+    }
+    .transition-all {
+        transition: width 0.3s ease;
+    }
+</style>
+
 @code {
+    bool showBlockedPanel = false;
+    List<BonDeCommande.Shared.Models.OrderSummaryDto> blockedOrders = new();
+
+    async Task ToggleBlockedPanel()
+    {
+        showBlockedPanel = !showBlockedPanel;
+        if (showBlockedPanel)
+        {
+            await LoadBlockedOrders();
+        }
+    }
+
+    async Task LoadBlockedOrders()
+    {
+        blockedOrders = await OrderService.GetBlockedOrdersAsync();
+    }
+
+    async Task UnblockOrder(string orderNumber)
+    {
+        await OrderService.UnblockOrderAsync(orderNumber);
+        await LoadBlockedOrders(); // Refresh list
+    }
+
     void OpenAjoutArticles()
     {
         DialogService.Open<AjoutArticles>(

@@ -128,4 +128,28 @@ public class OrderService
             return (false, $"Erreur : {ex.Message}");
         }
     }
+    public async Task<List<OrderSummaryDto>> GetBlockedOrdersAsync()
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<List<OrderSummaryDto>>("api/v1/orders/blocked") ?? new List<OrderSummaryDto>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur : {ex.Message}");
+            return new List<OrderSummaryDto>();
+        }
+    }
+
+    public async Task UnblockOrderAsync(string orderNumber)
+    {
+        try
+        {
+            await _http.PutAsync($"api/v1/orders/{orderNumber}/unblock", null);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur déblocage : {ex.Message}");
+        }
+    }
 }

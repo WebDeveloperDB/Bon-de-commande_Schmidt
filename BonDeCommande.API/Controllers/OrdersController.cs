@@ -288,6 +288,64 @@ namespace BonDeCommande.API.Controllers
                 var innerMessage = ex.InnerException?.Message ?? ex.Message;
                 return Problem($"Erreur lors de l'enregistrement ou de la génération : {innerMessage}");
             }
+    }
+
+    [HttpGet("blocked")]
+    [AllowAnonymous]
+    public async Task<ActionResult<IEnumerable<OrderSummaryDto>>> GetBlockedOrders()
+    {
+        try
+        {
+            var ordersList = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Include(o => o.OrderLines)
+                .Where(o => o.Status.Contains("Bloqu")) 
+                .OrderByDescending(o => o.CreatedDate)
+                .ToListAsync();
+
+            Console.WriteLine($"[DEBUG] Commandes bloquées trouvées : {ordersList.Count}");
+            foreach(var o in ordersList) Console.WriteLine($"[DEBUG] ID: {o.OrderNumber} - Statut brut: '{o.Status}'");
+
+            var dtos = ordersList.Select(o => new OrderSummaryDto
+            {
+                OrderNumber = o.OrderNumber,
+                CreatedAt = o.CreatedDate,
+                Status = o.Status.Contains("Bloqu", StringComparison.OrdinalIgnoreCase) ? OrderStatus.Blocked : MapStatus(o.Status),
+                LineCount = o.OrderLines.Count,
+                Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
+                PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
+                RequestedBy = o.User != null ? o.User.Name : "Inconnu",
+                Comment = o.Comments ?? string.Empty
+            }).ToList();
+
+            return Ok(dtos);
+        }
+        catch (Exception ex)
+        {
+            return Problem($"Erreur lors de la récupération des commandes bloquées : {ex.Message}");
         }
     }
+
+    [HttpPut("{orderNumber}/unblock")]
+    [AllowAnonymous]
+    public async Task<IActionResult> UnblockOrder(string orderNumber)
+    {
+        try
+        {
+            var order = await _context.Orders.FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+            if (order == null) return NotFound("Commande introuvable.");
+
+            order.Status = "En attente";
+            await _context.SaveChangesAsync();
+
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            return Problem($"Erreur lors du déblocage : {ex.Message}");
+        }
+    }
+}
 }
