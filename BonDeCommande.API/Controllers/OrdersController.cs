@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using BonDeCommande.Shared.Models;
 using CartPdfDto = BonDeCommande.Shared.Models.CartPdfDto;
+using Order = BonDeCommande.API.Models.Order;
+using OrderLine = BonDeCommande.API.Models.OrderLine;
+using Article = BonDeCommande.API.Models.Article;
 
 namespace BonDeCommande.API.Controllers
 {
@@ -80,6 +83,7 @@ namespace BonDeCommande.API.Controllers
 
         [HttpGet]
         [Route("{orderNumber}")]
+        [AllowAnonymous]
         public async Task<IActionResult> Get(string orderNumber)
         {
             SetDefaultParameterValue();
@@ -220,7 +224,7 @@ namespace BonDeCommande.API.Controllers
                         <ul>
                             {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
                         </ul>
-                        <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/commandes'>Gérer les commandes</a></p>
+                        <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/articles?showBlocked=true'>Gérer les commandes bloquées</a></p>
                     ";
 
                     await _emailService.SendEmailAsync(adminEmail, subject, body);

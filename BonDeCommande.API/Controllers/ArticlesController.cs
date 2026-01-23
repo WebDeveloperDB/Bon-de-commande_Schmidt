@@ -3,6 +3,7 @@ using BonDeCommande.API.Models;
 using BonDeCommande.Shared.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Article = BonDeCommande.API.Models.Article;
 
 namespace BonDeCommande.API.Controllers;
 
@@ -85,6 +86,36 @@ public class ArticlesController : ControllerBase
         {
             // RETOURNE L'ERREUR COMPLETE POUR DEBUG
             return StatusCode(500, $"Internal Server Error: {ex.Message} \n\n StackTrace: {ex.StackTrace} \n\n InnerException: {ex.InnerException?.Message}");
+        }
+    }
+
+    [HttpPut("{id}")]
+    public async Task<IActionResult> UpdateArticle(int id, [FromBody] ArticleDto dto)
+    {
+        if (id != dto.Id) return BadRequest("ID mismatch");
+
+        var article = await _context.Articles.FindAsync(id);
+        if (article == null) return NotFound();
+
+        if (!string.IsNullOrEmpty(dto.PreparationPost))
+        {
+            var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(p => p.Designation == dto.PreparationPost);
+            if (prepPost != null)
+            {
+                article.PreparationPostId = prepPost.Id;
+            }
+        }
+        
+        article.UpdatedAt = DateTime.UtcNow;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            return NoContent();
+        }
+        catch (Exception ex)
+        {
+            return Problem(ex.Message);
         }
     }
 }

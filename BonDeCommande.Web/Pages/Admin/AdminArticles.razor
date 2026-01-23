@@ -3,6 +3,9 @@
 @inject Radzen.DialogService DialogService
 @inject BonDeCommande.Web.Services.OrderService OrderService
 
+@using BonDeCommande.Web.Pages.Admin.Components
+@inject NavigationManager Navigation
+
 <PageTitle>Administration - Articles</PageTitle>
 
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -153,6 +156,17 @@
     bool showBlockedPanel = false;
     List<BonDeCommande.Shared.Models.OrderSummaryDto> blockedOrders = new();
 
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        // Simple check without external dependencies
+        if (uri.Query.Contains("showBlocked=true", StringComparison.OrdinalIgnoreCase))
+        {
+            showBlockedPanel = true;
+            await LoadBlockedOrders();
+        }
+    }
+
     async Task ToggleBlockedPanel()
     {
         showBlockedPanel = !showBlockedPanel;
@@ -169,8 +183,14 @@
 
     async Task UnblockOrder(string orderNumber)
     {
-        await OrderService.UnblockOrderAsync(orderNumber);
-        await LoadBlockedOrders(); // Refresh list
+        var result = await DialogService.OpenAsync<CorrectionCommandeDialog>($"Débloquer Commande {orderNumber}",
+               new Dictionary<string, object> { { "OrderNumber", orderNumber } },
+               new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = true });
+
+        if (result == true)
+        {
+            await LoadBlockedOrders();
+        }
     }
 
     void OpenAjoutArticles()

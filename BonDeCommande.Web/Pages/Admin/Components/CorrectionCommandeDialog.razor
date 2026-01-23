@@ -1,0 +1,170 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@inject OrderService OrderService
+@inject CatalogService CatalogService
+@inject UserService UserService
+@inject Radzen.DialogService DialogService
+@inject Radzen.NotificationService NotificationService
+
+<div class="p-3">
+    @if (isLoading)
+    {
+        <div class="text-center">
+            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" />
+            <p class="mt-2">Analyse de la commande...</p>
+        </div>
+    }
+    else if (missingArticles.Count == 0)
+    {
+        <div class="alert alert-success">
+            <span class="material-icons align-middle me-2">check_circle</span>
+            Tous les articles semblent valides. Vous pouvez débloquer la commande.
+        </div>
+        <div class="text-end mt-3">
+             <RadzenButton Text="Débloquer la commande" Icon="lock_open" ButtonStyle="ButtonStyle.Success" Click="UnblockDirectly" />
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-warning">
+            <span class="material-icons align-middle me-2">warning</span>
+            Les articles suivants n'ont pas de poste de préparation (Magasin) défini.
+            Veuillez les assigner pour pouvoir débloquer la commande.
+        </div>
+
+        <div class="mb-4" style="max-height: 400px; overflow-y: auto;">
+            @foreach (var item in missingArticles)
+            {
+                <div class="card mb-2 border-warning">
+                    <div class="card-body p-2 d-flex align-items-center justify-content-between">
+                        <div style="flex: 1;">
+                            <strong>@item.Line.Article?.Reference</strong>
+                            <div class="text-muted small">@item.Line.Article?.Designation</div>
+                        </div>
+                        <div style="flex: 1; max-width: 300px;">
+                            <RadzenDropDown Data="@workPosts" 
+                                            TextProperty="Designation" 
+                                            ValueProperty="Designation" 
+                                            @bind-Value="item.SelectedPost" 
+                                            Placeholder="Assigner un magasin..." 
+                                            Style="width: 100%;"
+                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                            AllowFiltering="true"
+                                            Class="w-100" />
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="() => DialogService.Close(false)" />
+            <RadzenButton Text="Enregistrer et Débloquer" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="SaveAndUnblock" Disabled="@(!AllFixed)" />
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string OrderNumber { get; set; } = string.Empty;
+
+    private bool isLoading = true;
+    private List<WorkPost> workPosts = new();
+    private List<MissingArticleItem> missingArticles = new();
+
+    private class MissingArticleItem
+    {
+        public OrderLine Line { get; set; }
+        public string SelectedPost { get; set; }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadData();
+    }
+
+    private async Task LoadData()
+    {
+        isLoading = true;
+        try
+        {
+            var order = await OrderService.GetOrderDetailsAsync(OrderNumber);
+            if (order == null)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger la commande.");
+                DialogService.Close(false);
+                return;
+            }
+
+            workPosts = await UserService.GetWorkPostsAsync();
+
+            missingArticles.Clear();
+            if (order.OrderLines != null)
+            {
+                foreach (var line in order.OrderLines)
+                {
+                    if (line.Article != null && line.Article.PreparationPostId == null)
+                    {
+                        missingArticles.Add(new MissingArticleItem
+                        {
+                            Line = line,
+                            SelectedPost = ""
+                        });
+                    }
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur chargement: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private bool AllFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.SelectedPost));
+
+    private async Task SaveAndUnblock()
+    {
+        if (!AllFixed) return;
+
+        isLoading = true;
+        try
+        {
+            foreach (var item in missingArticles)
+            {
+                var articleDto = new ArticleDto
+                {
+                    Id = item.Line.ArticleId,
+                    Reference = item.Line.Article!.Reference,
+                    PreparationPost = item.SelectedPost
+                };
+
+                bool success = await CatalogService.UpdateArticleAsync(articleDto);
+                if (!success)
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de mettre à jour l'article {item.Line.Article.Reference}");
+                    isLoading = false;
+                    return;
+                }
+            }
+
+            await OrderService.UnblockOrderAsync(OrderNumber);
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
+            DialogService.Close(true);
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur sauvegarde: {ex.Message}");
+            isLoading = false;
+        }
+    }
+
+    private async Task UnblockDirectly()
+    {
+        await OrderService.UnblockOrderAsync(OrderNumber);
+        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
+        DialogService.Close(true);
+    }
+}

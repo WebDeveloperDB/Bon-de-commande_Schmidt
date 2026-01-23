@@ -152,4 +152,17 @@ public class OrderService
             Console.WriteLine($"Erreur déblocage : {ex.Message}");
         }
     }
+
+    public async Task<Order?> GetOrderDetailsAsync(string orderNumber)
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<Order>($"api/v1/orders/{orderNumber}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur GetOrderDetails: {ex.Message}");
+            return null;
+        }
+    }
 }

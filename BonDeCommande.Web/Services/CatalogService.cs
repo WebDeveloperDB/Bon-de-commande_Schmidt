@@ -30,4 +30,17 @@ public sealed class CatalogService
             return new List<ArticleDto>();
         }
     }
+    public async Task<bool> UpdateArticleAsync(ArticleDto article)
+    {
+        try
+        {
+            var response = await _http.PutAsJsonAsync($"api/articles/{article.Id}", article);
+            return response.IsSuccessStatusCode;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur UpdateArticle: {ex.Message}");
+            return false;
+        }
+    }
 }

@@ -1,5 +1,4 @@
-﻿
-using BonDeCommande.API.Models;
+﻿using ApiModels = BonDeCommande.API.Models;
 using BonDeCommande.Shared.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,13 +8,13 @@ namespace BonDeCommande.API.Context
     {
         private String _connectionString;
         
-        public DbSet<Article> Articles { get; set; }
+        public DbSet<ApiModels.Article> Articles { get; set; }
         public DbSet<User> Users { get; set; }
-        public DbSet<Order> Orders { get; set; }
-        public DbSet<OrderLine> OrderLines { get; set; }
+        public DbSet<ApiModels.Order> Orders { get; set; }
+        public DbSet<ApiModels.OrderLine> OrderLines { get; set; }
         public DbSet<WorkPost> WorkPosts { get; set; }
         public DbSet<Site> Sites { get; set; }
-        public DbSet<ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
+        public DbSet<ApiModels.ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
         public DbSet<Role> Roles { get; set; }
 
         public MESDbContext()
@@ -66,12 +65,12 @@ namespace BonDeCommande.API.Context
                 entity.Property(e => e.Name).HasMaxLength(50);
             });
 
-            builder.Entity<OrderLine>(entity =>
+            builder.Entity<ApiModels.OrderLine>(entity =>
             {
                 entity.HasKey(ol => ol.Id);
             });
 
-            builder.Entity<ArticleWorkPostAuthorization>(entity =>
+            builder.Entity<ApiModels.ArticleWorkPostAuthorization>(entity =>
             {
                 entity.HasKey(a => a.Id);
                 entity.HasOne(a => a.Article)
@@ -86,7 +85,7 @@ namespace BonDeCommande.API.Context
             });
         }
 
-        public Order? GetOrder(int orderNumber)
+        public ApiModels.Order? GetOrder(int orderNumber)
         {
             if (Orders != null)
                 return Orders.Where(o => o.OrderNumber != null && o.OrderNumber.Equals(orderNumber.ToString())).FirstOrDefault();
