@@ -7,13 +7,9 @@ public sealed class CatalogService
 {
     private readonly HttpClient _http;
 
-    public CatalogService()
+    public CatalogService(HttpClient httpClient)
     {
-        // Création interne du HttpClient pour éviter les problèmes d'injection
-        _http = new HttpClient
-        {
-            BaseAddress = new Uri("https://localhost:7070")
-        };
+        _http = httpClient;
     }
 
     public async Task<List<ArticleDto>> GetArticlesAsync()
@@ -28,6 +24,26 @@ public sealed class CatalogService
             Console.WriteLine($"Erreur API: {ex.Message}");
             // En cas d'erreur, retourner une liste vide
             return new List<ArticleDto>();
+        }
+    }
+
+    public async Task<(bool Success, string Message)> ImportArticlesAsync(MultipartFormDataContent content)
+    {
+        try
+        {
+            var response = await _http.PostAsync("api/Articles/import", content);
+            var contentStr = await response.Content.ReadAsStringAsync();
+
+            if (response.IsSuccessStatusCode)
+            {
+                return (true, contentStr);
+            }
+            return (false, contentStr);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error importing articles: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 }
