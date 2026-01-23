@@ -1,62 +1,103 @@
 @inherits MESPage
 @attribute [Route("/historique")]
+@using Radzen
+@using Radzen.Blazor
+@using BonDeCommande.Shared.Models
 
 <PageTitle>Historique</PageTitle>
 
 <div class="bdc-page">
-    <div class="bdc-header">
-        <h1>Historique</h1>
-    </div>
-
-    <div class="bdc-toolbar">
-        <RadzenTextBox Value="@_searchText" @oninput="@(args => _searchText = args.Value?.ToString() ?? string.Empty)" Placeholder="Rechercher numero ou demandeur" Style="width: 320px" />
-        <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="int" />
-        <RadzenDropDown Data="@_availableSites" @bind-Value="_siteFilter" Placeholder="Site" AllowClear="true" Style="width: 150px" />
-        <RadzenDropDown Data="@_availablePosts" @bind-Value="_preparationPostFilter" Placeholder="Poste" AllowClear="true" Style="width: 150px" />
-        <RadzenDropDown Data="@_sortOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_sortOrder" Style="width: 200px" TValue="string" />
-        <RadzenButton Icon="get_app" Text="Export" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
-    </div>
-
-    @if (_isLoading)
-    {
-        <div class="bdc-card">
-            <p>Chargement de l'historique...</p>
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Historique</h2>
+                <div class="bdc-muted">Consultation et export de l'historique des commandes.</div>
+            </div>
+            <div class="bdc-cart-summary">
+                 <RadzenButton Icon="get_app" Text="Exporter Excel" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
+            </div>
         </div>
-    }
-    else if (!FilteredOrders.Any())
-    {
-        <div class="bdc-card">
-            <p>Aucune commande pour le moment.</p>
+
+        <div class="bdc-toolbar">
+            <RadzenTextBox Value="@_searchText" @oninput="@(args => _searchText = args.Value?.ToString() ?? string.Empty)" Placeholder="Rechercher numéro ou demandeur" Style="width: 320px" />
+            <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="int" />
+            <RadzenButton Icon="restart_alt" Text="Réinitialiser" ButtonStyle="ButtonStyle.Light" Click="ResetFilters" />
         </div>
-    }
-    else
-    {
-        <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" AllowSorting="true">
-            <Columns>
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numero" Width="140px" Sortable="true" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="170px" Sortable="true">
-                    <Template Context="order">
-                        @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Status" Title="Statut" Width="140px" Sortable="true">
-                    <Template Context="order">
-                        @StatusLabel(order.Status)
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" Sortable="true" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="90px" Sortable="true" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste prep" Width="180px" Sortable="true" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="140px" Sortable="true" />
-                <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center">
-                    <Template Context="order">
-                        <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
-                            Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" />
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
-    }
+
+        @if (_isLoading)
+        {
+             <div style="text-align: center; padding: 2rem;">
+                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="margin-bottom: 20px" />
+                <p>Chargement de l'historique...</p>
+            </div>
+        }
+        else
+        {
+            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
+                AllowSorting="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucune commande trouvée</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numéro" Width="140px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="170px" Sortable="true">
+                        <Template Context="order">
+                            @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Status" Title="Statut" Width="140px" Sortable="true">
+                        <Template Context="order">
+                            @switch (order.Status)
+                            {
+                                case OrderStatus.Pending:
+                                    <span class="badge bg-warning text-dark">En attente</span>
+                                    break;
+                                case OrderStatus.Preparing:
+                                    <span class="badge bg-info text-dark">En préparation</span>
+                                    break;
+                                case OrderStatus.Ready:
+                                    <span class="badge bg-primary">Prêt</span>
+                                    break;
+                                case OrderStatus.Delivered:
+                                    <span class="badge bg-success">Livré</span>
+                                    break;
+                                case OrderStatus.Canceled:
+                                    <span class="badge bg-danger">Annulé</span>
+                                    break;
+                                case OrderStatus.Blocked:
+                                    <span class="badge bg-secondary">Bloqué</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-light text-dark">@order.Status</span>
+                                    break;
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" Sortable="true" TextAlign="TextAlign.Center" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="120px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste Prép." Width="180px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="150px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
+                        <Template Context="order">
+                            <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
+                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" 
+                                Tooltip="Télécharger PDF" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        }
+    </section>
 </div>
 
 @code {
@@ -73,11 +114,8 @@
     private int _statusFilter = -1;
     private List<StatusOption> _statusOptions = new();
     
-    private string? _siteFilter;
-    private List<string> _availableSites = new();
-
-    private string? _preparationPostFilter;
-    private List<string> _availablePosts = new();
+    private string? _siteFilter; // Keeping for now but unused in markup
+    private string? _preparationPostFilter; // Keeping for now but unused in markup
 
     private string _sortOrder = "desc";
     private List<SortOption> _sortOptions = new();
@@ -107,20 +145,7 @@
         {
             await OrderService.GetOrdersAsync();
             
-            // Populate filters based on data
-            _availableSites = History.Orders
-                .Select(o => o.Site)
-                .Where(s => !string.IsNullOrEmpty(s))
-                .Distinct()
-                .OrderBy(s => s)
-                .ToList();
-
-            _availablePosts = History.Orders
-                .Select(o => o.PreparationPost)
-                .Where(p => !string.IsNullOrEmpty(p))
-                .Distinct()
-                .OrderBy(p => p)
-                .ToList();
+            await OrderService.GetOrdersAsync();
         }
         finally
         {
@@ -150,18 +175,6 @@
             return false;
         }
 
-        // Site filter
-        if (!string.IsNullOrEmpty(_siteFilter) && order.Site != _siteFilter)
-        {
-            return false;
-        }
-
-        // Preparation Post filter
-        if (!string.IsNullOrEmpty(_preparationPostFilter) && order.PreparationPost != _preparationPostFilter)
-        {
-            return false;
-        }
-
         // Search text
         if (string.IsNullOrWhiteSpace(_searchText))
         {
@@ -170,6 +183,12 @@
 
         return order.OrderNumber.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
             || order.RequestedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void ResetFilters()
+    {
+        _searchText = string.Empty;
+        _statusFilter = -1;
     }
 
     private async Task ExportToCsv()
