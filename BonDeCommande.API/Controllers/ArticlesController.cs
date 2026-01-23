@@ -74,6 +74,7 @@ public class ArticlesController : ControllerBase
                     Statut041029042021 = a.Statut041029042021,
                     StatutArticle2 = a.StatutArticle2,
                     DebutValidite2 = a.DebutValidite2,
+                    IsArchived = a.IsArchived,
                     PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : string.Empty,
                     ProductionSite = (a.PreparationPost != null && a.PreparationPost.Site != null) ? a.PreparationPost.Site.Name : string.Empty
                 })
