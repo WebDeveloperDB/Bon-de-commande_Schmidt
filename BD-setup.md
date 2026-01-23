@@ -45,7 +45,13 @@ sqlcmd -S "(localdb)\\MSSQLLocalDB" -E -d DB_BonDeCommande_LOG -i "ScriptsSQL\\0
 ```
 
 ## 4) Schema metier via EF Core (base DATA)
-Le projet contient deja une migration (`BonDeCommande.API/Migrations/20260114110211_InitialCreate.cs`).
+Le projet contient des migrations EF dans `BonDeCommande.API/Migrations`.
+Sur la branche `Ach-DEV`, les migrations presentes sont:
+- `20260114110211_InitialCreate`
+- `20260119131612_FixModelMapping`
+- `20260120104656_UpdateWorkPostModel`
+- `20260122135953_AddArticleExcelColumns`
+- `20260122150055_FixArticleColumnNames` (corrige les accents des colonnes Articles)
 
 Installer l outil EF si besoin:
 ```powershell
@@ -53,7 +59,20 @@ dotnet tool install --global dotnet-ef --version 8.0.22
 dotnet ef --version
 ```
 
-Appliquer la migration sur `DB_BonDeCommande`:
+Lister les migrations disponibles:
+```powershell
+dotnet ef migrations list --project BonDeCommande.API --startup-project BonDeCommande.API
+```
+
+Avant d appliquer les migrations, assurer un build propre (important si l API tourne deja, sinon les DLL sont verrouillees):
+```powershell
+# Optionnel: arreter l API si elle tourne deja
+Get-Process | Where-Object { $_.ProcessName -eq "BonDeCommande.API" } | Stop-Process -Force
+
+dotnet build BonDeCommande.sln -c Debug
+```
+
+Appliquer les migrations sur `DB_BonDeCommande`:
 ```powershell
 $env:ASPNETCORE_ENVIRONMENT="DEBUG"
 dotnet ef database update --project BonDeCommande.API --startup-project BonDeCommande.API
@@ -64,7 +83,35 @@ Verifier la creation des tables:
 sqlcmd -S "(localdb)\\MSSQLLocalDB" -E -d DB_BonDeCommande -Q "SET NOCOUNT ON; SELECT COUNT(*) AS TableCount FROM sys.tables;"
 ```
 
-## 5) Donnees de test (seed)
+Verifier l historique EF (doit contenir toutes les migrations):
+```powershell
+sqlcmd -S "(localdb)\\MSSQLLocalDB" -E -d DB_BonDeCommande -Q "SET NOCOUNT ON; SELECT MigrationId FROM __EFMigrationsHistory ORDER BY MigrationId;"
+```
+
+## 5) Import articles depuis Excel (optionnel, remplacement)
+Ce script supprime les articles existants (et dependances) puis importe la feuille `BaseArticle`.
+
+Commande (si un seul fichier `.xlsx` est present a la racine du projet):
+```powershell
+dotnet run --project BonDeCommande.ArticlesImport -- --sheet BaseArticle
+```
+
+Si tu as plusieurs fichiers Excel, precise le chemin:
+```powershell
+dotnet run --project BonDeCommande.ArticlesImport -- --excel "C:\\chemin\\vers\\fichier.xlsx" --sheet BaseArticle
+```
+
+Pour conserver les articles existants (pas de suppression), ajoute:
+```powershell
+dotnet run --project BonDeCommande.ArticlesImport -- --sheet BaseArticle --no-replace
+```
+
+Jeu de test (import partiel depuis Excel):
+```powershell
+dotnet run --project BonDeCommande.ArticlesImport -- --sheet BaseArticle --max-rows 50
+```
+
+## 6) Donnees de test (seed)
 Le seed est declenche au demarrage de l API en DEBUG (`BonDeCommande.API/Program.cs`).
 
 Demarrer l API une fois:
@@ -83,7 +130,7 @@ Verification rapide:
 sqlcmd -S "(localdb)\\MSSQLLocalDB" -E -d DB_BonDeCommande -Q "SET NOCOUNT ON; SELECT (SELECT COUNT(*) FROM Sites) AS Sites,(SELECT COUNT(*) FROM WorkPosts) AS WorkPosts,(SELECT COUNT(*) FROM Users) AS Users,(SELECT COUNT(*) FROM Articles) AS Articles,(SELECT COUNT(*) FROM Orders) AS Orders,(SELECT COUNT(*) FROM OrderLines) AS OrderLines;"
 ```
 
-## 6) Lancer l application (API + Web)
+## 7) Lancer l application (API + Web)
 API:
 ```powershell
 dotnet run --project BonDeCommande.API --launch-profile DEBUG
