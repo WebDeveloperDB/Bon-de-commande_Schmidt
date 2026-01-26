@@ -90,35 +90,7 @@ public class ArticlesController : ControllerBase
         }
     }
 
-    [HttpPut("{id}")]
-    public async Task<IActionResult> UpdateArticle(int id, [FromBody] ArticleDto dto)
-    {
-        if (id != dto.Id) return BadRequest("ID mismatch");
 
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null) return NotFound();
-
-        if (!string.IsNullOrEmpty(dto.PreparationPost))
-        {
-            var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(p => p.Designation == dto.PreparationPost);
-            if (prepPost != null)
-            {
-                article.PreparationPostId = prepPost.Id;
-            }
-        }
-        
-        article.UpdatedAt = DateTime.UtcNow;
-
-        try
-        {
-            await _context.SaveChangesAsync();
-            return NoContent();
-        }
-        catch (Exception ex)
-        {
-            return Problem(ex.Message);
-        }
-    }
 
     [HttpPost("import")]
     public async Task<IActionResult> ImportArticles(IFormFile file)

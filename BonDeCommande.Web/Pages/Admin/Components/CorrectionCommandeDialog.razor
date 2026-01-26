@@ -141,8 +141,8 @@
                     PreparationPost = item.SelectedPost
                 };
 
-                bool success = await CatalogService.UpdateArticleAsync(articleDto);
-                if (!success)
+                var result = await CatalogService.UpdateArticleAsync(articleDto);
+                if (!result.Success)
                 {
                     NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de mettre à jour l'article {item.Line.Article.Reference}");
                     isLoading = false;
