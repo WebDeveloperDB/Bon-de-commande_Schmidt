@@ -10,6 +10,7 @@ namespace BonDeCommande.API.Context
         
         public DbSet<ApiModels.Article> Articles { get; set; }
         public DbSet<User> Users { get; set; }
+        public DbSet<Familles> Familles { get; set; } // Added from develop branch
         public DbSet<ApiModels.Order> Orders { get; set; }
         public DbSet<ApiModels.OrderLine> OrderLines { get; set; }
         public DbSet<WorkPost> WorkPosts { get; set; }
