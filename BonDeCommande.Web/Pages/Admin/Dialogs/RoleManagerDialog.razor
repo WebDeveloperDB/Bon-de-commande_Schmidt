@@ -12,7 +12,14 @@
     </div>
 </div>
 
-<RadzenDataGrid Data="@roles" TItem="Role" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true">
+<RadzenDataGrid Data="@roles" TItem="Role" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true"
+                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                 StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                 NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                 OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                 GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                 IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
     <Columns>
         <RadzenDataGridColumn TItem="Role" Property="Name" Title="Nom" />
         <RadzenDataGridColumn TItem="Role" Property="Description" Title="Description" />

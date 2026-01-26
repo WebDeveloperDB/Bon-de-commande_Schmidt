@@ -108,6 +108,9 @@ namespace BonDeCommande.API.Migrations
                         .HasColumnType("nvarchar(50)")
                         .HasColumnName("Famille");
 
+                    b.Property<int?>("FamilleId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsArchived")
                         .HasColumnType("bit");
 
@@ -210,6 +213,8 @@ namespace BonDeCommande.API.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("FamilleId");
+
                     b.HasIndex("PreparationPostId");
 
                     b.ToTable("Articles");
@@ -242,6 +247,30 @@ namespace BonDeCommande.API.Migrations
                     b.HasIndex("WorkPostId");
 
                     b.ToTable("ArticleWorkPostAuthorizations");
+                });
+
+            modelBuilder.Entity("BonDeCommande.API.Models.Familles", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Nom")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Familles");
                 });
 
             modelBuilder.Entity("BonDeCommande.API.Models.Order", b =>
@@ -548,9 +577,15 @@ namespace BonDeCommande.API.Migrations
 
             modelBuilder.Entity("BonDeCommande.API.Models.Article", b =>
                 {
+                    b.HasOne("BonDeCommande.API.Models.Familles", "FamilleRef")
+                        .WithMany()
+                        .HasForeignKey("FamilleId");
+
                     b.HasOne("BonDeCommande.Shared.Models.WorkPost", "PreparationPost")
                         .WithMany()
                         .HasForeignKey("PreparationPostId");
+
+                    b.Navigation("FamilleRef");
 
                     b.Navigation("PreparationPost");
                 });

@@ -8,9 +8,10 @@ namespace BonDeCommande.API.Context
     public class MESDbContext : DbContext
     {
         private String _connectionString;
-        
+
         public DbSet<Article> Articles { get; set; }
         public DbSet<User> Users { get; set; }
+        public DbSet<Familles> Familles { get; set; }
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderLine> OrderLines { get; set; }
         public DbSet<WorkPost> WorkPosts { get; set; }
