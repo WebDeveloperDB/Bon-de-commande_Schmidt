@@ -47,5 +47,59 @@ namespace BonDeCommande.Web.Pages.Admin
             _showArchived = value;
             await LoadArticles();
         }
+
+        private async Task ArchiveArticle(ArticleDto article)
+        {
+            var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir archiver l'article '{article.Reference}' ?", "Confirmation archivage",
+                new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+
+            if (confirm == true)
+            {
+                try
+                {
+                    var success = await ArticleService.ArchiveArticleAsync(article.Id);
+                    if (success)
+                    {
+                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article archivé avec succès");
+                        await LoadArticles();
+                    }
+                    else
+                    {
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible d'archiver l'article");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'archivage : {ex.Message}");
+                }
+            }
+        }
+
+        private async Task UnarchiveArticle(ArticleDto article)
+        {
+            var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir désarchiver l'article '{article.Reference}' ?", "Confirmation désarchivage",
+                new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+
+            if (confirm == true)
+            {
+                try
+                {
+                    var success = await ArticleService.UnarchiveArticleAsync(article.Id);
+                    if (success)
+                    {
+                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article désarchivé avec succès");
+                        await LoadArticles();
+                    }
+                    else
+                    {
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de désarchiver l'article");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du désarchivage : {ex.Message}");
+                }
+            }
+        }
     }
 }
