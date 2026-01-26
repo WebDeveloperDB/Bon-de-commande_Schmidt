@@ -1,0 +1,67 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject RoleService RoleService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+<RadzenTemplateForm Data="@role" Submit="@((Role args) => Submit(args))">
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Nom" Component="Name" />
+            <RadzenTextBox @bind-Value="role.Name" Name="Name" style="width: 100%; display: block;" />
+            <RadzenRequiredValidator Component="Name" Text="Le nom est obligatoire" Popup="true" />
+        </div>
+    </div>
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenLabel Text="Description" Component="Description" />
+            <RadzenTextArea @bind-Value="role.Description" Name="Description" style="width: 100%; display: block;" />
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12 text-end">
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="@((args) => DialogService.Close(false))" Class="ms-2" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter] public int? RoleId { get; set; }
+
+    Role role = new Role();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (RoleId.HasValue)
+        {
+            role = await RoleService.GetRoleAsync(RoleId.Value) ?? new Role();
+        }
+    }
+
+    async Task Submit(Role args)
+    {
+        bool success;
+        if (RoleId.HasValue)
+        {
+            success = await RoleService.UpdateRoleAsync(args);
+        }
+        else
+        {
+            success = await RoleService.CreateRoleAsync(args);
+        }
+
+        if (success)
+        {
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", RoleId.HasValue ? "Rôle modifié avec succès" : "Rôle créé avec succès");
+            DialogService.Close(true);
+        }
+        else
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", RoleId.HasValue ? "Impossible de modifier le rôle" : "Impossible de créer le rôle");
+        }
+    }
+}

@@ -18,6 +18,11 @@
                 <div class="bdc-muted">Administration des comptes utilisateurs.</div>
             </div>
             <div class="bdc-cart-summary">
+                 <RadzenButton Text="Gérer les Rôles" 
+                             Icon="admin_panel_settings" 
+                             ButtonStyle="ButtonStyle.Secondary" 
+                             Class="me-2"
+                             Click="OpenRoleManager"/>
                 <RadzenButton Text="Nouvel Utilisateur" 
                             Icon="person_add" 
                             ButtonStyle="ButtonStyle.Primary" 
@@ -152,6 +157,16 @@
     {
         _searchText = "";
         _onlyActive = false;
+    }
+
+    private async Task OpenRoleManager()
+    {
+        await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Dialogs.RoleManagerDialog>("Gestion des Rôles",
+               new Dictionary<string, object>(),
+               new DialogOptions() { Width = "700px", Height = "auto", Resizable = true, Draggable = true });
+        
+        // Refresh users list in case roles changed or just to be safe (though roles only affect dropdowns)
+        await LoadUsers(); 
     }
 
     private async Task OpenUserDialog()

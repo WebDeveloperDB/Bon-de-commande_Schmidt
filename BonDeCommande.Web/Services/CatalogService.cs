@@ -46,4 +46,47 @@ public sealed class CatalogService
             return (false, ex.Message);
         }
     }
+    public async Task<(bool Success, string Message)> CreateArticleAsync(ArticleDto article)
+    {
+        try
+        {
+            var response = await _http.PostAsJsonAsync("api/articles", article);
+            var contentStr = await response.Content.ReadAsStringAsync();
+            return (response.IsSuccessStatusCode, contentStr);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur création article: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+
+    public async Task<(bool Success, string Message)> UpdateArticleAsync(ArticleDto article)
+    {
+        try
+        {
+            var response = await _http.PutAsJsonAsync($"api/articles/{article.Id}", article);
+            var contentStr = await response.Content.ReadAsStringAsync();
+            return (response.IsSuccessStatusCode, contentStr);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur mise à jour article: {ex.Message}");
+            return (false, ex.Message);
+        }
+    }
+    public async Task<bool> DeleteArticleAsync(int id)
+    {
+        try
+        {
+            var response = await _http.DeleteAsync($"api/articles/{id}");
+            return response.IsSuccessStatusCode;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
 }
+

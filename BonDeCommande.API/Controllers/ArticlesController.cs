@@ -261,4 +261,53 @@ public class ArticlesController : ControllerBase
             return StatusCode(500, $"Erreur lors de l'import : {ex.Message}");
         }
     }
+
+
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> UpdateArticle(int id, [FromBody] ArticleDto articleDto)
+    {
+        if (id != articleDto.Id)
+            return BadRequest("L'ID de l'article ne correspond pas.");
+
+        var existingArticle = await _context.Articles.FindAsync(id);
+
+        if (existingArticle == null)
+            return NotFound($"Article avec Id={id} non trouvé.");
+
+        // Mise à jour des champs simples (tu peux ajouter tous les champs dont tu as besoin)
+        existingArticle.Reference = articleDto.Reference;
+        existingArticle.Designation = articleDto.Designation;
+        existingArticle.Unit = articleDto.Unit;
+        existingArticle.Quantite = articleDto.Quantite;
+        existingArticle.StartDate = articleDto.AvailableFrom;
+        existingArticle.EndDate = articleDto.AvailableTo;
+        existingArticle.UpdatedAt = DateTime.UtcNow;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+            return Ok("Article mis à jour avec succès.");
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Erreur lors de la mise à jour : {ex.Message}");
+        }
+    }
+
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> DeleteArticle(int id)
+    {
+        var article = await _context.Articles.FindAsync(id);
+        if (article == null)
+            return NotFound($"Article with id {id} not found.");
+
+        _context.Articles.Remove(article);
+        await _context.SaveChangesAsync();
+
+        return Ok(new { Message = $"Article {id} deleted successfully." });
+    }
+
+
 }
