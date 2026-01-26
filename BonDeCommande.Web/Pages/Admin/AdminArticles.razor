@@ -5,6 +5,7 @@
 @inject Radzen.DialogService DialogService
 @inject NotificationService NotificationService
 @inject IJSRuntime JSRuntime
+@inject HttpClient Http
 
 <PageTitle>Administration - Articles</PageTitle>
 
@@ -93,11 +94,15 @@
                     <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste" Width="150px" />
                     <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="100px" Filterable="false"
                         Sortable="false">
-                        <Template Context="article">
-                            <button class="btn btn-sm btn-outline-secondary"><span class="material-icons"
-                                    style="font-size: 18px;">edit</span></button>
-                            <button class="btn btn-sm btn-outline-danger"><span class="material-icons"
+                        <Template Context="article">    
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditArticle(article)">
+                                <span class="material-icons" style="font-size: 18px;">edit</span>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteArticle(article.Id)">
+                                <span class="material-icons"
                                     style="font-size: 18px;">delete</span></button>
+
+
                         </Template>
                     </RadzenDataGridColumn>
                 </Columns>
@@ -224,4 +229,48 @@
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
         }
     }
+
+    void OpenEditArticle(ArticleDto article)
+    {
+        DialogService.Open<AjoutArticles>(
+            "Éditer l'article",
+            new Dictionary<string, object>
+            {
+            { "ArticleToEdit", article },
+            { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "750px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            }
+        );
+    }
+
+    private async Task DeleteArticle(int id)
+    {
+        
+        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Voulez-vous vraiment supprimer l'article {id} ?");
+        if (!confirmed) return;
+
+       
+        bool success = await CatalogService.DeleteArticleAsync(id);
+        if (success)
+        {
+ 
+            _articles.RemoveAll(a => a.Id == id);
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article supprimé avec succès !");
+            StateHasChanged();
+        }
+        else
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer l'article.");
+        }
+    }
+
+
 }
+
+
