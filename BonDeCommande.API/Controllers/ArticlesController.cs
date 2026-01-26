@@ -18,7 +18,7 @@ public class ArticlesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ArticleDto>>> GetArticles()
+    public async Task<ActionResult<IEnumerable<ArticleDto>>> GetArticles([FromQuery] bool includeArchived = false)
     {
         try
         {
@@ -30,7 +30,7 @@ public class ArticlesController : ControllerBase
             var articles = await _context.Articles
                 .Include(a => a.PreparationPost)
                 .ThenInclude(p => p!.Site)
-                .Where(a => !a.IsArchived)
+                .Where(a => includeArchived || !a.IsArchived)
                 .Select(a => new ArticleDto
                 {
                     Id = a.Id,

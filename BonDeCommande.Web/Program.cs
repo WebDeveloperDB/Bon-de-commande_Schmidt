@@ -93,6 +93,7 @@ public class Program
         builder.Services.AddScoped<OrderHistoryStore>();
         builder.Services.AddScoped<UserService>();
         builder.Services.AddScoped<OrderService>();
+        builder.Services.AddScoped<ArticleService>();
 
 
         ///TODO:Define all Pages PagesInfos
