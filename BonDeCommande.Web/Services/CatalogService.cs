@@ -56,7 +56,7 @@ public sealed class CatalogService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Erreur création article: {ex.Message}");
+            Console.WriteLine($"Erreur crÃ©ation article: {ex.Message}");
             return (false, ex.Message);
         }
     }
@@ -71,7 +71,7 @@ public sealed class CatalogService
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"Erreur mise à jour article: {ex.Message}");
+            Console.WriteLine($"Erreur mise Ã  jour article: {ex.Message}");
             return (false, ex.Message);
         }
     }
@@ -89,4 +89,3 @@ public sealed class CatalogService
     }
 
 }
-
