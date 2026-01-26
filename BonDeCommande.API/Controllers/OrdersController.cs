@@ -39,6 +39,7 @@ namespace BonDeCommande.API.Controllers
                     .Include(o => o.PreparationPost)
                     .ThenInclude(p => p!.Site)
                     .Include(o => o.OrderLines)
+                    .ThenInclude(ol => ol.Article)
                     .OrderByDescending(o => o.CreatedDate)
                     .ToListAsync();
 
@@ -174,6 +175,8 @@ namespace BonDeCommande.API.Controllers
                 // On récupère tous les articles de la commande pour vérifier leurs infos.
                 var articleIds = dto.Lines.Select(l => l.ArticleId).ToList();
                 var articles = await _context.Articles
+                    .Include(a => a.PreparationPost)
+                    .ThenInclude(p => p!.Site)
                     .Where(a => articleIds.Contains(a.Id))
                     .ToListAsync();
 
@@ -193,7 +196,7 @@ namespace BonDeCommande.API.Controllers
                         OrderNumber = $"CMD-{DateTime.Now:yyyyMMdd-HHmmss}",
                         CreatedDate = DateTime.Now,
                         UserId = user.Id,
-                        WorkPostId = workPost.Id, // Utilisation de l'ID du poste trouvé (ou le premier)
+                        WorkPostId = workPost.Id,
                         Status = "Bloqué",
                         Comments = dto.Comment
                     };
@@ -262,38 +265,46 @@ namespace BonDeCommande.API.Controllers
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                var document = new BonDeCommandeDocument(dto);
-                var pdf = document.GeneratePdf();
+                var groups = articles
+                    .Where(a => a.PreparationPostId != null)
+                    .GroupBy(a => a.PreparationPostId)
+                    .ToList();
 
-                string? recipientEmail = prepPost?.Email;
+                Console.WriteLine($"[DEBUG] CreatePdf: {articles.Count} articles trouvés en base.");
+                foreach(var art in articles) Console.WriteLine($"[DEBUG] Art: {art.Reference}, Post: {art.PreparationPost?.Designation ?? "NULL"} (ID: {art.PreparationPostId})");
+                Console.WriteLine($"[DEBUG] CreatePdf: {groups.Count} groupes de préparation détectés.");
 
-                if (string.IsNullOrEmpty(recipientEmail))
+                foreach (var group in groups)
                 {
-                     recipientEmail = email;
+                    var post = group.First().PreparationPost;
+                    if (post == null) continue;
+
+                    Console.WriteLine($"[DEBUG] Poste trouvé : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
+
+                    var articleIdsInGroup = group.Select(a => a.Id).ToList();
+                    var groupLines = dto.Lines
+                        .Where(l => articleIdsInGroup.Contains(l.ArticleId))
+                        .ToList();
+
+                    if (!groupLines.Any()) continue;
+
+                    await SendSplitOrderEmail(
+                        order.OrderNumber, 
+                        order.CreatedDate, 
+                        post, 
+                        groupLines, 
+                        dto, 
+                        "Nouveau BDC", 
+                        $"Veuillez trouver ci-joint le bon de commande pour le poste {post.Designation}.");
                 }
 
-                if (string.IsNullOrEmpty(recipientEmail))
-                {
-                    recipientEmail = "pourcommandesss@gmail.com";
-                    Console.WriteLine($"[WARNING] Aucun email trouvé pour le poste {dto.PreparationPost}. Utilisation du fallback défaut.");
-                }
-                else
-                {
-                     Console.WriteLine($"[INFO] Envoi BDC à : {recipientEmail} (Source: {(recipientEmail == prepPost?.Email ? "Base de données" : "Paramètre client")})");
-                }
+                var fullDocument = new BonDeCommandeDocument(dto);
+                var fullPdf = fullDocument.GeneratePdf();
 
-                await _emailService.SendEmailWithAttachmentAsync(
-                    recipientEmail,
-                    $"Nouveau Bon de Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
-                     "Veuillez trouver ci-joint le bon de commande.",
-                    pdf,
-                    $"commande_{order.OrderNumber}.pdf"
-                );
-
-                Response.Headers.Append("X-Email-Sent-To", recipientEmail);
+                Response.Headers.Append("X-Email-Sent-To", "MultipleSites");
 
                 return File(
-                    pdf,
+                    fullPdf,
                     "application/pdf",
                     $"commande_{order.OrderNumber}.pdf"
                 );
@@ -362,6 +373,7 @@ namespace BonDeCommande.API.Controllers
                 .Include(o => o.OrderLines)
                 .ThenInclude(ol => ol.Article)
                 .ThenInclude(a => a!.PreparationPost)
+                .ThenInclude(p => p!.Site)
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
 
             if (order == null) return NotFound("Commande introuvable.");
@@ -405,46 +417,49 @@ namespace BonDeCommande.API.Controllers
                 }).ToList()
             };
 
-            var document = new BonDeCommandeDocument(dto);
-            var pdf = document.GeneratePdf();
-
-            var distinctPrepPosts = order.OrderLines
+            var groups = order.OrderLines
                 .Where(ol => ol.Article?.PreparationPost != null)
-                .Select(ol => ol.Article!.PreparationPost!)
-                .DistinctBy(p => p.Id)
+                .GroupBy(ol => ol.Article!.PreparationPostId)
                 .ToList();
 
-            if (!distinctPrepPosts.Any() && order.PreparationPost != null)
-            {
-                distinctPrepPosts.Add(order.PreparationPost);
-            }
+            Console.WriteLine($"[DEBUG] UnblockOrder: {order.OrderLines.Count} lignes, {groups.Count} groupes.");
+            foreach(var ol in order.OrderLines) Console.WriteLine($"[DEBUG] Line Art: {ol.Article?.Reference}, Post: {ol.Article?.PreparationPost?.Designation ?? "NULL"}");
 
-            if (!distinctPrepPosts.Any())
+            if (!groups.Any())
             {
-                Console.WriteLine($"[WARNING] Aucun poste de préparation trouvé pour notification de la commande {order.OrderNumber}. Envoi à l'admin.");
+                Console.WriteLine($"[WARNING] Aucun poste de préparation pour {order.OrderNumber}. Email admin.");
+                var fullDoc = new BonDeCommandeDocument(dto);
                 await _emailService.SendEmailWithAttachmentAsync(
                     "pourcommandesss@gmail.com",
-                    $"[ADMIN-FALLBACK] Déblocage Commande {order.OrderNumber}",
-                    $"La commande {order.OrderNumber} a été débloquée mais aucun poste n'a pu être identifié pour la notification.\n\nCI-joint le PDF.",
-                    pdf,
+                    $"[ADMIN] Déblocage {order.OrderNumber}",
+                    "Déblocage effectué mais aucun poste de préparation trouvé.",
+                    fullDoc.GeneratePdf(),
                     $"commande_{order.OrderNumber}.pdf"
                 );
             }
             else
             {
-                foreach (var post in distinctPrepPosts)
+                foreach (var group in groups)
                 {
-                    var emailToSend = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
-                    
-                    Console.WriteLine($"[INFO] Envoi email déblocage à {emailToSend} (Poste: {post.Designation})");
-                    
-                    await _emailService.SendEmailWithAttachmentAsync(
-                        emailToSend,
-                        $"Déblocage Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
-                        $"La commande {order.OrderNumber} a été débloquée et est maintenant en attente de préparation.\n\nVeuillez trouver le bon de commande ci-joint.",
-                        pdf,
-                        $"commande_{order.OrderNumber}.pdf"
-                    );
+                    var post = group.First().Article!.PreparationPost!;
+                    Console.WriteLine($"[DEBUG] Poste déblocage : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
+                    var groupLines = group.Select(ol => new CartLinePdfDto
+                    {
+                        ArticleId = ol.ArticleId,
+                        Reference = ol.Article?.Reference ?? "",
+                        Designation = ol.Article?.Designation ?? "",
+                        Unit = ol.Unit,
+                        Quantity = ol.Quantity
+                    }).ToList();
+
+                    await SendSplitOrderEmail(
+                        order.OrderNumber, 
+                        order.CreatedDate, 
+                        post, 
+                        groupLines, 
+                        dto, 
+                        "Déblocage BDC", 
+                        $"La commande {order.OrderNumber} a été débloquée.");
                 }
             }
 
@@ -454,6 +469,36 @@ namespace BonDeCommande.API.Controllers
         {
             return Problem($"Erreur lors du déblocage ou de l'envoi mail : {ex.Message}");
         }
+    }
+
+    private async Task SendSplitOrderEmail(string orderNumber, DateTime createdAt, WorkPost post, List<CartLinePdfDto> lines, CartPdfDto baseDto, string subjectPrefix, string body)
+    {
+        var postName = post.Designation ?? "Inconnu";
+        var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+
+        var splitDto = new CartPdfDto
+        {
+            Site = post.Site?.Name ?? baseDto.Site,
+            Workstation = baseDto.Workstation,
+            RequestedBy = baseDto.RequestedBy,
+            PreparationPost = postName,
+            Comment = baseDto.Comment,
+            CreatedAt = createdAt,
+            Lines = lines
+        };
+
+        var doc = new BonDeCommandeDocument(splitDto);
+        var pdf = doc.GeneratePdf();
+
+        await _emailService.SendEmailWithAttachmentAsync(
+            recipientEmail,
+            $"{subjectPrefix} {orderNumber} - {postName} - {DateTime.Now:dd/MM/yyyy}",
+            body,
+            pdf,
+            $"commande_{orderNumber}_{postName.Replace(" ", "_")}.pdf"
+        );
+        
+        Console.WriteLine($"[INFO] Email envoyé au poste {postName} ({recipientEmail})");
     }
 }
 }

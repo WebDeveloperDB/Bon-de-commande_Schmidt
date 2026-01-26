@@ -1,6 +1,5 @@
 @inherits MESPage
 @attribute [Route("/historique")]
-@using Radzen
 @using Radzen.Blazor
 @using BonDeCommande.Shared.Models
 
@@ -154,6 +153,7 @@
 
         await base.OnInitializedAsync();
     }
+
 
     private IEnumerable<OrderSummaryDto> FilteredOrders
     {
