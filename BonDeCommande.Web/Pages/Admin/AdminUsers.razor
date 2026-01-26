@@ -7,7 +7,6 @@
 @inject UserService UserService
 @inject DialogService DialogService
 @inject NotificationService NotificationService
-@inject NavigationManager NavigationManager
 
 <PageTitle>Administration - Utilisateurs</PageTitle>
 
@@ -19,7 +18,6 @@
                 <div class="bdc-muted">Administration des comptes utilisateurs.</div>
             </div>
             <div class="bdc-cart-summary">
-                <RadzenButton Text="Gestion des Rôles" Icon="admin_panel_settings" ButtonStyle="ButtonStyle.Secondary" Click="@(() => NavigationManager.NavigateTo("/admin/rights"))" Style="margin-right: 10px;" />
                 <RadzenButton Text="Nouvel Utilisateur" 
                             Icon="person_add" 
                             ButtonStyle="ButtonStyle.Primary" 
