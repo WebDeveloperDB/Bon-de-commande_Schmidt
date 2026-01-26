@@ -82,21 +82,7 @@ public class OrderService
                 }).ToList()
             };
 
-            var magasinEmails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "Magasin Bergheim", "pourcommandesss@gmail.com" },
-                { "Magasin Central", "pourcommandesss@gmail.com" },
-                { "Magasin Emballage", "pourcommandesss@gmail.com" },
-                { "Magasin IT", "pourcommandesss@gmail.com" },
-                { "Magasin Maintenance", "pourcommandesss@gmail.com" },
-                { "Magasin Atelier", "pourcommandesss@gmail.com" },
-                { "Préparation", "pourcommandesss@gmail.com" }
-            };
-
-            if (!magasinEmails.TryGetValue(_cart.PreparationPost, out string? recipientEmail))
-            {
-                recipientEmail = "pourcommandesss@gmail.com";
-            }
+            string? recipientEmail = null; 
 
             var response = await _http.PostAsJsonAsync($"api/v1/orders/create-pdf?email={recipientEmail}", dto);
 
@@ -106,7 +92,7 @@ public class OrderService
                 return (false, error);
             }
 
-            bool emailSent = !string.IsNullOrEmpty(recipientEmail);
+            bool emailSent = response.Headers.Contains("X-Email-Sent-To");
             
             if (!emailSent)
             {

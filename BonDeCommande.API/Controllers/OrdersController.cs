@@ -265,16 +265,32 @@ namespace BonDeCommande.API.Controllers
                 var document = new BonDeCommandeDocument(dto);
                 var pdf = document.GeneratePdf();
 
-                if (!string.IsNullOrEmpty(email))
+                string? recipientEmail = prepPost?.Email;
+
+                if (string.IsNullOrEmpty(recipientEmail))
                 {
-                    await _emailService.SendEmailWithAttachmentAsync(
-                        email,
-                        $"Nouveau Bon de Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
-                        "Veuillez trouver ci-joint le bon de commande.",
-                        pdf,
-                        $"commande_{order.OrderNumber}.pdf"
-                    );
+                     recipientEmail = email;
                 }
+
+                if (string.IsNullOrEmpty(recipientEmail))
+                {
+                    recipientEmail = "pourcommandesss@gmail.com";
+                    Console.WriteLine($"[WARNING] Aucun email trouvé pour le poste {dto.PreparationPost}. Utilisation du fallback défaut.");
+                }
+                else
+                {
+                     Console.WriteLine($"[INFO] Envoi BDC à : {recipientEmail} (Source: {(recipientEmail == prepPost?.Email ? "Base de données" : "Paramètre client")})");
+                }
+
+                await _emailService.SendEmailWithAttachmentAsync(
+                    recipientEmail,
+                    $"Nouveau Bon de Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
+                     "Veuillez trouver ci-joint le bon de commande.",
+                    pdf,
+                    $"commande_{order.OrderNumber}.pdf"
+                );
+
+                Response.Headers.Append("X-Email-Sent-To", recipientEmail);
 
                 return File(
                     pdf,
@@ -338,11 +354,99 @@ namespace BonDeCommande.API.Controllers
     {
         try
         {
-            var order = await _context.Orders.FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+            var order = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.WorkPost)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Include(o => o.OrderLines)
+                .ThenInclude(ol => ol.Article)
+                .ThenInclude(a => a!.PreparationPost)
+                .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+
             if (order == null) return NotFound("Commande introuvable.");
 
             order.Status = "En attente";
+
+            if (order.PreparationPostId == null)
+            {
+                var uniquePosts = order.OrderLines
+                    .Where(ol => ol.Article?.PreparationPostId != null)
+                    .Select(ol => ol.Article!.PreparationPost)
+                    .GroupBy(p => p.Id)
+                    .OrderByDescending(g => g.Count())
+                    .Select(g => g.First())
+                    .ToList();
+
+                if (uniquePosts.Any())
+                {
+                    order.PreparationPostId = uniquePosts.First().Id;
+                    order.PreparationPost = uniquePosts.First();
+                }
+            }
+
             await _context.SaveChangesAsync();
+
+            try 
+            {
+                var dto = new CartPdfDto
+                {
+                    Site = order.PreparationPost?.Site?.Name ?? "N/A",
+                    Workstation = order.WorkPost?.Designation ?? "N/A",
+                    RequestedBy = order.User?.Name ?? "N/A",
+                    PreparationPost = order.PreparationPost?.Designation ?? "N/A",
+                    Comment = order.Comments,
+                    CreatedAt = order.CreatedDate,
+                    Lines = order.OrderLines.Select(ol => new CartLinePdfDto
+                    {
+                        ArticleId = ol.ArticleId,
+                        Reference = ol.Article?.Reference ?? "",
+                        Designation = ol.Article?.Designation ?? "",
+                        Unit = ol.Unit,
+                        Quantity = ol.Quantity
+                    }).ToList()
+                };
+
+                var document = new BonDeCommandeDocument(dto);
+                var pdf = document.GeneratePdf();
+
+                var distinctPrepPosts = order.OrderLines
+                    .Where(ol => ol.Article?.PreparationPost != null)
+                    .Select(ol => ol.Article!.PreparationPost)
+                    .DistinctBy(p => p!.Id)
+                    .ToList();
+
+                if (!distinctPrepPosts.Any() && order.PreparationPost != null)
+                {
+                    distinctPrepPosts.Add(order.PreparationPost);
+                }
+
+                foreach (var post in distinctPrepPosts)
+                {
+                    var emailToSend = !string.IsNullOrEmpty(post!.Email) ? post.Email : "pourcommandesss@gmail.com";
+                    
+                    if (string.IsNullOrEmpty(post.Email))
+                    {
+                        Console.WriteLine($"[WARNING] Pas d'email configuré pour le poste {post.Designation}. Utilisation du fallback : {emailToSend}");
+                    }
+                    else
+                    {
+                         Console.WriteLine($"[INFO] Envoi email déblocage à {emailToSend} ({post.Designation})");
+                    }
+
+                    await _emailService.SendEmailWithAttachmentAsync(
+                        emailToSend,
+                        $"Déblocage Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
+                        $"La commande {order.OrderNumber} a été débloquée et est maintenant en attente de préparation.\n\nVeuillez trouver le bon de commande ci-joint.",
+                        pdf,
+                        $"commande_{order.OrderNumber}.pdf"
+                    );
+                }
+            }
+            catch (Exception exPdf)
+            {
+                Console.WriteLine($"[ERROR] Erreur lors de la génération/envoi PDF après déblocage: {exPdf.Message}");
+            }
 
             return Ok();
         }
