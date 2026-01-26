@@ -371,8 +371,8 @@ namespace BonDeCommande.API.Controllers
             if (order.PreparationPostId == null)
             {
                 var uniquePosts = order.OrderLines
-                    .Where(ol => ol.Article?.PreparationPostId != null)
-                    .Select(ol => ol.Article!.PreparationPost)
+                    .Where(ol => ol.Article?.PreparationPost != null)
+                    .Select(ol => ol.Article!.PreparationPost!)
                     .GroupBy(p => p.Id)
                     .OrderByDescending(g => g.Count())
                     .Select(g => g.First())
@@ -387,53 +387,57 @@ namespace BonDeCommande.API.Controllers
 
             await _context.SaveChangesAsync();
 
-            try 
+            var dto = new CartPdfDto
             {
-                var dto = new CartPdfDto
+                Site = order.PreparationPost?.Site?.Name ?? "N/A",
+                Workstation = order.WorkPost?.Designation ?? "N/A",
+                RequestedBy = order.User?.Name ?? "N/A",
+                PreparationPost = order.PreparationPost?.Designation ?? "N/A",
+                Comment = order.Comments,
+                CreatedAt = order.CreatedDate,
+                Lines = order.OrderLines.Select(ol => new CartLinePdfDto
                 {
-                    Site = order.PreparationPost?.Site?.Name ?? "N/A",
-                    Workstation = order.WorkPost?.Designation ?? "N/A",
-                    RequestedBy = order.User?.Name ?? "N/A",
-                    PreparationPost = order.PreparationPost?.Designation ?? "N/A",
-                    Comment = order.Comments,
-                    CreatedAt = order.CreatedDate,
-                    Lines = order.OrderLines.Select(ol => new CartLinePdfDto
-                    {
-                        ArticleId = ol.ArticleId,
-                        Reference = ol.Article?.Reference ?? "",
-                        Designation = ol.Article?.Designation ?? "",
-                        Unit = ol.Unit,
-                        Quantity = ol.Quantity
-                    }).ToList()
-                };
+                    ArticleId = ol.ArticleId,
+                    Reference = ol.Article?.Reference ?? "",
+                    Designation = ol.Article?.Designation ?? "",
+                    Unit = ol.Unit,
+                    Quantity = ol.Quantity
+                }).ToList()
+            };
 
-                var document = new BonDeCommandeDocument(dto);
-                var pdf = document.GeneratePdf();
+            var document = new BonDeCommandeDocument(dto);
+            var pdf = document.GeneratePdf();
 
-                var distinctPrepPosts = order.OrderLines
-                    .Where(ol => ol.Article?.PreparationPost != null)
-                    .Select(ol => ol.Article!.PreparationPost)
-                    .DistinctBy(p => p!.Id)
-                    .ToList();
+            var distinctPrepPosts = order.OrderLines
+                .Where(ol => ol.Article?.PreparationPost != null)
+                .Select(ol => ol.Article!.PreparationPost!)
+                .DistinctBy(p => p.Id)
+                .ToList();
 
-                if (!distinctPrepPosts.Any() && order.PreparationPost != null)
-                {
-                    distinctPrepPosts.Add(order.PreparationPost);
-                }
+            if (!distinctPrepPosts.Any() && order.PreparationPost != null)
+            {
+                distinctPrepPosts.Add(order.PreparationPost);
+            }
 
+            if (!distinctPrepPosts.Any())
+            {
+                Console.WriteLine($"[WARNING] Aucun poste de préparation trouvé pour notification de la commande {order.OrderNumber}. Envoi à l'admin.");
+                await _emailService.SendEmailWithAttachmentAsync(
+                    "pourcommandesss@gmail.com",
+                    $"[ADMIN-FALLBACK] Déblocage Commande {order.OrderNumber}",
+                    $"La commande {order.OrderNumber} a été débloquée mais aucun poste n'a pu être identifié pour la notification.\n\nCI-joint le PDF.",
+                    pdf,
+                    $"commande_{order.OrderNumber}.pdf"
+                );
+            }
+            else
+            {
                 foreach (var post in distinctPrepPosts)
                 {
-                    var emailToSend = !string.IsNullOrEmpty(post!.Email) ? post.Email : "pourcommandesss@gmail.com";
+                    var emailToSend = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
                     
-                    if (string.IsNullOrEmpty(post.Email))
-                    {
-                        Console.WriteLine($"[WARNING] Pas d'email configuré pour le poste {post.Designation}. Utilisation du fallback : {emailToSend}");
-                    }
-                    else
-                    {
-                         Console.WriteLine($"[INFO] Envoi email déblocage à {emailToSend} ({post.Designation})");
-                    }
-
+                    Console.WriteLine($"[INFO] Envoi email déblocage à {emailToSend} (Poste: {post.Designation})");
+                    
                     await _emailService.SendEmailWithAttachmentAsync(
                         emailToSend,
                         $"Déblocage Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
@@ -443,16 +447,12 @@ namespace BonDeCommande.API.Controllers
                     );
                 }
             }
-            catch (Exception exPdf)
-            {
-                Console.WriteLine($"[ERROR] Erreur lors de la génération/envoi PDF après déblocage: {exPdf.Message}");
-            }
 
             return Ok();
         }
         catch (Exception ex)
         {
-            return Problem($"Erreur lors du déblocage : {ex.Message}");
+            return Problem($"Erreur lors du déblocage ou de l'envoi mail : {ex.Message}");
         }
     }
 }

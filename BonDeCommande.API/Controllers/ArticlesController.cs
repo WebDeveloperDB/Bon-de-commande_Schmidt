@@ -287,6 +287,15 @@ public class ArticlesController : ControllerBase
         existingArticle.EndDate = articleDto.AvailableTo;
         existingArticle.UpdatedAt = DateTime.UtcNow;
 
+        if (!string.IsNullOrEmpty(articleDto.PreparationPost))
+        {
+            var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(p => p.Designation == articleDto.PreparationPost);
+            if (prepPost != null)
+            {
+                existingArticle.PreparationPostId = prepPost.Id;
+            }
+        }
+
         try
         {
             await _context.SaveChangesAsync();

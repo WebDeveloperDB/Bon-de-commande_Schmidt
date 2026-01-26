@@ -138,6 +138,9 @@
                 {
                     Id = item.Line.ArticleId,
                     Reference = item.Line.Article!.Reference,
+                    Designation = item.Line.Article.Designation,
+                    Unit = item.Line.Article.Unit,
+                    Quantite = item.Line.Article.Quantite,
                     PreparationPost = item.SelectedPost
                 };
 
