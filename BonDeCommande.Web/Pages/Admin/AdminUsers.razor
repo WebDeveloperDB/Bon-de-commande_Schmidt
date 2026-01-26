@@ -163,7 +163,7 @@
     {
         await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Dialogs.RoleManagerDialog>("Gestion des Rôles",
                new Dictionary<string, object>(),
-               new DialogOptions() { Width = "700px", Height = "auto", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "700px", Height = "500px", Resizable = false, Draggable = false });
         
         // Refresh users list in case roles changed or just to be safe (though roles only affect dropdowns)
         await LoadUsers(); 
@@ -173,7 +173,7 @@
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Nouvel Utilisateur",
                new Dictionary<string, object>(),
-               new DialogOptions() { Width = "500px", Height = "auto", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
@@ -185,7 +185,7 @@
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Modifier l'utilisateur",
                new Dictionary<string, object> { { "UserId", user.Id } },
-               new DialogOptions() { Width = "500px", Height = "auto", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
