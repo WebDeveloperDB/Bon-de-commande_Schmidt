@@ -3,6 +3,7 @@ using BonDeCommande.API.Models;
 using BonDeCommande.Shared.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Article = BonDeCommande.API.Models.Article;
 using MiniExcelLibs;
 using System.Globalization;
 
@@ -88,6 +89,8 @@ public class ArticlesController : ControllerBase
             return StatusCode(500, $"Internal Server Error: {ex.Message} \n\n StackTrace: {ex.StackTrace} \n\n InnerException: {ex.InnerException?.Message}");
         }
     }
+
+
 
     [HttpPost("import")]
     public async Task<IActionResult> ImportArticles(IFormFile file)
@@ -283,6 +286,15 @@ public class ArticlesController : ControllerBase
         existingArticle.StartDate = articleDto.AvailableFrom;
         existingArticle.EndDate = articleDto.AvailableTo;
         existingArticle.UpdatedAt = DateTime.UtcNow;
+
+        if (!string.IsNullOrEmpty(articleDto.PreparationPost))
+        {
+            var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(p => p.Designation == articleDto.PreparationPost);
+            if (prepPost != null)
+            {
+                existingArticle.PreparationPostId = prepPost.Id;
+            }
+        }
 
         try
         {
