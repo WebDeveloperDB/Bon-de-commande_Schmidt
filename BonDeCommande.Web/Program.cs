@@ -73,6 +73,7 @@ public class Program
                 subMenus.Add(new SubMenu() { Id = 1, Order = 1, Description = "Catalogue", Link = "/catalogue", Icon = "inventory_2" });
                 subMenus.Add(new SubMenu() { Id = 2, Order = 2, Description = "Panier", Link = "/panier", Icon = "shopping_cart" });
                 subMenus.Add(new SubMenu() { Id = 3, Order = 3, Description = "Historique", Link = "/historique", Icon = "history" });
+                subMenus.Add(new SubMenu() { Id = 4, Order = 4, Description = "Gestionnaire", Link = "/manager/orders", Icon = "view_list" });
                 
                 mc.AddMockMenus(new Menu() { ApplicationId = appIdInt, Order = 1, Description = "Commandes", SubMenus = subMenus });
                 
@@ -105,6 +106,8 @@ public class Program
         MESPage.SetPageInfos(typeof(AdminPosts), new PageInfos[] { new PageInfos("store", "Postes") }, typeof(AdminDashboard));
 
         MESPage.SetPageInfos(typeof(AdminUsers), new PageInfos[] { new PageInfos("group", "Utilisateurs") }, typeof(AdminDashboard));
+
+        MESPage.SetPageInfos(typeof(ManagerOrders), new PageInfos[] { new PageInfos("view_list", "Gestionnaire") }, typeof(Home));
 
         builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
 
