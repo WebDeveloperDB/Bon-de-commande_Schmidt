@@ -7,12 +7,17 @@
 @inject NotificationService NotificationService
 
 <div class="row mb-3">
-    <div class="col-md-12 text-end">
+    <div class="col-md-6">
+        <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                       Placeholder="Rechercher nom ou description" Style="width: 100%" />
+    </div>
+    <div class="col-md-6 text-end">
+        <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light" Click="@(() => _searchText = "")" Class="me-2" />
         <RadzenButton Text="Nouveau Rôle" Icon="add" ButtonStyle="ButtonStyle.Success" Click=@OnAddRole />
     </div>
 </div>
 
-<RadzenDataGrid Data="@roles" TItem="Role" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true"
+<RadzenDataGrid Data="@FilteredRoles" TItem="Role" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true"
                  FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                  FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
                  StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
@@ -40,6 +45,7 @@
 
 @code {
     List<Role> roles = new List<Role>();
+    string _searchText = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -49,6 +55,24 @@
     async Task LoadRoles()
     {
         roles = await RoleService.GetRolesAsync();
+    }
+
+    IEnumerable<Role> FilteredRoles
+    {
+        get
+        {
+            var query = roles.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(r => 
+                    (r.Name != null && r.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (r.Description != null && r.Description.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
     }
 
     async Task OnAddRole()

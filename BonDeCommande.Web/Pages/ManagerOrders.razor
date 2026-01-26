@@ -26,7 +26,14 @@
         else
         {
             <RadzenDataGrid Data="@History.Orders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
-                AllowSorting="true" ColumnWidth="150px">
+                AllowSorting="true" AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
                 <EmptyTemplate>
                     <div style="text-align: center; padding: 2rem;">
                         <RadzenIcon Icon="search_off"

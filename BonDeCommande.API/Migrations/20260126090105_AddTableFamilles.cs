@@ -43,6 +43,23 @@ namespace BonDeCommande.API.Migrations
                 column: "FamilleId",
                 principalTable: "Familles",
                 principalColumn: "Id");
+
+            // Data Migration
+            migrationBuilder.Sql(@"
+                INSERT INTO Familles (Nom, CreatedAt, UpdatedAt)
+                SELECT DISTINCT TRIM(Famille), GETUTCDATE(), GETUTCDATE()
+                FROM Articles
+                WHERE Famille IS NOT NULL
+                AND TRIM(Famille) <> ''
+                AND TRIM(Famille) NOT IN (SELECT Nom FROM Familles);
+            ");
+
+            migrationBuilder.Sql(@"
+                UPDATE A
+                SET A.FamilleId = F.Id
+                FROM Articles A
+                JOIN Familles F ON TRIM(A.Famille) = F.Nom;
+            ");
         }
 
         /// <inheritdoc />
