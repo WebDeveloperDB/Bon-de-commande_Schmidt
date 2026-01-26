@@ -25,10 +25,8 @@ public class Program
         if (!builder.HostEnvironment.Environment.StartsWith("DEBUG"))
         {
             String configModel = "appsettings.{0}.json";
-            //Load environment infos
             await LoadAppSettingsAsync(builder, String.Format(configModel, "variables"));
 
-            //Load config for current environment
             await LoadAppSettingsAsync(builder, String.Format(configModel, builder.Configuration["variables:MES_ENVIRONMENT"] ?? throw new Exception("missing MES_ENVIRONMENT variable !")));
         }
         HostingEnvironment environment = new HostingEnvironment(
@@ -36,7 +34,6 @@ public class Program
             builder.Configuration["variables:MES_SITE"] ?? throw new Exception("missing MES_SITE variable !"),
             builder.Configuration["variables:MES_LEVEL"] ?? throw new Exception("missing MES_LEVEL variable !"));
 
-        ///TODO:Change var to match your need
         String? BaseUriSection = "BaseUri_" + environment.Site.ToString();
         Uri authUri = new Uri(builder.Configuration[BaseUriSection + ":Auth"] ?? throw new Exception("missing BaseUri:Auth settings !"));
         string appId = builder.Configuration["Auth:APP_ID"] ?? throw new Exception("missing Auth:APP_ID settings !");
@@ -54,15 +51,12 @@ public class Program
         builder.Services.AddAuthorizationCore();
         builder.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
 
-        builder.Services.AddScoped<DialogService>();
-        builder.Services.AddScoped<NotificationService>();
+
 
         String secret = builder.Configuration["JWTSettings:SecretKey"] ?? throw new NullReferenceException("Missing secret in settings !");
 
         builder.Services.AddScoped<MesClient>(x =>
             {
-                ///TODO:adjust value to simulation auth API response
-                ///specialy menu and submenu, the two more level are in MesFilledSimpleLayout
                 Guid appGuid = Guid.Parse(appId);
                 int appIdInt = 1;
                 MesClient mc = new MesClient(new WebStorage(x.GetRequiredService<IJSRuntime>(), "JWT"), authUri, appId, mock:true);
@@ -73,6 +67,7 @@ public class Program
                 subMenus.Add(new SubMenu() { Id = 1, Order = 1, Description = "Catalogue", Link = "/catalogue", Icon = "inventory_2" });
                 subMenus.Add(new SubMenu() { Id = 2, Order = 2, Description = "Panier", Link = "/panier", Icon = "shopping_cart" });
                 subMenus.Add(new SubMenu() { Id = 3, Order = 3, Description = "Historique", Link = "/historique", Icon = "history" });
+                subMenus.Add(new SubMenu() { Id = 4, Order = 4, Description = "Gestionnaire", Link = "/manager/orders", Icon = "view_list" });
                 
                 mc.AddMockMenus(new Menu() { ApplicationId = appIdInt, Order = 1, Description = "Commandes", SubMenus = subMenus });
                 
@@ -95,9 +90,6 @@ public class Program
         builder.Services.AddScoped<RoleService>();
         builder.Services.AddScoped<OrderService>();
 
-
-        ///TODO:Define all Pages PagesInfos
-        ///Used for breadcrumb
         MESPage.SetPageInfos(typeof(Home), new PageInfos[] { new PageInfos("inventory_2", "Catalogue") });
         MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));
         MESPage.SetPageInfos(typeof(Historique), new PageInfos[] { new PageInfos("history", "Historique") }, typeof(Home));
@@ -107,22 +99,16 @@ public class Program
 
         MESPage.SetPageInfos(typeof(AdminUsers), new PageInfos[] { new PageInfos("group", "Utilisateurs") }, typeof(AdminDashboard));
 
+        MESPage.SetPageInfos(typeof(ManagerOrders), new PageInfos[] { new PageInfos("view_list", "Gestionnaire") }, typeof(Home));
+
         builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
 
-        // Maintenant, construisez et ex�cutez l'application
         await builder.Build().RunAsync();
     }
 
-    /// <summary>
-    /// Load appsettings.json from the  wwwroot folder
-    /// </summary>
-    /// <param name="builder"></param>
-    /// <returns></returns>
     private static async Task LoadAppSettingsAsync(WebAssemblyHostBuilder builder, String appSettingsName)
     {
-        // read JSON file as a stream for configuration
         var client = new HttpClient() { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) };
-        // the appsettings file must be in 'wwwroot'
         using var response = await client.GetAsync(appSettingsName);
         using var stream = await response.Content.ReadAsStreamAsync();
         builder.Configuration.AddJsonStream(stream);

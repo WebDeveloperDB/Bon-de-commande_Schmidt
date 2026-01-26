@@ -1,0 +1,119 @@
+@page "/manager/orders"
+@using Radzen
+@using Radzen.Blazor
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@inherits MESPage
+
+<PageTitle>Interface gestionnaire</PageTitle>
+
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Gestionnaire des commandes</h2>
+                <div class="bdc-muted">Vue d'ensemble de toutes les commandes.</div>
+            </div>
+        </div>
+
+        @if (_isLoading)
+        {
+             <div style="text-align: center; padding: 2rem;">
+                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="margin-bottom: 20px" />
+                <p>Chargement des commandes...</p>
+            </div>
+        }
+        else
+        {
+            <RadzenDataGrid Data="@History.Orders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
+                AllowSorting="true" AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucune commande trouvée</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numéro" Width="140px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="170px" Sortable="true">
+                        <Template Context="order">
+                            @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Status" Title="Statut" Width="140px" Sortable="true">
+                        <Template Context="order">
+                            @switch (order.Status)
+                            {
+                                case OrderStatus.Pending:
+                                    <span class="badge bg-warning text-dark">En attente</span>
+                                    break;
+                                case OrderStatus.Preparing:
+                                    <span class="badge bg-info text-dark">En préparation</span>
+                                    break;
+                                case OrderStatus.Ready:
+                                    <span class="badge bg-primary">Prêt</span>
+                                    break;
+                                case OrderStatus.Delivered:
+                                    <span class="badge bg-success">Livré</span>
+                                    break;
+                                case OrderStatus.Canceled:
+                                    <span class="badge bg-danger">Annulé</span>
+                                    break;
+                                case OrderStatus.Blocked:
+                                    <span class="badge bg-secondary">Bloqué</span>
+                                    break;
+                                default:
+                                    <span class="badge bg-light text-dark">@order.Status</span>
+                                    break;
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" Sortable="true" TextAlign="TextAlign.Center" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="120px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste Prép." Width="180px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="150px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
+                        <Template Context="order">
+                            <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
+                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" 
+                                Tooltip="Télécharger PDF" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        }
+    </section>
+</div>
+
+@code {
+    [Inject]
+    public required OrderHistoryStore History { get; set; }
+
+    [Inject]
+    public required OrderService OrderService { get; set; }
+
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            await OrderService.GetOrdersAsync();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+
+        await base.OnInitializedAsync();
+    }
+}
