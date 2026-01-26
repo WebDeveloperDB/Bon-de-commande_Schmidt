@@ -361,6 +361,53 @@ namespace BonDeCommande.API.Migrations
                     b.ToTable("OrderLines");
                 });
 
+            modelBuilder.Entity("BonDeCommande.Shared.Models.Permission", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Description")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Permissions", "dbo");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Description = "View Users",
+                            Name = "Users.View"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Description = "Edit Users",
+                            Name = "Users.Edit"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Description = "View Roles",
+                            Name = "Roles.View"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Description = "Edit Roles",
+                            Name = "Roles.Edit"
+                        });
+                });
+
             modelBuilder.Entity("BonDeCommande.Shared.Models.Role", b =>
                 {
                     b.Property<int>("Id")
@@ -380,6 +427,21 @@ namespace BonDeCommande.API.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Roles", "dbo");
+                });
+
+            modelBuilder.Entity("BonDeCommande.Shared.Models.RolePermission", b =>
+                {
+                    b.Property<int>("RoleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PermissionId")
+                        .HasColumnType("int");
+
+                    b.HasKey("RoleId", "PermissionId");
+
+                    b.HasIndex("PermissionId");
+
+                    b.ToTable("RolePermissions", "dbo");
                 });
 
             modelBuilder.Entity("BonDeCommande.Shared.Models.Site", b =>
@@ -591,6 +653,25 @@ namespace BonDeCommande.API.Migrations
                     b.Navigation("Order");
                 });
 
+            modelBuilder.Entity("BonDeCommande.Shared.Models.RolePermission", b =>
+                {
+                    b.HasOne("BonDeCommande.Shared.Models.Permission", "Permission")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("PermissionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BonDeCommande.Shared.Models.Role", "Role")
+                        .WithMany("RolePermissions")
+                        .HasForeignKey("RoleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Permission");
+
+                    b.Navigation("Role");
+                });
+
             modelBuilder.Entity("BonDeCommande.Shared.Models.User", b =>
                 {
                     b.HasOne("BonDeCommande.Shared.Models.Role", "Role")
@@ -635,6 +716,16 @@ namespace BonDeCommande.API.Migrations
             modelBuilder.Entity("BonDeCommande.API.Models.Order", b =>
                 {
                     b.Navigation("OrderLines");
+                });
+
+            modelBuilder.Entity("BonDeCommande.Shared.Models.Permission", b =>
+                {
+                    b.Navigation("RolePermissions");
+                });
+
+            modelBuilder.Entity("BonDeCommande.Shared.Models.Role", b =>
+                {
+                    b.Navigation("RolePermissions");
                 });
 #pragma warning restore 612, 618
         }

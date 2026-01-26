@@ -92,6 +92,7 @@ public class Program
         builder.Services.AddScoped<CartState>();
         builder.Services.AddScoped<OrderHistoryStore>();
         builder.Services.AddScoped<UserService>();
+        builder.Services.AddScoped<RoleService>();
         builder.Services.AddScoped<OrderService>();
 
 

@@ -1,96 +1,243 @@
 @page "/admin/articles"
 @inherits MESPage
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
 @inject Radzen.DialogService DialogService
+@inject NotificationService NotificationService
+@inject IJSRuntime JSRuntime
+@inject HttpClient Http
 
 <PageTitle>Administration - Articles</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Gestion des Articles</h1>
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Gestion des Articles</h2>
+                <div class="bdc-muted">Administration des articles du catalogue.</div>
+            </div>
+            <div class="bdc-cart-summary">
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
+                    Click="@ImportExcel" Style="margin-right: 10px;" />
+                <InputFile id="articleFileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
+                <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAjoutArticles" />
+            </div>
+        </div>
 
-    <RadzenButton Text="Nouveau"
-                  Icon="add"
-                  ButtonStyle="ButtonStyle.Primary"
-                  Click="OpenAjoutArticles"/>
-</div>
+        <div class="bdc-toolbar">
+            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
+
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                Click="ResetFilters" />
+        </div>
+
+        @if (_isLoading)
+        {
+            <div style="text-align: center; padding: 2rem;">
+                <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate"
+                    Size="ProgressBarCircularSize.Medium" />
+                <div style="margin-top: 1rem; color: var(--rz-text-disabled-color);">Chargement des articles...</div>
+            </div>
+        }
+        else
+        {
+            <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true" PageSize="10"
+                AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucun article trouvé</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation" Width="250px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Quantite" Title="Quantité" Width="100px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableFrom" Title="Début" Width="120px">
+                        <Template Context="article">
+                            @(article.AvailableFrom?.ToString("dd/MM/yyyy") ?? "-")
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableTo" Title="Fin" Width="120px">
+                        <Template Context="article">
+                            @(article.AvailableTo?.ToString("dd/MM/yyyy") ?? "-")
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilité" Width="130px" Filterable="false"
+                        Sortable="false">
+                        <Template Context="article">
+                            @{
+                                var today = DateTime.Today;
+                                bool isAvailable = (!article.AvailableFrom.HasValue || article.AvailableFrom.Value.Date <=
+                                today) &&
+                                (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
+                            }
+                            @if (isAvailable)
+                            {
+                                <span class="badge bg-success">Disponible</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger">Indisponible</span>
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste" Width="150px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="100px" Filterable="false"
+                        Sortable="false">
+                        <Template Context="article">    
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditArticle(article)">
+                                <span class="material-icons" style="font-size: 18px;">edit</span>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteArticle(article.Id)">
+                                <span class="material-icons"
+                                    style="font-size: 18px;">delete</span></button>
 
 
-
-<div class="card shadow-sm">
-    <div class="card-body p-0">
-        <table class="table table-hover mb-0">
-            <thead class="bg-light">
-                <tr>
-                    <th>Ref</th>
-                    <th>Désignation</th>
-                    <th>Unité</th>
-                    <th>Quantité</th>
-                    <th>Disponibilité : début</th>
-                    <th>Disponibilité : fin</th>
-                    <th>Disponibilité</th>
-                    <th>poste de disponibilité</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <!-- Mock Data Row 1 -->
-                <tr>
-                    <td>103971</td>
-                    <td>BOMBE LAQUE BLANC PO A0</td>
-                    <td>Piece</td>
-                    <td>10</td>
-                    <td>10/10/2020</td>
-                    <td>10/12/2020</td>
-                    <td><span class="badge bg-success">Disponible</span></td>
-                    <td>selestat</td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
-                    </td>
-                </tr>
-                <!-- Mock Data Row 2 -->
-                <tr>
-                    <td>1139249</td>
-                    <td>BOMBE LAQUE CANEO PO MAT</td>
-                    <td>Piece</td>
-                    <td>10</td>
-                    <td>10/10/2020</td>
-                    <td>10/12/2020</td>
-                    <td><span class="badge bg-warning text-dark">Stock faible</span></td>
-                    <td>selestat</td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
-                    </td>
-                </tr>
-                <!-- Mock Data Row 3 -->
-                <tr>
-                    <td>200112</td>
-                    <td>LUBRIFIANT INDUSTRIEL</td>
-                    <td>Litre</td>
-                    <td>10</td>
-                    <td>10/10/2020</td>
-                    <td>10/12/2020</td>
-                    <td><span class="badge bg-success">Disponible</span></td>
-                    <td>Mulhouse</td>
-                    <td class="text-end">
-                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
-                    </td>
-                </tr>
-            </tbody>
-        </table>
-    </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        }
+    </section>
 </div>
 
 @code {
+    private List<ArticleDto> _articles = new();
+    private bool _isLoading = false;
+    private string _searchText = "";
+
+    [Inject]
+    public required CatalogService CatalogService { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadArticles();
+        await base.OnInitializedAsync();
+    }
+
+    private async Task LoadArticles()
+    {
+        _isLoading = true;
+        try
+        {
+            _articles = await CatalogService.GetArticlesAsync();
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des articles : {ex.Message}");
+            _articles = new List<ArticleDto>();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private IEnumerable<ArticleDto> FilteredArticles
+    {
+        get
+        {
+            var query = _articles.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(a =>
+                (a.Reference != null && a.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Designation != null && a.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Famille != null && a.Famille.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
+    }
+
+    private void ResetFilters()
+    {
+        _searchText = "";
+    }
+
     void OpenAjoutArticles()
     {
         DialogService.Open<AjoutArticles>(
-            "",
+        "",
+        new Dictionary<string, object>
+        {
+{ "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+        },
+        new Radzen.DialogOptions
+        {
+            Width = "750px",
+            Height = "auto",
+            Resizable = false,
+            Draggable = false
+        });
+    }
 
+    async Task CloseDialogAndRefresh()
+    {
+        DialogService.Close();
+        await LoadArticles();
+    }
+
+    private async Task ImportExcel()
+    {
+        await JSRuntime.InvokeVoidAsync("eval", "document.getElementById('articleFileInput').click()");
+    }
+
+    private async Task UploadFiles(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var file = e.File;
+            if (file != null)
+            {
+                long maxFileSize = 10 * 1024 * 1024; // 10 MB
+                using var content = new MultipartFormDataContent();
+
+                var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
+                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+
+                content.Add(fileContent, "file", file.Name);
+
+                var result = await CatalogService.ImportArticlesAsync(content);
+
+                if (result.Success)
+                {
+                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les articles ont été importés avec succès !");
+                    await LoadArticles();
+                }
+                else
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+        }
+    }
+
+    void OpenEditArticle(ArticleDto article)
+    {
+        DialogService.Open<AjoutArticles>(
+            "Éditer l'article",
             new Dictionary<string, object>
             {
-                { "OnClose", EventCallback.Factory.Create(this, CloseDialog) }
+            { "ArticleToEdit", article },
+            { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
             },
             new Radzen.DialogOptions
             {
@@ -98,11 +245,32 @@
                 Height = "auto",
                 Resizable = false,
                 Draggable = false
-            });
+            }
+        );
     }
 
-    void CloseDialog()
+    private async Task DeleteArticle(int id)
     {
-        DialogService.Close();
+        
+        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Voulez-vous vraiment supprimer l'article {id} ?");
+        if (!confirmed) return;
+
+       
+        bool success = await CatalogService.DeleteArticleAsync(id);
+        if (success)
+        {
+ 
+            _articles.RemoveAll(a => a.Id == id);
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article supprimé avec succès !");
+            StateHasChanged();
+        }
+        else
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer l'article.");
+        }
     }
+
+
 }
+
+
