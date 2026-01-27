@@ -135,7 +135,7 @@
         }
     }
 
-    void Cancel() => OnClose.InvokeAsync();
+    void Cancel() => DialogService.Close(false);
     
     async Task Save(PostModel? args = null)
     {
