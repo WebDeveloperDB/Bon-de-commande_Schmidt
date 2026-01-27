@@ -80,7 +80,7 @@ namespace BonDeCommande.Web.Pages.Admin
         {
             var result = await DialogService.OpenAsync<AjoutPosts>("Nouveau Poste",
                new Dictionary<string, object>(),
-               new DialogOptions() { Width = "700px", Height = "570px", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "700px", Height = "570px", Resizable = false, Draggable = false });
 
             if (result == true)
             {
@@ -92,7 +92,7 @@ namespace BonDeCommande.Web.Pages.Admin
         {
              var result = await DialogService.OpenAsync<AjoutPosts>("Modifier Poste",
                new Dictionary<string, object> { { "PostId", post.Id } },
-               new DialogOptions() { Width = "700px", Height = "570px", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "700px", Height = "570px", Resizable = false, Draggable = false });
 
             if (result == true)
             {

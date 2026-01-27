@@ -1,0 +1,74 @@
+@page "/admin/rights"
+@inherits MESPage
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject UserService UserService
+
+<PageTitle>Administration - Rôles</PageTitle>
+
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Gestion des Rôles</h2>
+                <div class="bdc-muted">Administration des rôles utilisateurs.</div>
+            </div>
+        </div>
+
+        @if (_isLoading)
+        {
+             <div style="text-align: center; padding: 2rem;">
+                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="margin-bottom: 20px" />
+                <p>Chargement des rôles...</p>
+            </div>
+        }
+        else
+        {
+            <RadzenDataGrid Data="@_roles" TItem="Role" AllowPaging="true" PageSize="10" 
+                AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucun rôle trouvé</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                     <RadzenDataGridColumn TItem="Role" Property="Name" Title="Nom" Width="200px" />
+                     <RadzenDataGridColumn TItem="Role" Property="Description" Title="Description" />
+                </Columns>
+            </RadzenDataGrid>
+        }
+        <div class="mt-4">
+             <a href="/admin/users" class="btn btn-outline-secondary">
+                <span class="material-icons align-middle me-1">arrow_back</span> Retour aux utilisateurs
+            </a>
+        </div>
+    </section>
+</div>
+
+@code {
+    private List<Role> _roles = new();
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _roles = await UserService.GetRolesAsync();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

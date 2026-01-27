@@ -1,0 +1,130 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject FamillesService FamillesService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+<div style="position: relative; height: 100%; padding-bottom: 60px;">
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                Placeholder="Rechercher nom" Style="width: 100%" />
+        </div>
+        <div class="col-md-6 text-end">
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                Click="@(() => _searchText = "")" Class="me-2" />
+            <RadzenButton Text="Nouvelle Famille" Icon="add" ButtonStyle="ButtonStyle.Success" Click=@OnAddFamille />
+        </div>
+    </div>
+
+    <div style="height: calc(100% - 60px); overflow-y: auto;">
+        <RadzenDataGrid Data="@FilteredFamilles" TItem="FamilleDto" AllowFiltering="true" AllowPaging="true"
+            PageSize="5" AllowSorting="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+            ColumnWidth="150px" FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+            <Columns>
+                <RadzenDataGridColumn TItem="FamilleDto" Property="Nom" Title="Nom" />
+                <RadzenDataGridColumn TItem="FamilleDto" Title="Actions" Sortable="false" Filterable="false"
+                    Width="100px">
+                    <Template Context="famille">
+                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                            Click="@(args => OnEditFamille(famille))" />
+                        <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
+                            Class="ms-2" Click="@(args => OnDeleteFamille(famille))" />
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </div>
+
+    <div
+        style="position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; background: white; border-top: 1px solid #dee2e6;">
+        <div class="row">
+            <div class="col-md-12 text-end">
+                <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
+                    Click="@((args) => DialogService.Close(true))" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    List<FamilleDto> familles = new List<FamilleDto>();
+    string _searchText = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFamilles();
+    }
+
+    async Task LoadFamilles()
+    {
+        familles = await FamillesService.GetFamillesAsync();
+    }
+
+    IEnumerable<FamilleDto> FilteredFamilles
+    {
+        get
+        {
+            var query = familles.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(f =>
+                (f.Nom != null && f.Nom.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
+    }
+
+    async Task OnAddFamille()
+    {
+        var result = await DialogService.OpenAsync<FamilleDialog>("Nouvelle Famille",
+        new Dictionary<string, object>(),
+        new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
+        if (result == true)
+        {
+            await LoadFamilles();
+        }
+    }
+
+    async Task OnEditFamille(FamilleDto famille)
+    {
+        var result = await DialogService.OpenAsync<FamilleDialog>("Modifier Famille",
+        new Dictionary<string, object>() { { "FamilleId", famille.Id } },
+        new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
+
+        if (result == true)
+        {
+            await LoadFamilles();
+        }
+    }
+
+    async Task OnDeleteFamille(FamilleDto famille)
+    {
+        var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer cette famille ?", "Confirmation", new
+        ConfirmOptions()
+        { OkButtonText = "Oui", CancelButtonText = "Non" });
+        if (confirm == true)
+        {
+            var success = await FamillesService.DeleteFamilleAsync(famille.Id);
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Famille supprimée avec succès");
+                await LoadFamilles();
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer la famille (liée à des articles ?)");
+            }
+        }
+    }
+}

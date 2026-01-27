@@ -82,31 +82,17 @@ public class OrderService
                 }).ToList()
             };
 
-            var magasinEmails = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-            {
-                { "Magasin Bergheim", "pourcommandesss@gmail.com" },
-                { "Magasin Central", "pourcommandesss@gmail.com" },
-                { "Magasin Emballage", "pourcommandesss@gmail.com" },
-                { "Magasin IT", "pourcommandesss@gmail.com" },
-                { "Magasin Maintenance", "pourcommandesss@gmail.com" },
-                { "Magasin Atelier", "pourcommandesss@gmail.com" },
-                { "Préparation", "pourcommandesss@gmail.com" }
-            };
-
-            if (!magasinEmails.TryGetValue(_cart.PreparationPost, out string? recipientEmail))
-            {
-                recipientEmail = "pourcommandesss@gmail.com";
-            }
+            string? recipientEmail = null; 
 
             var response = await _http.PostAsJsonAsync($"api/v1/orders/create-pdf?email={recipientEmail}", dto);
 
             if (!response.IsSuccessStatusCode)
             {
                 var error = await response.Content.ReadAsStringAsync();
-                return (false, $"Erreur API : {error}");
+                return (false, error);
             }
 
-            bool emailSent = !string.IsNullOrEmpty(recipientEmail);
+            bool emailSent = response.Headers.Contains("X-Email-Sent-To");
             
             if (!emailSent)
             {
@@ -126,6 +112,43 @@ public class OrderService
         catch (Exception ex)
         {
             return (false, $"Erreur : {ex.Message}");
+        }
+    }
+    public async Task<List<OrderSummaryDto>> GetBlockedOrdersAsync()
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<List<OrderSummaryDto>>("api/v1/orders/blocked") ?? new List<OrderSummaryDto>();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur : {ex.Message}");
+            return new List<OrderSummaryDto>();
+        }
+    }
+
+    public async Task UnblockOrderAsync(string orderNumber)
+    {
+        try
+        {
+            await _http.PutAsync($"api/v1/orders/{orderNumber}/unblock", null);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur déblocage : {ex.Message}");
+        }
+    }
+
+    public async Task<Order?> GetOrderDetailsAsync(string orderNumber)
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<Order>($"api/v1/orders/{orderNumber}");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur GetOrderDetails: {ex.Message}");
+            return null;
         }
     }
 }

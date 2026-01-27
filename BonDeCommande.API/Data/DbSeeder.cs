@@ -1,6 +1,12 @@
-using BonDeCommande.Shared.Models;
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
+using Order = BonDeCommande.API.Models.Order;
+using OrderLine = BonDeCommande.API.Models.OrderLine;
+using Article = BonDeCommande.API.Models.Article;
+using Role = BonDeCommande.Shared.Models.Role;
+using Site = BonDeCommande.Shared.Models.Site;
+using User = BonDeCommande.Shared.Models.User;
+using WorkPost = BonDeCommande.Shared.Models.WorkPost;
 
 namespace BonDeCommande.API.Data
 {

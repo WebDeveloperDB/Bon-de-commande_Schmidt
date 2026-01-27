@@ -44,7 +44,7 @@ namespace BonDeCommande.API.Controllers
                 RoleId = userDto.RoleId,
                 WorkPostId = userDto.WorkPostId,
                 SiteId = userDto.SiteId,
-                IsActive = true,
+                IsActive = userDto.IsActive,
                 CreatedAt = DateTime.UtcNow,
                 UpdatedAt = DateTime.UtcNow
             };
