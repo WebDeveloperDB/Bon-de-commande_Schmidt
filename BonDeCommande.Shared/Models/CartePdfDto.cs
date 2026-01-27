@@ -8,6 +8,7 @@
         public string PreparationPost { get; set; } = "";
         public string? Comment { get; set; }
         public DateTime? CreatedAt { get; set; }
+        public List<string> ProductionPosts { get; set; } = new();
         public List<CartLinePdfDto> Lines { get; set; } = new();
     }
 

@@ -158,6 +158,34 @@
                                     <div class="card-body">
                                         <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
                                         <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
+                                        <p class="mb-1"><strong>Sites:</strong></p>
+                                        <div class="mb-2 d-flex flex-wrap gap-1">
+                                            @if (order.Sites != null && order.Sites.Any())
+                                            {
+                                                @foreach (var site in order.Sites)
+                                                {
+                                                    <span class="badge bg-light text-dark border">@site</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">Aucun site détecté</span>
+                                            }
+                                        </div>
+                                        <p class="mb-1"><strong>Magasins:</strong></p>
+                                        <div class="mb-2 d-flex flex-wrap gap-1">
+                                            @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                            {
+                                                @foreach (var post in order.ProductionPosts)
+                                                {
+                                                    <span class="badge bg-light text-dark border">@post</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="text-muted small">Aucun assigné</span>
+                                            }
+                                        </div>
                                         <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
 
                                         <button class="btn btn-warning w-100" @onclick="() => UnblockOrder(order.OrderNumber)">

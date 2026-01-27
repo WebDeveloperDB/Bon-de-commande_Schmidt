@@ -39,7 +39,9 @@ namespace BonDeCommande.API.Controllers
                     .Include(o => o.PreparationPost)
                     .ThenInclude(p => p!.Site)
                     .Include(o => o.OrderLines)
-                    .ThenInclude(ol => ol.Article)
+                        .ThenInclude(ol => ol.Article)
+                            .ThenInclude(a => a.PreparationPost)
+                                .ThenInclude(p => p.Site)
                     .OrderByDescending(o => o.CreatedDate)
                     .ToListAsync();
 
@@ -52,7 +54,17 @@ namespace BonDeCommande.API.Controllers
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                     PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = o.User != null ? o.User.Name : "Inconnu",
-                    Comment = o.Comments ?? string.Empty
+                    Comment = o.Comments ?? string.Empty,
+                    Sites = o.OrderLines
+                        .Select(ol => ol.Article?.PreparationPost?.Site?.Name)
+                        .Where(s => !string.IsNullOrEmpty(s))
+                        .Distinct()
+                        .ToList()!,
+                    ProductionPosts = o.OrderLines
+                        .Select(ol => ol.Article?.PreparationPost?.Designation)
+                        .Where(d => !string.IsNullOrEmpty(d))
+                        .Distinct()
+                        .ToList()!
                 }).ToList();
 
                 return Ok(dtos);
@@ -116,6 +128,7 @@ namespace BonDeCommande.API.Controllers
                 .ThenInclude(p => p!.Site)
                 .Include(o => o.OrderLines)
                 .ThenInclude(ol => ol.Article)
+                .ThenInclude(a => a!.PreparationPost)
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
 
             if (order == null)
@@ -131,6 +144,11 @@ namespace BonDeCommande.API.Controllers
                 PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                 Comment = order.Comments,
                 CreatedAt = order.CreatedDate,
+                ProductionPosts = order.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!,
                 Lines = order.OrderLines.Select(ol => new CartLinePdfDto
                 {
                     ArticleId = ol.ArticleId,
@@ -270,6 +288,12 @@ namespace BonDeCommande.API.Controllers
                     .GroupBy(a => a.PreparationPostId)
                     .ToList();
 
+                dto.ProductionPosts = articles
+                    .Select(a => a.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!;
+
                 Console.WriteLine($"[DEBUG] CreatePdf: {articles.Count} articles trouvés en base.");
                 foreach(var art in articles) Console.WriteLine($"[DEBUG] Art: {art.Reference}, Post: {art.PreparationPost?.Designation ?? "NULL"} (ID: {art.PreparationPostId})");
                 Console.WriteLine($"[DEBUG] CreatePdf: {groups.Count} groupes de préparation détectés.");
@@ -332,6 +356,9 @@ namespace BonDeCommande.API.Controllers
                 .Include(o => o.PreparationPost)
                 .ThenInclude(p => p!.Site)
                 .Include(o => o.OrderLines)
+                    .ThenInclude(ol => ol.Article)
+                        .ThenInclude(a => a.PreparationPost)
+                            .ThenInclude(p => p.Site)
                 .Where(o => o.Status.Contains("Bloqu")) 
                 .OrderByDescending(o => o.CreatedDate)
                 .ToListAsync();
@@ -348,7 +375,17 @@ namespace BonDeCommande.API.Controllers
                 Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                 PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                 RequestedBy = o.User != null ? o.User.Name : "Inconnu",
-                Comment = o.Comments ?? string.Empty
+                Comment = o.Comments ?? string.Empty,
+                Sites = o.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Site?.Name)
+                    .Where(s => !string.IsNullOrEmpty(s))
+                    .Distinct()
+                    .ToList()!,
+                ProductionPosts = o.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!
             }).ToList();
 
             return Ok(dtos);
@@ -407,6 +444,11 @@ namespace BonDeCommande.API.Controllers
                 PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                 Comment = order.Comments,
                 CreatedAt = order.CreatedDate,
+                ProductionPosts = order.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!,
                 Lines = order.OrderLines.Select(ol => new CartLinePdfDto
                 {
                     ArticleId = ol.ArticleId,
