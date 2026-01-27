@@ -90,4 +90,36 @@ public class ArticlesController : ControllerBase
             return StatusCode(500, $"Internal Server Error: {ex.Message} \n\n StackTrace: {ex.StackTrace} \n\n InnerException: {ex.InnerException?.Message}");
         }
     }
+
+    [HttpPatch("{id}/archive")]
+    public async Task<IActionResult> ArchiveArticle(int id)
+    {
+        var article = await _context.Articles.FindAsync(id);
+        if (article == null)
+        {
+            return NotFound($"Article with ID {id} not found");
+        }
+
+        article.IsArchived = true;
+        article.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpPatch("{id}/unarchive")]
+    public async Task<IActionResult> UnarchiveArticle(int id)
+    {
+        var article = await _context.Articles.FindAsync(id);
+        if (article == null)
+        {
+            return NotFound($"Article with ID {id} not found");
+        }
+
+        article.IsArchived = false;
+        article.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
