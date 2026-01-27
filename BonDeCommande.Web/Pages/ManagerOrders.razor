@@ -77,8 +77,40 @@
                         </Template>
                     </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" Sortable="true" TextAlign="TextAlign.Center" />
-                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Site" Title="Site" Width="120px" Sortable="true" />
-                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="PreparationPost" Title="Poste Prép." Width="180px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Site(s)" Width="140px" Sortable="true">
+                        <Template Context="order">
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                @if (order.Sites != null && order.Sites.Any())
+                                {
+                                    @foreach (var site in order.Sites)
+                                    {
+                                        <span class="badge bg-light text-dark border">@site</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Aucun</span>
+                                }
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Poste(s) Prép." Width="220px" Sortable="true">
+                        <Template Context="order">
+                            <div style="display: flex; flex-wrap: wrap; gap: 4px;">
+                                @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                {
+                                    @foreach (var post in order.ProductionPosts)
+                                    {
+                                        <span class="badge bg-light text-dark border">@post</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Aucun</span>
+                                }
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="150px" Sortable="true" />
                     <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
                         <Template Context="order">
