@@ -3,115 +3,213 @@
 @using BonDeCommande.Shared.Models
 @using BonDeCommande.Web.Services
 @inject Radzen.DialogService DialogService
-@inject Radzen.NotificationService NotificationService
 
 <PageTitle>Administration - Articles</PageTitle>
 
-<div class="bdc-page">
-    <section class="bdc-section">
-        <div class="bdc-header">
-            <div>
-                <h2>Gestion des Articles</h2>
-                <div class="bdc-muted">Administration des articles du catalogue.</div>
-            </div>
-            <div class="bdc-cart-summary">
-                <RadzenButton Text="Nouveau Article"
-                              Icon="add"
-                              ButtonStyle="ButtonStyle.Primary"
-                              Click="OpenAjoutArticles"/>
-            </div>
-        </div>
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Gestion des Articles</h1>
 
-        <div class="bdc-toolbar">
-            <RadzenCheckBox TValue="bool" Value="@_showArchived" 
-                           ValueChanged="@OnShowArchivedChanged" />
-            <span>Afficher les articles archivés</span>
-        </div>
-
-        <RadzenDataGrid Data="@_articles" TItem="ArticleDto" AllowPaging="true" PageSize="10"
-            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
-            FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
-            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
-            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
-            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
-            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
-            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
-            <EmptyTemplate>
-                <div style="text-align: center; padding: 2rem;">
-                    <RadzenIcon Icon="search_off"
-                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
-                    <div style="color: var(--rz-text-disabled-color);">Aucun article trouvé</div>
-                </div>
-            </EmptyTemplate>
-            <Columns>
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Référence" Width="120px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation" Width="250px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste préparation" Width="180px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site" Width="150px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
-                    <Template Context="article">
-                        @if (article.IsArchived)
-                        {
-                            <span class="badge bg-secondary">Archivé</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-success">Actif</span>
-                        }
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false" Sortable="false">
-                    <Template Context="article">
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditArticle(article)">
-                            <span class="material-icons" style="font-size: 18px;">edit</span>
-                        </button>
-                        @if (article.IsArchived)
-                        {
-                            <button class="btn btn-sm btn-outline-success" @onclick="() => UnarchiveArticle(article)" title="Désarchiver">
-                                <span class="material-icons" style="font-size: 18px;">unarchive</span>
-                            </button>
-                        }
-                        else
-                        {
-                            <button class="btn btn-sm btn-outline-warning" @onclick="() => ArchiveArticle(article)" title="Archiver">
-                                <span class="material-icons" style="font-size: 18px;">archive</span>
-                            </button>
-                        }
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
-    </section>
+    <RadzenButton Text="Nouveau"
+                  Icon="add"
+                  ButtonStyle="ButtonStyle.Primary"
+                  Click="OpenAjoutArticles"/>
 </div>
 
+
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+            <thead class="bg-light">
+                <tr>
+                    <th>Ref</th>
+                    <th>Désignation</th>
+                    <th>Unité</th>
+                    <th>Quantité</th>
+                    <th>Disponibilité : début</th>
+                    <th>Disponibilité : fin</th>
+                    <th>Disponibilité</th>
+                    <th>poste de disponibilité</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <!-- Mock Data Row 1 -->
+                <tr>
+                    <td>103971</td>
+                    <td>BOMBE LAQUE BLANC PO A0</td>
+                    <td>Piece</td>
+                    <td>10</td>
+                    <td>10/10/2020</td>
+                    <td>10/12/2020</td>
+                    <td><span class="badge bg-success">Disponible</span></td>
+                    <td>selestat</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </td>
+                </tr>
+                <!-- Mock Data Row 2 -->
+                <tr>
+                    <td>1139249</td>
+                    <td>BOMBE LAQUE CANEO PO MAT</td>
+                    <td>Piece</td>
+                    <td>10</td>
+                    <td>10/10/2020</td>
+                    <td>10/12/2020</td>
+                    <td><span class="badge bg-warning text-dark">Stock faible</span></td>
+                    <td>selestat</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </td>
+                </tr>
+                <!-- Mock Data Row 3 -->
+                <tr>
+                    <td>200112</td>
+                    <td>LUBRIFIANT INDUSTRIEL</td>
+                    <td>Litre</td>
+                    <td>10</td>
+                    <td>10/10/2020</td>
+                    <td>10/12/2020</td>
+                    <td><span class="badge bg-success">Disponible</span></td>
+                    <td>Mulhouse</td>
+                    <td class="text-end">
+                        <button class="btn btn-sm btn-outline-secondary"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<style>
+    @@keyframes slideIn {
+        from {
+            transform: translateX(100%);
+        }
+
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    .transition-all {
+        transition: width 0.3s ease;
+    }
+</style>
+
 @code {
+    bool showBlockedPanel = false;
+    List<BonDeCommande.Shared.Models.OrderSummaryDto> blockedOrders = new();
+    private List<ArticleDto> _articles = new();
+    private bool _isLoading = false;
+    private string _searchText = "";
+
+    [Inject]
+    public required CatalogService CatalogService { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
+        // Simple check without external dependencies
+        if (uri.Query.Contains("showBlocked=true", StringComparison.OrdinalIgnoreCase))
+        {
+            showBlockedPanel = true;
+            await LoadBlockedOrders();
+        }
+
+        await LoadArticles();
+    }
+
+    async Task ToggleBlockedPanel()
+    {
+        showBlockedPanel = !showBlockedPanel;
+        if (showBlockedPanel)
+        {
+            await LoadBlockedOrders();
+        }
+    }
+
+    async Task LoadBlockedOrders()
+    {
+        blockedOrders = await OrderService.GetBlockedOrdersAsync();
+    }
+
+    async Task UnblockOrder(string orderNumber)
+    {
+        var result = await DialogService.OpenAsync<CorrectionCommandeDialog>($"Débloquer Commande {orderNumber}",
+        new Dictionary<string, object> { { "OrderNumber", orderNumber } },
+        new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = true });
+
+        if (result == true)
+        {
+            await LoadBlockedOrders();
+        }
+    }
+
+    private async Task LoadArticles()
+    {
+        _isLoading = true;
+        try
+        {
+            _articles = await CatalogService.GetArticlesAsync();
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des articles : {ex.Message}");
+            _articles = new List<ArticleDto>();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private IEnumerable<ArticleDto> FilteredArticles
+    {
+        get
+        {
+            var query = _articles.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(a =>
+                (a.Reference != null && a.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Designation != null && a.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Famille != null && a.Famille.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
+    }
+
+    private void ResetFilters()
+    {
+        _searchText = "";
+    }
+
     void OpenAjoutArticles()
     {
         DialogService.Open<AjoutArticles>(
-            "",
-
-            new Dictionary<string, object>
-            {
-                { "OnClose", EventCallback.Factory.Create(this, CloseDialog) }
-            },
-            new Radzen.DialogOptions
-            {
-                Width = "750px",
-                Height = "auto",
-                Resizable = false,
-                Draggable = false
-            });
-    }
-
-    void OpenEditArticle(ArticleDto article)
-    {
-        NotificationService.Notify(NotificationSeverity.Info, "Info", "Fonctionnalité d'édition à venir");
+        "",
+        new Dictionary<string, object>
+        {
+{ "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+        },
+        new Radzen.DialogOptions
+        {
+            Width = "750px",
+            Height = "auto",
+            Resizable = false,
+            Draggable = false
+        });
     }
 
     void CloseDialog()
     {
         DialogService.Close();
-        _ = LoadArticles(); 
     }
 }

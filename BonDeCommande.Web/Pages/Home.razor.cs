@@ -157,7 +157,27 @@ namespace BonDeCommande.Web.Pages
                 }
                 else
                 {
-                    Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur", Detail = result.ErrorMessage, Duration = 6000 });
+                    // Cas spécial : commande bloquée mais traitée (mail admin)
+                     if (!string.IsNullOrEmpty(result.ErrorMessage) && 
+                        result.ErrorMessage.Contains("mail", StringComparison.OrdinalIgnoreCase) && 
+                        result.ErrorMessage.Contains("administrateur", StringComparison.OrdinalIgnoreCase))
+                    {
+                         Notification.Notify(new NotificationMessage
+                        {
+                            Severity = NotificationSeverity.Warning,
+                            Summary = "Information",
+                            Detail = "Votre commande est bloquée (articles sans poste de prépa), mais elle a été transmise à l'administrateur.",
+                            Duration = 8000
+                        });
+
+                        Cart.Clear();
+                        _isLoading = false;
+                        StateHasChanged();
+                    }
+                    else
+                    {
+                        Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur", Detail = result.ErrorMessage, Duration = 6000 });
+                    }
                 }
             }
             catch (Exception ex)

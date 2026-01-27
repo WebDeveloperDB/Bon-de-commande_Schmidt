@@ -9,6 +9,9 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using BonDeCommande.Shared.Models;
 using CartPdfDto = BonDeCommande.Shared.Models.CartPdfDto;
+using Order = BonDeCommande.API.Models.Order;
+using OrderLine = BonDeCommande.API.Models.OrderLine;
+using Article = BonDeCommande.API.Models.Article;
 
 namespace BonDeCommande.API.Controllers
 {
@@ -36,6 +39,9 @@ namespace BonDeCommande.API.Controllers
                     .Include(o => o.PreparationPost)
                     .ThenInclude(p => p!.Site)
                     .Include(o => o.OrderLines)
+                        .ThenInclude(ol => ol.Article)
+                            .ThenInclude(a => a.PreparationPost)
+                                .ThenInclude(p => p.Site)
                     .OrderByDescending(o => o.CreatedDate)
                     .ToListAsync();
 
@@ -48,7 +54,17 @@ namespace BonDeCommande.API.Controllers
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                     PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = o.User != null ? o.User.Name : "Inconnu",
-                    Comment = o.Comments ?? string.Empty
+                    Comment = o.Comments ?? string.Empty,
+                    Sites = o.OrderLines
+                        .Select(ol => ol.Article?.PreparationPost?.Site?.Name)
+                        .Where(s => !string.IsNullOrEmpty(s))
+                        .Distinct()
+                        .ToList()!,
+                    ProductionPosts = o.OrderLines
+                        .Select(ol => ol.Article?.PreparationPost?.Designation)
+                        .Where(d => !string.IsNullOrEmpty(d))
+                        .Distinct()
+                        .ToList()!
                 }).ToList();
 
                 return Ok(dtos);
@@ -80,6 +96,7 @@ namespace BonDeCommande.API.Controllers
 
         [HttpGet]
         [Route("{orderNumber}")]
+        [AllowAnonymous]
         public async Task<IActionResult> Get(string orderNumber)
         {
             SetDefaultParameterValue();
@@ -111,6 +128,7 @@ namespace BonDeCommande.API.Controllers
                 .ThenInclude(p => p!.Site)
                 .Include(o => o.OrderLines)
                 .ThenInclude(ol => ol.Article)
+                .ThenInclude(a => a!.PreparationPost)
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
 
             if (order == null)
@@ -126,6 +144,11 @@ namespace BonDeCommande.API.Controllers
                 PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                 Comment = order.Comments,
                 CreatedAt = order.CreatedDate,
+                ProductionPosts = order.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!,
                 Lines = order.OrderLines.Select(ol => new CartLinePdfDto
                 {
                     ArticleId = ol.ArticleId,
@@ -152,13 +175,84 @@ namespace BonDeCommande.API.Controllers
         {
             try
             {
+                // On récupère l'utilisateur qui fait la demande.
+                // Si on ne le trouve pas (cas improbable mais possible), on prend le premier user de la base par défaut pour éviter de planter.
                 var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
                 if (user == null)
                 {
-                    user = await _context.Users.FirstOrDefaultAsync();
+                    user = await _context.Users.FirstOrDefaultAsync() ?? throw new Exception("Aucun utilisateur trouvé en base");
                 }
 
+                // De même pour le poste de travail : on cherche celui indiqué, sinon on prend le premier qui vient.
                 var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.Workstation);
+                if (workPost == null)
+                {
+                     workPost = await _context.WorkPosts.FirstOrDefaultAsync() ?? throw new Exception("Aucun poste de travail trouvé en base");
+                }
+
+                // On récupère tous les articles de la commande pour vérifier leurs infos.
+                var articleIds = dto.Lines.Select(l => l.ArticleId).ToList();
+                var articles = await _context.Articles
+                    .Include(a => a.PreparationPost)
+                    .ThenInclude(p => p!.Site)
+                    .Where(a => articleIds.Contains(a.Id))
+                    .ToListAsync();
+
+                // Ici c'est la validation critique : on liste les articles qui n'ont pas de "Poste de préparation" associé.
+                // Ce sont eux qui bloquent la commande.
+                var invalidArticles = articles
+                    .Where(a => a.PreparationPostId == null)
+                    .Select(a => $"{a.Reference} - {a.Designation}")
+                    .ToList();
+                
+                if (invalidArticles.Any())
+                {
+                    // Si on a des articles invalides, on crée quand même une trace de la commande mais avec le statut "Bloqué".
+                    // Ça permet à l'admin de voir ce qui a été tenté.
+                    var blockedOrder = new Order
+                    {
+                        OrderNumber = $"CMD-{DateTime.Now:yyyyMMdd-HHmmss}",
+                        CreatedDate = DateTime.Now,
+                        UserId = user.Id,
+                        WorkPostId = workPost.Id,
+                        Status = "Bloqué",
+                        Comments = dto.Comment
+                    };
+
+                    // On ajoute les lignes pour que la commande soit complète en base.
+                    foreach (var lineDto in dto.Lines)
+                    {
+                        blockedOrder.OrderLines.Add(new OrderLine
+                        {
+                            ArticleId = lineDto.ArticleId,
+                            Quantity = lineDto.Quantity,
+                            Unit = lineDto.Unit,
+                            CreatedAt = DateTime.Now
+                        });
+                    }
+
+                    // Sauvegarde de la commande bloquée.
+                    _context.Orders.Add(blockedOrder);
+                    await _context.SaveChangesAsync();
+
+                    // ALERTE ADMIN : On envoie un mail pour prévenir qu'une commande est bloquée.
+                    var adminEmail = "pourcommandesss@gmail.com";
+                    var subject = $"ALERTE : Commande bloquée {blockedOrder.OrderNumber}";
+                    var body = $@"
+                        <h3>Une commande a été bloquée</h3>
+                        <p><strong>Numéro de commande :</strong> {blockedOrder.OrderNumber}</p>
+                        <p><strong>Raison :</strong> Les articles suivants n'ont pas de poste de préparation configuré :</p>
+                        <ul>
+                            {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
+                        </ul>
+                        <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/articles?showBlocked=true'>Gérer les commandes bloquées</a></p>
+                    ";
+
+                    await _emailService.SendEmailAsync(adminEmail, subject, body);
+
+                    // Et on renvoie une erreur au client pour qu'il sache pourquoi ça ne passe pas.
+                    return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
+                }
                 
                 var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.PreparationPost);
 
@@ -166,8 +260,8 @@ namespace BonDeCommande.API.Controllers
                 {
                     OrderNumber = $"CMD-{DateTime.Now:yyyyMMdd-HHmmss}",
                     CreatedDate = DateTime.Now,
-                    UserId = user?.Id ?? 1,
-                    WorkPostId = workPost?.Id ?? 1,
+                    UserId = user.Id,
+                    WorkPostId = workPost.Id,
                     PreparationPostId = prepPost?.Id,
                     Status = "En attente",
                     Comments = dto.Comment
@@ -189,30 +283,264 @@ namespace BonDeCommande.API.Controllers
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                var document = new BonDeCommandeDocument(dto);
-                var pdf = document.GeneratePdf();
+                var groups = articles
+                    .Where(a => a.PreparationPostId != null)
+                    .GroupBy(a => a.PreparationPostId)
+                    .ToList();
 
-                if (!string.IsNullOrEmpty(email))
+                dto.ProductionPosts = articles
+                    .Select(a => a.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!;
+
+                Console.WriteLine($"[DEBUG] CreatePdf: {articles.Count} articles trouvés en base.");
+                foreach(var art in articles) Console.WriteLine($"[DEBUG] Art: {art.Reference}, Post: {art.PreparationPost?.Designation ?? "NULL"} (ID: {art.PreparationPostId})");
+                Console.WriteLine($"[DEBUG] CreatePdf: {groups.Count} groupes de préparation détectés.");
+
+                foreach (var group in groups)
                 {
-                    await _emailService.SendEmailWithAttachmentAsync(
-                        email,
-                        $"Nouveau Bon de Commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
-                        "Veuillez trouver ci-joint le bon de commande.",
-                        pdf,
-                        $"commande_{order.OrderNumber}.pdf"
-                    );
+                    var post = group.First().PreparationPost;
+                    if (post == null) continue;
+
+                    Console.WriteLine($"[DEBUG] Poste trouvé : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
+
+                    var articleIdsInGroup = group.Select(a => a.Id).ToList();
+                    var groupLines = dto.Lines
+                        .Where(l => articleIdsInGroup.Contains(l.ArticleId))
+                        .ToList();
+
+                    if (!groupLines.Any()) continue;
+
+                    await SendSplitOrderEmail(
+                        order.OrderNumber, 
+                        order.CreatedDate, 
+                        post, 
+                        groupLines, 
+                        dto, 
+                        "Nouveau BDC", 
+                        $"Veuillez trouver ci-joint le bon de commande pour le poste {post.Designation}.");
                 }
 
+                var fullDocument = new BonDeCommandeDocument(dto);
+                var fullPdf = fullDocument.GeneratePdf();
+
+                Response.Headers.Append("X-Email-Sent-To", "MultipleSites");
+
                 return File(
-                    pdf,
+                    fullPdf,
                     "application/pdf",
                     $"commande_{order.OrderNumber}.pdf"
                 );
             }
+            catch (DbUpdateException dbEx)
+            {
+                var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+                return Problem($"Erreur base de données lors de l'enregistrement : {innerMessage}");
+            }
             catch (Exception ex)
             {
-                return Problem($"Erreur lors de l'enregistrement ou de la génération : {ex.Message}");
+                var innerMessage = ex.InnerException?.Message ?? ex.Message;
+                return Problem($"Erreur lors de l'enregistrement ou de la génération : {innerMessage}");
             }
+    }
+
+    [HttpGet("blocked")]
+    [AllowAnonymous]
+    public async Task<ActionResult<IEnumerable<OrderSummaryDto>>> GetBlockedOrders()
+    {
+        try
+        {
+            var ordersList = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Include(o => o.OrderLines)
+                    .ThenInclude(ol => ol.Article)
+                        .ThenInclude(a => a.PreparationPost)
+                            .ThenInclude(p => p.Site)
+                .Where(o => o.Status.Contains("Bloqu")) 
+                .OrderByDescending(o => o.CreatedDate)
+                .ToListAsync();
+
+            Console.WriteLine($"[DEBUG] Commandes bloquées trouvées : {ordersList.Count}");
+            foreach(var o in ordersList) Console.WriteLine($"[DEBUG] ID: {o.OrderNumber} - Statut brut: '{o.Status}'");
+
+            var dtos = ordersList.Select(o => new OrderSummaryDto
+            {
+                OrderNumber = o.OrderNumber,
+                CreatedAt = o.CreatedDate,
+                Status = o.Status.Contains("Bloqu", StringComparison.OrdinalIgnoreCase) ? OrderStatus.Blocked : MapStatus(o.Status),
+                LineCount = o.OrderLines.Count,
+                Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
+                PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
+                RequestedBy = o.User != null ? o.User.Name : "Inconnu",
+                Comment = o.Comments ?? string.Empty,
+                Sites = o.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Site?.Name)
+                    .Where(s => !string.IsNullOrEmpty(s))
+                    .Distinct()
+                    .ToList()!,
+                ProductionPosts = o.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!
+            }).ToList();
+
+            return Ok(dtos);
+        }
+        catch (Exception ex)
+        {
+            return Problem($"Erreur lors de la récupération des commandes bloquées : {ex.Message}");
         }
     }
+
+    [HttpPut("{orderNumber}/unblock")]
+    [AllowAnonymous]
+    public async Task<IActionResult> UnblockOrder(string orderNumber)
+    {
+        try
+        {
+            var order = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.WorkPost)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Include(o => o.OrderLines)
+                .ThenInclude(ol => ol.Article)
+                .ThenInclude(a => a!.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
+
+            if (order == null) return NotFound("Commande introuvable.");
+
+            order.Status = "En attente";
+
+            if (order.PreparationPostId == null)
+            {
+                var uniquePosts = order.OrderLines
+                    .Where(ol => ol.Article?.PreparationPost != null)
+                    .Select(ol => ol.Article!.PreparationPost!)
+                    .GroupBy(p => p.Id)
+                    .OrderByDescending(g => g.Count())
+                    .Select(g => g.First())
+                    .ToList();
+
+                if (uniquePosts.Any())
+                {
+                    order.PreparationPostId = uniquePosts.First().Id;
+                    order.PreparationPost = uniquePosts.First();
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            var dto = new CartPdfDto
+            {
+                Site = order.PreparationPost?.Site?.Name ?? "N/A",
+                Workstation = order.WorkPost?.Designation ?? "N/A",
+                RequestedBy = order.User?.Name ?? "N/A",
+                PreparationPost = order.PreparationPost?.Designation ?? "N/A",
+                Comment = order.Comments,
+                CreatedAt = order.CreatedDate,
+                ProductionPosts = order.OrderLines
+                    .Select(ol => ol.Article?.PreparationPost?.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!,
+                Lines = order.OrderLines.Select(ol => new CartLinePdfDto
+                {
+                    ArticleId = ol.ArticleId,
+                    Reference = ol.Article?.Reference ?? "",
+                    Designation = ol.Article?.Designation ?? "",
+                    Unit = ol.Unit,
+                    Quantity = ol.Quantity
+                }).ToList()
+            };
+
+            var groups = order.OrderLines
+                .Where(ol => ol.Article?.PreparationPost != null)
+                .GroupBy(ol => ol.Article!.PreparationPostId)
+                .ToList();
+
+            Console.WriteLine($"[DEBUG] UnblockOrder: {order.OrderLines.Count} lignes, {groups.Count} groupes.");
+            foreach(var ol in order.OrderLines) Console.WriteLine($"[DEBUG] Line Art: {ol.Article?.Reference}, Post: {ol.Article?.PreparationPost?.Designation ?? "NULL"}");
+
+            if (!groups.Any())
+            {
+                Console.WriteLine($"[WARNING] Aucun poste de préparation pour {order.OrderNumber}. Email admin.");
+                var fullDoc = new BonDeCommandeDocument(dto);
+                await _emailService.SendEmailWithAttachmentAsync(
+                    "pourcommandesss@gmail.com",
+                    $"[ADMIN] Déblocage {order.OrderNumber}",
+                    "Déblocage effectué mais aucun poste de préparation trouvé.",
+                    fullDoc.GeneratePdf(),
+                    $"commande_{order.OrderNumber}.pdf"
+                );
+            }
+            else
+            {
+                foreach (var group in groups)
+                {
+                    var post = group.First().Article!.PreparationPost!;
+                    Console.WriteLine($"[DEBUG] Poste déblocage : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
+                    var groupLines = group.Select(ol => new CartLinePdfDto
+                    {
+                        ArticleId = ol.ArticleId,
+                        Reference = ol.Article?.Reference ?? "",
+                        Designation = ol.Article?.Designation ?? "",
+                        Unit = ol.Unit,
+                        Quantity = ol.Quantity
+                    }).ToList();
+
+                    await SendSplitOrderEmail(
+                        order.OrderNumber, 
+                        order.CreatedDate, 
+                        post, 
+                        groupLines, 
+                        dto, 
+                        "Déblocage BDC", 
+                        $"La commande {order.OrderNumber} a été débloquée.");
+                }
+            }
+
+            return Ok();
+        }
+        catch (Exception ex)
+        {
+            return Problem($"Erreur lors du déblocage ou de l'envoi mail : {ex.Message}");
+        }
+    }
+
+    private async Task SendSplitOrderEmail(string orderNumber, DateTime createdAt, WorkPost post, List<CartLinePdfDto> lines, CartPdfDto baseDto, string subjectPrefix, string body)
+    {
+        var postName = post.Designation ?? "Inconnu";
+        var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+
+        var splitDto = new CartPdfDto
+        {
+            Site = post.Site?.Name ?? baseDto.Site,
+            Workstation = baseDto.Workstation,
+            RequestedBy = baseDto.RequestedBy,
+            PreparationPost = postName,
+            Comment = baseDto.Comment,
+            CreatedAt = createdAt,
+            Lines = lines
+        };
+
+        var doc = new BonDeCommandeDocument(splitDto);
+        var pdf = doc.GeneratePdf();
+
+        await _emailService.SendEmailWithAttachmentAsync(
+            recipientEmail,
+            $"{subjectPrefix} {orderNumber} - {postName} - {DateTime.Now:dd/MM/yyyy}",
+            body,
+            pdf,
+            $"commande_{orderNumber}_{postName.Replace(" ", "_")}.pdf"
+        );
+        
+        Console.WriteLine($"[INFO] Email envoyé au poste {postName} ({recipientEmail})");
+    }
+}
 }

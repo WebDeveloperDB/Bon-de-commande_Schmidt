@@ -24,6 +24,11 @@ namespace BonDeCommande.API.Models
         [Column("Famille")]
         public string? Famille { get; set; }
 
+        public int? FamilleId { get; set; }
+
+        [ForeignKey("FamilleId")]
+        public virtual Familles? FamilleRef { get; set; }
+
         [Column("Quantité")]
         public string? Quantite { get; set; }
 

@@ -1,4 +1,4 @@
-using BonDeCommande.API.Context;
+ï»¿using BonDeCommande.API.Context;
 using BonDeCommande.API.Data;
 using MES.Utilitaires.API.Logging;
 using MES.Utilitaires.API.Logging.Model;
@@ -108,7 +108,8 @@ builder.Services.AddCors(options =>
     {
         builder.WithOrigins("https://localhost:7080", "http://localhost:5288")
         .AllowAnyHeader()
-        .AllowAnyMethod();
+        .AllowAnyMethod()
+        .WithExposedHeaders("X-Email-Sent-To", "Content-Disposition");
     });
 });
 
@@ -175,7 +176,7 @@ builder.Services.AddScoped<IEmailService, SmtpEmailService>();
 
 var app = builder.Build();
 
-// ?? Seed de données de test (uniquement en développement)
+// ?? Seed de donnï¿½es de test (uniquement en dï¿½veloppement)
 if (builder.Environment.EnvironmentName.StartsWith("DEBUG", StringComparison.OrdinalIgnoreCase))
 {
     using (var scope = app.Services.CreateScope())
@@ -183,17 +184,17 @@ if (builder.Environment.EnvironmentName.StartsWith("DEBUG", StringComparison.Ord
         var dbContext = scope.ServiceProvider.GetRequiredService<MESDbContext>();
         try
         {
-            // Vérifier la connexion à la base de données
+            // Vï¿½rifier la connexion ï¿½ la base de donnï¿½es
             if (dbContext.Database.CanConnect())
             {
-                Console.WriteLine("? Connexion à la base de données réussie !");
+                Console.WriteLine("? Connexion ï¿½ la base de donnï¿½es rï¿½ussie !");
                 
-                // Insérer les données de test
+                // Insï¿½rer les donnï¿½es de test
                 DbSeeder.SeedData(dbContext);
             }
             else
             {
-                Console.WriteLine("? Impossible de se connecter à la base de données.");
+                Console.WriteLine("? Impossible de se connecter ï¿½ la base de donnï¿½es.");
             }
         }
         catch (Exception ex)

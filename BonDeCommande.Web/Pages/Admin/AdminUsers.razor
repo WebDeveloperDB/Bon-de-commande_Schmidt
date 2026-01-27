@@ -2,88 +2,107 @@
 @inherits MESPage
 @using BonDeCommande.Web.Services
 @using BonDeCommande.Shared.Models
+@using Radzen
+@using Radzen.Blazor
 @inject UserService UserService
 @inject DialogService DialogService
-
 @inject NotificationService NotificationService
 
 <PageTitle>Administration - Utilisateurs</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Gestion des Utilisateurs</h1>
-    <button class="btn btn-primary" @onclick="OpenUserDialog">
-        <span class="material-icons align-middle me-1">person_add</span> Nouvel Utilisateur
-    </button>
-</div>
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Gestion des Utilisateurs</h2>
+                <div class="bdc-muted">Administration des comptes utilisateurs.</div>
+            </div>
+            <div class="bdc-cart-summary">
+                 <RadzenButton Text="Gérer les Rôles" 
+                             Icon="admin_panel_settings" 
+                             ButtonStyle="ButtonStyle.Secondary" 
+                             Class="me-2"
+                             Click="OpenRoleManager"/>
+                <RadzenButton Text="Nouvel Utilisateur" 
+                            Icon="person_add" 
+                            ButtonStyle="ButtonStyle.Primary" 
+                            Click="OpenUserDialog"/>
+            </div>
+        </div>
 
+        <div class="bdc-toolbar">
+            <RadzenTextBox @bind-Value="@_searchText" 
+                          @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                          Placeholder="Rechercher nom ou email" 
+                          Style="width: 320px" />
+            
+            <RadzenCheckBox @bind-Value="_onlyActive" />
+            <span>Actifs uniquement</span>
+            
+            <RadzenButton Text="Réinitialiser" 
+                        Icon="restart_alt" 
+                        ButtonStyle="ButtonStyle.Light"
+                        Click="ResetFilters" />
+        </div>
 
-
-<div class="card shadow-sm">
-    <div class="card-body p-0">
-        <table class="table table-hover mb-0">
-            <thead class="bg-light">
-                <tr>
-                    <th>Nom</th>
-                    <th>Email</th>
-                    <th>Rôle</th>
-                    <th>Poste</th>
-                    <th>Site</th>
-                    <th>Statut</th>
-                    <th class="text-end">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                @if (users == null)
-                {
-                    <tr>
-                        <td colspan="5" class="text-center p-3">Chargement...</td>
-                    </tr>
-                }
-                else if (users.Count == 0)
-                {
-                    <tr>
-                        <td colspan="5" class="text-center p-3">Aucun utilisateur trouvé.</td>
-                    </tr>
-                }
-                else
-                {
-                    @foreach (var user in users)
-                    {
-                        <tr>
-                            <td>
-                                <div class="d-flex align-items-center">
-                                    <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">
-                                        @(user.Name.Length > 1 ? user.Name.Substring(0, 2).ToUpper() : user.Name.ToUpper())
-                                    </div>
-                                    <div>@user.Name</div>
-                                </div>
-                            </td>
-                            <td>@user.Email</td>
-                            <td>@user.Role?.Name</td>
-                            <td>@user.WorkPost?.Designation</td>
-                            <td>@user.Site?.Name</td>
-                            <td>
-                                @if(user.IsActive) {
-                                    <span class="badge bg-success">Actif</span>
-                                } else {
-                                    <span class="badge bg-secondary">Inactif</span>
-                                }
-                            </td>
-                            <td class="text-end">
-                                <button class="btn btn-sm btn-outline-secondary" @onclick="@(() => EditUser(user))"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                                <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span class="material-icons" style="font-size: 18px;">delete</span></button>
-                            </td>
-                        </tr>
-                    }
-                }
-            </tbody>
-        </table>
-    </div>
+        <RadzenDataGrid Data="@FilteredUsers" TItem="User" AllowPaging="true" PageSize="10"
+            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
+            FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+            <EmptyTemplate>
+                <div style="text-align: center; padding: 2rem;">
+                    <RadzenIcon Icon="search_off"
+                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                    <div style="color: var(--rz-text-disabled-color);">Aucun utilisateur trouvé</div>
+                </div>
+            </EmptyTemplate>
+            <Columns>
+                <RadzenDataGridColumn TItem="User" Property="Name" Title="Nom" Width="250px">
+                    <Template Context="user">
+                        <div class="d-flex align-items-center">
+                            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">
+                                @(user.Name.Length > 1 ? user.Name.Substring(0, 2).ToUpper() : user.Name.ToUpper())
+                            </div>
+                            <div>@user.Name</div>
+                        </div>
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="250px" />
+                <RadzenDataGridColumn TItem="User" Property="Role.Name" Title="Rôle" Width="150px" />
+                <RadzenDataGridColumn TItem="User" Property="WorkPost.Designation" Title="Poste" Width="200px" />
+                <RadzenDataGridColumn TItem="User" Property="Site.Name" Title="Localisation" Width="150px" />
+                <RadzenDataGridColumn TItem="User" Property="IsActive" Title="Statut" Width="120px">
+                    <Template Context="user">
+                        @if (user.IsActive)
+                        {
+                            <span class="badge bg-success">Actif</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactif</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="User" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                    <Template Context="user">
+                         <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUser(user)"><span class="material-icons" style="font-size: 18px;">edit</span></button>
+                          <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
 </div>
 
 @code {
-    private List<User> users;
-
+    private List<User> users = new();
+    private bool _isLoading = false;
+    private string _searchText = "";
+    private bool _onlyActive = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -92,14 +111,69 @@
 
     private async Task LoadUsers()
     {
-        users = await UserService.GetUsersAsync();
+        _isLoading = true;
+        try
+        {
+            var result = await UserService.GetUsersAsync();
+            users = result?.ToList() ?? new List<User>();
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des utilisateurs : {ex.Message}");
+            users = new List<User>();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private IEnumerable<User> FilteredUsers
+    {
+        get
+        {
+            var query = users.AsEnumerable();
+
+            if (_onlyActive)
+            {
+                query = query.Where(u => u.IsActive);
+            }
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(u => 
+                    (u.Name != null && u.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (u.Email != null && u.Email.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (u.Role?.Name != null && u.Role.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (u.WorkPost?.Designation != null && u.WorkPost.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
+    }
+
+    private void ResetFilters()
+    {
+        _searchText = "";
+        _onlyActive = false;
+    }
+
+    private async Task OpenRoleManager()
+    {
+        await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Dialogs.RoleManagerDialog>("Gestion des Rôles",
+               new Dictionary<string, object>(),
+               new DialogOptions() { Width = "700px", Height = "500px", Resizable = false, Draggable = false });
+        
+        // Refresh users list in case roles changed or just to be safe (though roles only affect dropdowns)
+        await LoadUsers(); 
     }
 
     private async Task OpenUserDialog()
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Nouvel Utilisateur",
                new Dictionary<string, object>(),
-               new DialogOptions() { Width = "500px", Height = "auto", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
@@ -111,7 +185,7 @@
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Modifier l'utilisateur",
                new Dictionary<string, object> { { "UserId", user.Id } },
-               new DialogOptions() { Width = "500px", Height = "auto", Resizable = true, Draggable = true });
+               new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
@@ -144,5 +218,4 @@
             }
         }
     }
-
 }
