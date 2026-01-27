@@ -59,18 +59,18 @@ public class Program
             {
                 Guid appGuid = Guid.Parse(appId);
                 int appIdInt = 1;
-                MesClient mc = new MesClient(new WebStorage(x.GetRequiredService<IJSRuntime>(), "JWT"), authUri, appId, mock:true);
+                MesClient mc = new MesClient(new WebStorage(x.GetRequiredService<IJSRuntime>(), "JWT"), authUri, appId, mock: true);
                 mc.InitMock(secret);
-                mc.SetMockApp(new Application() { APP_ID = appGuid, Description = "Bon de commande", ShowEnv = false, ShowSite = false});
+                mc.SetMockApp(new Application() { APP_ID = appGuid, Description = "Bon de commande", ShowEnv = false, ShowSite = false });
 
                 List<SubMenu> subMenus = new List<SubMenu>();
                 subMenus.Add(new SubMenu() { Id = 1, Order = 1, Description = "Catalogue", Link = "/catalogue", Icon = "inventory_2" });
                 subMenus.Add(new SubMenu() { Id = 2, Order = 2, Description = "Panier", Link = "/panier", Icon = "shopping_cart" });
                 subMenus.Add(new SubMenu() { Id = 3, Order = 3, Description = "Historique", Link = "/historique", Icon = "history" });
                 subMenus.Add(new SubMenu() { Id = 4, Order = 4, Description = "Gestionnaire", Link = "/manager/orders", Icon = "view_list" });
-                
+
                 mc.AddMockMenus(new Menu() { ApplicationId = appIdInt, Order = 1, Description = "Commandes", SubMenus = subMenus });
-                
+
                 mc.AddMockRole("Administrateur");
                 return mc;
             }
@@ -89,6 +89,7 @@ public class Program
         builder.Services.AddScoped<UserService>();
         builder.Services.AddScoped<RoleService>();
         builder.Services.AddScoped<OrderService>();
+        builder.Services.AddScoped<FamillesService>();
 
         MESPage.SetPageInfos(typeof(Home), new PageInfos[] { new PageInfos("inventory_2", "Catalogue") });
         MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));

@@ -1,0 +1,72 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject FamillesService FamillesService
+@inject NotificationService NotificationService
+@inject DialogService DialogService
+
+<RadzenTemplateForm Data="@famille" Submit="@((FamilleDto args) => Submit(args))">
+    <div class="row">
+        <div class="col-md-12">
+            <RadzenLabel Component="Nom" Text="Nom" Style="width: 100%" />
+            <RadzenTextBox @bind-Value="famille.Nom" Name="Nom" Style="width: 100%; display: block;" />
+            <RadzenRequiredValidator Component="Nom" Text="Le nom est obligatoire" Style="position: absolute" />
+        </div>
+    </div>
+    <div class="row justify-content-center mt-4">
+        <div class="col-md-12 d-flex align-items-end justify-content-end" style="gap: 1rem;">
+            <RadzenButton ButtonType="ButtonType.Submit" Icon="save" Text="Enregistrer"
+                ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Text="Annuler" Click="@Cancel" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter]
+    public int? FamilleId { get; set; }
+
+    FamilleDto famille = new FamilleDto();
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (FamilleId.HasValue)
+        {
+            var familles = await FamillesService.GetFamillesAsync();
+            var existing = familles.FirstOrDefault(f => f.Id == FamilleId.Value);
+            if (existing != null)
+            {
+                famille = new FamilleDto { Id = existing.Id, Nom = existing.Nom };
+            }
+        }
+    }
+
+    async Task Submit(FamilleDto args)
+    {
+        bool success;
+        if (famille.Id == 0)
+        {
+            success = await FamillesService.CreateFamilleAsync(famille);
+        }
+        else
+        {
+            success = await FamillesService.UpdateFamilleAsync(famille);
+        }
+
+        if (success)
+        {
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Famille enregistrée avec succès");
+            DialogService.Close(true);
+        }
+        else
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Erreur lors de l'enregistrement (nom déjà pris ?)");
+        }
+    }
+
+    void Cancel()
+    {
+        DialogService.Close(false);
+    }
+}
