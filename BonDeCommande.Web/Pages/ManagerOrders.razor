@@ -14,10 +14,14 @@
                 <h2>Gestionnaire des commandes</h2>
                 <div class="bdc-muted">Vue d'ensemble de toutes les commandes.</div>
             </div>
+            <div class="bdc-cart-summary">
+                 <RadzenButton Icon="get_app" Text="Exporter Excel" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
+            </div>
         </div>
 
         <div class="bdc-toolbar">
-            <RadzenTextBox Value="@_searchText" @oninput="@(args => OnSearch(args.Value?.ToString() ?? string.Empty))" Placeholder="Rechercher numéro ou demandeur" Style="width: 320px" />
+            <RadzenTextBox Value="@_searchText" @oninput="@(args => _searchText = args.Value?.ToString() ?? string.Empty)" Placeholder="Rechercher numéro ou demandeur" Style="width: 320px" />
+            <RadzenDropDown Data="@_statusOptions" TextProperty="Label" ValueProperty="Value" @bind-Value="_statusFilter" Style="width: 220px" TValue="int" />
             <RadzenButton Icon="restart_alt" Text="Réinitialiser" ButtonStyle="ButtonStyle.Light" Click="ResetFilters" />
         </div>
 
@@ -30,7 +34,7 @@
         }
         else
         {
-            <RadzenDataGrid Data="@_filteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
+            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
                 AllowSorting="true" AllowFiltering="true"
                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
@@ -137,17 +141,31 @@
     [Inject]
     public required OrderService OrderService { get; set; }
 
+    [Inject]
+    public required IJSRuntime JSRuntime { get; set; }
+
     private bool _isLoading = true;
-    private IEnumerable<OrderSummaryDto> _filteredOrders = new List<OrderSummaryDto>();
+    private IEnumerable<OrderSummaryDto> _filteredOrders = new List<OrderSummaryDto>(); // Kept for backward compat layout if needed but property access preferred
     private string _searchText = "";
+    private int _statusFilter = -1;
+    private List<StatusOption> _statusOptions = new();
 
     protected override async Task OnInitializedAsync()
     {
         _isLoading = true;
+        
+        _statusOptions = new List<StatusOption>
+        {
+            new StatusOption { Label = "Tous", Value = -1 },
+            new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
+            new StatusOption { Label = "En preparation", Value = (int)OrderStatus.Preparing },
+            new StatusOption { Label = "Pret", Value = (int)OrderStatus.Ready },
+            new StatusOption { Label = "Bloque", Value = (int)OrderStatus.Blocked }
+        };
+
         try
         {
             await OrderService.GetOrdersAsync();
-            _filteredOrders = History.Orders;
         }
         finally
         {
@@ -157,27 +175,88 @@
         await base.OnInitializedAsync();
     }
 
-    private void OnSearch(string text)
+    private IEnumerable<OrderSummaryDto> FilteredOrders
     {
-        _searchText = text;
+        get
+        {
+            return History.Orders.Where(MatchesFilter);
+        }
+    }
+
+    private bool MatchesFilter(OrderSummaryDto order)
+    {
+        // Base filter: Only Active orders
+        if (order.Status == OrderStatus.Delivered || order.Status == OrderStatus.Canceled)
+        {
+            return false;
+        }
+
+        // Dropdown status filter
+        if (_statusFilter != -1 && (int)order.Status != _statusFilter)
+        {
+            return false;
+        }
+
+        // Search text
         if (string.IsNullOrWhiteSpace(_searchText))
         {
-            _filteredOrders = History.Orders;
+            return true;
         }
-        else
-        {
-            _filteredOrders = History.Orders.Where(o =>
-                (o.OrderNumber?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (o.RequestedBy?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (o.Site?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
-                (o.PreparationPost?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false)
-            ).ToList();
-        }
+
+        return (order.OrderNumber?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+               (order.RequestedBy?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+               (order.Site?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+               (order.PreparationPost?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
     private void ResetFilters()
     {
         _searchText = string.Empty;
-        _filteredOrders = History.Orders;
+        _statusFilter = -1;
+    }
+
+    private async Task ExportToCsv()
+    {
+        var builder = new System.Text.StringBuilder();
+        // UTF-8 BOM, CSV semicolon separated
+        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Poste preparation;Demandeur");
+
+        foreach (var order in FilteredOrders)
+        {
+            builder.AppendLine($"{order.OrderNumber};{order.CreatedAt:yyyy-MM-dd HH:mm};{StatusLabel(order.Status)};{order.LineCount};{order.Site};{order.PreparationPost};{order.RequestedBy}");
+        }
+
+        var bytes = System.Text.Encoding.UTF8.GetBytes(builder.ToString());
+        var preamble = System.Text.Encoding.UTF8.GetPreamble();
+        var allBytes = new byte[preamble.Length + bytes.Length];
+        
+        Array.Copy(preamble, 0, allBytes, 0, preamble.Length);
+        Array.Copy(bytes, 0, allBytes, preamble.Length, bytes.Length);
+
+        await JSRuntime.InvokeVoidAsync(
+            "downloadFile", 
+            $"commandes_gestionnaire_{DateTime.Now:yyyyMMdd_HHmm}.csv", 
+            Convert.ToBase64String(allBytes)
+        );
+    }
+
+    private static string StatusLabel(OrderStatus status)
+    {
+        return status switch
+        {
+            OrderStatus.Pending => "En attente",
+            OrderStatus.Preparing => "En preparation",
+            OrderStatus.Ready => "Pret",
+            OrderStatus.Delivered => "Livre",
+            OrderStatus.Canceled => "Annule",
+            OrderStatus.Blocked => "Bloque",
+            _ => "Inconnu"
+        };
+    }
+    
+    private sealed class StatusOption
+    {
+        public string Label { get; set; } = string.Empty;
+        public int Value { get; set; }
     }
 }
