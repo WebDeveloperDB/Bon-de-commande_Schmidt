@@ -16,6 +16,11 @@
             </div>
         </div>
 
+        <div class="bdc-toolbar">
+            <RadzenTextBox Value="@_searchText" @oninput="@(args => OnSearch(args.Value?.ToString() ?? string.Empty))" Placeholder="Rechercher numéro ou demandeur" Style="width: 320px" />
+            <RadzenButton Icon="restart_alt" Text="Réinitialiser" ButtonStyle="ButtonStyle.Light" Click="ResetFilters" />
+        </div>
+
         @if (_isLoading)
         {
              <div style="text-align: center; padding: 2rem;">
@@ -25,7 +30,7 @@
         }
         else
         {
-            <RadzenDataGrid Data="@History.Orders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
+            <RadzenDataGrid Data="@_filteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
                 AllowSorting="true" AllowFiltering="true"
                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
@@ -133,6 +138,8 @@
     public required OrderService OrderService { get; set; }
 
     private bool _isLoading = true;
+    private IEnumerable<OrderSummaryDto> _filteredOrders = new List<OrderSummaryDto>();
+    private string _searchText = "";
 
     protected override async Task OnInitializedAsync()
     {
@@ -140,6 +147,7 @@
         try
         {
             await OrderService.GetOrdersAsync();
+            _filteredOrders = History.Orders;
         }
         finally
         {
@@ -147,5 +155,29 @@
         }
 
         await base.OnInitializedAsync();
+    }
+
+    private void OnSearch(string text)
+    {
+        _searchText = text;
+        if (string.IsNullOrWhiteSpace(_searchText))
+        {
+            _filteredOrders = History.Orders;
+        }
+        else
+        {
+            _filteredOrders = History.Orders.Where(o =>
+                (o.OrderNumber?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (o.RequestedBy?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (o.Site?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false) ||
+                (o.PreparationPost?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false)
+            ).ToList();
+        }
+    }
+
+    private void ResetFilters()
+    {
+        _searchText = string.Empty;
+        _filteredOrders = History.Orders;
     }
 }
