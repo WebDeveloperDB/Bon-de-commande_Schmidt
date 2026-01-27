@@ -51,7 +51,7 @@
                     </div>
                 </EmptyTemplate>
                 <Columns>
-                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numéro" Width="140px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numéro" Width="140px" Sortable="true" FilterOperator="FilterOperator.Contains" />
                     <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="170px" Sortable="true">
                         <Template Context="order">
                             @order.CreatedAt.ToString("yyyy-MM-dd HH:mm")
@@ -120,7 +120,7 @@
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="150px" Sortable="true" />
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="150px" Sortable="true" FilterOperator="FilterOperator.Contains" />
                     <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
                         <Template Context="order">
                             <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
