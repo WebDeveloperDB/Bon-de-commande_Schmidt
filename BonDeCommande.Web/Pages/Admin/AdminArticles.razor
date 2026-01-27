@@ -310,16 +310,8 @@
         _isLoading = true;
         try
         {
-            
-            // ✅ BDC-67: Utiliser ArticleService pour filtrer les articles archivés
+           
             _articles = await ArticleService.GetArticlesAsync(_showArchived);
-            
-            // ✅ DEBUG: Afficher les IDs des articles
-            if (_articles.Any())
-            {
-                Console.WriteLine($"Articles chargés : {_articles.Count}");
-                Console.WriteLine($"Premier article ID : {_articles[0].Id}, Ref : {_articles[0].Reference}");
-            }
         }
         catch (Exception ex)
         {
