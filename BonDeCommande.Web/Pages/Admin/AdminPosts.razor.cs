@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using Radzen;
 using Radzen.Blazor;
+using BonDeCommande.Web.Pages.Admin.Dialogs;
 
 namespace BonDeCommande.Web.Pages.Admin
 {
@@ -133,23 +134,46 @@ namespace BonDeCommande.Web.Pages.Admin
                 if (file != null)
                 {
                     long maxFileSize = 10 * 1024 * 1024;
-                    using var content = new MultipartFormDataContent();
                     
-                    var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
-                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
-                    
-                    content.Add(fileContent, "file", file.Name);
+                    using var contentPreview = new MultipartFormDataContent();
+                    var streamPreview = file.OpenReadStream(maxFileSize);
+                    var fileContentPreview = new StreamContent(streamPreview);
+                    fileContentPreview.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                        string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                    contentPreview.Add(fileContentPreview, "file", file.Name);
 
-                    var result = await UserService.ImportWorkPostsAsync(content);
-                     
-                    if (result.Success)
+                    var preview = await UserService.GetWorkPostImportPreviewAsync(contentPreview);
+                    
+                    if (preview == null)
                     {
-                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Import effectué avec succès");
-                        await LoadWorkPosts();
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible d'analyser le fichier.");
+                        return;
                     }
-                    else
+
+                    var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import des postes",
+                        new Dictionary<string, object> { { "Preview", preview } },
+                        new Radzen.DialogOptions { Width = "800px", Height = "auto" });
+
+                    if (confirmed == true)
                     {
-                         NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                        using var contentImport = new MultipartFormDataContent();
+                        var streamImport = file.OpenReadStream(maxFileSize);
+                        var fileContentImport = new StreamContent(streamImport);
+                        fileContentImport.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                            string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                        contentImport.Add(fileContentImport, "file", file.Name);
+
+                        var result = await UserService.ImportWorkPostsAsync(contentImport);
+                         
+                        if (result.Success)
+                        {
+                            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les postes ont été importés avec succès !");
+                            await LoadWorkPosts();
+                        }
+                        else
+                        {
+                            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                        }
                     }
                 }
             }

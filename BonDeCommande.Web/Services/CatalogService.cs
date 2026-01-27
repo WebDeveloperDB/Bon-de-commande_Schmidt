@@ -27,6 +27,24 @@ public sealed class CatalogService
         }
     }
 
+    public async Task<ImportPreviewDto?> GetImportPreviewAsync(MultipartFormDataContent content)
+    {
+        try
+        {
+            var response = await _http.PostAsync("api/articles/import-preview", content);
+            if (response.IsSuccessStatusCode)
+            {
+                return await response.Content.ReadFromJsonAsync<ImportPreviewDto>();
+            }
+            return null;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error analyzing import: {ex.Message}");
+            return null;
+        }
+    }
+
     public async Task<(bool Success, string Message)> ImportArticlesAsync(MultipartFormDataContent content)
     {
         try

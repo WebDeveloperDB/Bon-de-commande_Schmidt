@@ -92,6 +92,104 @@ public class ArticlesController : ControllerBase
 
 
 
+    [HttpPost("import-preview")]
+    public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest("Fichier non fourni ou vide.");
+
+        try
+        {
+            var stream = file.OpenReadStream();
+            var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
+
+            if (rows == null || !rows.Any())
+                return BadRequest("Fichier vide ou format incorrect.");
+
+            var preview = new ImportPreviewDto();
+            
+            string GetValue(IDictionary<string, object> r, params string[] keys)
+            {
+                foreach (var key in keys)
+                {
+                    if (r.ContainsKey(key) && r[key] != null)
+                    {
+                        var val = r[key].ToString();
+                        if (!string.IsNullOrWhiteSpace(val)) return val;
+                    }
+                }
+                return string.Empty;
+            }
+
+            string? Truncate(string? value, int maxLength)
+            {
+                if (string.IsNullOrWhiteSpace(value)) return null;
+                var trimmed = value.Trim();
+                return trimmed.Length <= maxLength ? trimmed : trimmed.Substring(0, maxLength);
+            }
+
+            foreach (var row in rows)
+            {
+                string reference = Truncate(GetValue(row, "Article", "Reference", "Référence", "Ref"), 50) ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(reference)) continue;
+
+                string designation = Truncate(GetValue(row, "Designation", "Désignation"), 200) ?? string.Empty;
+                
+                var existingArticle = await _context.Articles
+                    .FirstOrDefaultAsync(a => a.Reference == reference);
+
+                var change = new ArticleImportChangeDto
+                {
+                    Reference = reference,
+                    Designation = designation
+                };
+
+                if (existingArticle == null)
+                {
+                    change.ChangeType = ImportChangeType.New;
+                    preview.NewArticlesCount++;
+                    preview.Changes.Add(change);
+                }
+                else
+                {
+                    bool isUpdated = false;
+
+                    void CheckChange(string fieldName, string? oldValue, string? newValue)
+                    {
+                        if (oldValue != newValue)
+                        {
+                            change.FieldChanges.Add(new FieldChangeDto 
+                            { 
+                                FieldName = fieldName, 
+                                OldValue = oldValue, 
+                                NewValue = newValue 
+                            });
+                            isUpdated = true;
+                        }
+                    }
+
+                    CheckChange("Désignation", existingArticle.Designation, designation);
+                    CheckChange("Famille", existingArticle.Famille, Truncate(GetValue(row, "Famille"), 50));
+                    CheckChange("Quantité", existingArticle.Quantite, GetValue(row, "Quantité", "Quantite"));
+                    CheckChange("Unité", existingArticle.Unit, Truncate(GetValue(row, "Unité de déduction"), 50));
+
+                    if (isUpdated)
+                    {
+                        change.ChangeType = ImportChangeType.Update;
+                        preview.UpdatedArticlesCount++;
+                        preview.Changes.Add(change);
+                    }
+                }
+            }
+
+            return Ok(preview);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Erreur lors de l'analyse : {ex.Message}");
+        }
+    }
+
     [HttpPost("import")]
     public async Task<IActionResult> ImportArticles(IFormFile file)
     {

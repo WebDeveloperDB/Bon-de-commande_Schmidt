@@ -135,6 +135,103 @@ namespace BonDeCommande.API.Controllers
             return NoContent();
         }
 
+        [HttpPost("import-preview")]
+        public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("Fichier non fourni ou vide.");
+
+            try
+            {
+                var stream = file.OpenReadStream();
+                var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
+
+                if (rows == null || !rows.Any())
+                    return BadRequest("Fichier vide ou format incorrect.");
+
+                var preview = new ImportPreviewDto();
+                
+                string GetValue(IDictionary<string, object> r, params string[] keys)
+                {
+                    foreach (var key in keys)
+                    {
+                        if (r.ContainsKey(key) && r[key] != null)
+                        {
+                            var val = r[key].ToString();
+                            if (!string.IsNullOrWhiteSpace(val)) return val;
+                        }
+                    }
+                    return string.Empty;
+                }
+
+                var allSites = await _context.Sites.ToListAsync();
+
+                foreach (var row in rows)
+                {
+                    string postCharge = GetValue(row, "Poste de charge");
+                    if (string.IsNullOrWhiteSpace(postCharge)) continue;
+
+                    string designation = GetValue(row, "Désignation", "Designation");
+                    string? phone = GetValue(row, "Téléphone", "Phone");
+                    string? email = GetValue(row, "Email");
+                    string? siteName = GetValue(row, "Site");
+
+                    var existingPost = await _context.WorkPosts
+                        .Include(wp => wp.Site)
+                        .FirstOrDefaultAsync(p => p.PostCharge == postCharge);
+
+                    var change = new ArticleImportChangeDto // We reuse the same DTO structure
+                    {
+                        Reference = postCharge,
+                        Designation = designation
+                    };
+
+                    if (existingPost == null)
+                    {
+                        change.ChangeType = ImportChangeType.New;
+                        preview.NewArticlesCount++;
+                        preview.Changes.Add(change);
+                    }
+                    else
+                    {
+                        bool isUpdated = false;
+
+                        void CheckChange(string fieldName, string? oldValue, string? newValue)
+                        {
+                            if (oldValue != newValue && !string.IsNullOrEmpty(newValue))
+                            {
+                                change.FieldChanges.Add(new FieldChangeDto 
+                                { 
+                                    FieldName = fieldName, 
+                                    OldValue = oldValue, 
+                                    NewValue = newValue 
+                                });
+                                isUpdated = true;
+                            }
+                        }
+
+                        CheckChange("Désignation", existingPost.Designation, designation);
+                        CheckChange("Téléphone", existingPost.Phone, phone);
+                        CheckChange("Email", existingPost.Email, email);
+                        CheckChange("Site", existingPost.Site?.Name, siteName);
+
+                        if (isUpdated)
+                        {
+                            change.ChangeType = ImportChangeType.Update;
+                            preview.UpdatedArticlesCount++;
+                            preview.Changes.Add(change);
+                        }
+                    }
+                }
+
+                return Ok(preview);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Erreur lors de l'analyse : {ex.Message}");
+            }
+        }
+
         [HttpPost("import")]
         public async Task<IActionResult> ImportWorkPosts(IFormFile file)
         {
