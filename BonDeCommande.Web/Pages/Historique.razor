@@ -23,16 +23,8 @@
             <RadzenButton Icon="restart_alt" Text="Réinitialiser" ButtonStyle="ButtonStyle.Light" Click="ResetFilters" />
         </div>
 
-        @if (_isLoading)
-        {
-             <div style="text-align: center; padding: 2rem;">
-                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="margin-bottom: 20px" />
-                <p>Chargement de l'historique...</p>
-            </div>
-        }
-        else
-        {
-            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
+
+            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" IsLoading="@_isLoading" 
                 AllowSorting="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
                 StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
@@ -127,7 +119,6 @@
                     </RadzenDataGridColumn>
                 </Columns>
             </RadzenDataGrid>
-        }
     </section>
 </div>
 
@@ -170,8 +161,6 @@
 
         try
         {
-            await OrderService.GetOrdersAsync();
-            
             await OrderService.GetOrdersAsync();
         }
         finally
@@ -219,10 +208,17 @@
             || order.RequestedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
     }
 
-    private void ResetFilters()
+    private async Task ResetFilters()
     {
         _searchText = string.Empty;
         _statusFilter = -1;
+        
+        _isLoading = true;
+        StateHasChanged(); // Force spinner
+        await Task.Delay(1); 
+        
+        await OrderService.GetOrdersAsync(true);
+        _isLoading = false;
     }
 
     private async Task ExportToCsv()

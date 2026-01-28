@@ -109,11 +109,20 @@ namespace BonDeCommande.Web.Pages
             Cart.AddArticle(article);
         }
 
-        private void ResetFilters()
+        private async Task ResetFilters()
         {
             _searchText = string.Empty;
             _onlyAvailable = true;
+
+            _isLoading = true;
+            _filteredArticles = new List<ArticleDto>(); // Hide data during load
+            StateHasChanged();
+            await Task.Delay(1);
+
+            _articles = (await Catalog.GetArticlesAsync(true)).ToList();
             RefreshFilteredArticles();
+
+            _isLoading = false;
         }
 
         private void GoToCart()
@@ -158,11 +167,11 @@ namespace BonDeCommande.Web.Pages
                 else
                 {
                     // Cas spécial : commande bloquée mais traitée (mail admin)
-                     if (!string.IsNullOrEmpty(result.ErrorMessage) && 
-                        result.ErrorMessage.Contains("mail", StringComparison.OrdinalIgnoreCase) && 
-                        result.ErrorMessage.Contains("administrateur", StringComparison.OrdinalIgnoreCase))
+                    if (!string.IsNullOrEmpty(result.ErrorMessage) &&
+                       result.ErrorMessage.Contains("mail", StringComparison.OrdinalIgnoreCase) &&
+                       result.ErrorMessage.Contains("administrateur", StringComparison.OrdinalIgnoreCase))
                     {
-                         Notification.Notify(new NotificationMessage
+                        Notification.Notify(new NotificationMessage
                         {
                             Severity = NotificationSeverity.Warning,
                             Summary = "Information",

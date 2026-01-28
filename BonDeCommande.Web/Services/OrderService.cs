@@ -40,10 +40,15 @@ public class OrderService
         }
     }
 
-    public async Task GetOrdersAsync()
+    public async Task GetOrdersAsync(bool forceReload = false)
     {
         try
         {
+            if (!forceReload && _history.Orders.Any())
+            {
+                return;
+            }
+
             var orders = await _http.GetFromJsonAsync<List<OrderSummaryDto>>("api/v1/orders");
             if (orders != null)
             {
@@ -82,7 +87,7 @@ public class OrderService
                 }).ToList()
             };
 
-            string? recipientEmail = null; 
+            string? recipientEmail = null;
 
             var response = await _http.PostAsJsonAsync($"api/v1/orders/create-pdf?email={recipientEmail}", dto);
 
@@ -93,7 +98,7 @@ public class OrderService
             }
 
             bool emailSent = response.Headers.Contains("X-Email-Sent-To");
-            
+
             if (!emailSent)
             {
                 var pdfBytes = await response.Content.ReadAsByteArrayAsync();
@@ -103,7 +108,7 @@ public class OrderService
                     $"commande_{DateTime.Now:yyyyMMdd_HHmm}.pdf",
                     Convert.ToBase64String(pdfBytes)
                 );
-                
+
                 return (true, "Attention : Aucun email associé à ce magasin. Le PDF a été téléchargé.");
             }
 

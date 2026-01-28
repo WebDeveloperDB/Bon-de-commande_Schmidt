@@ -32,7 +32,12 @@ namespace BonDeCommande.Web.Pages.Admin
         private async Task LoadWorkPosts(bool forceReload = false)
         {
             _isLoading = true;
-            if (forceReload) _workPosts = new List<WorkPost>();
+            if (forceReload)
+            {
+                _workPosts = new List<WorkPost>();
+                StateHasChanged();
+                await Task.Delay(1);
+            }
             try
             {
                 var posts = await UserService.GetWorkPostsAsync(forceReload);

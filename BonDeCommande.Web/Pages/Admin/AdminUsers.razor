@@ -18,34 +18,25 @@
                 <div class="bdc-muted">Administration des comptes utilisateurs.</div>
             </div>
             <div class="bdc-cart-summary">
-                 <RadzenButton Text="Gérer les Rôles" 
-                             Icon="admin_panel_settings" 
-                             ButtonStyle="ButtonStyle.Secondary" 
-                             Class="me-2"
-                             Click="OpenRoleManager"/>
-                <RadzenButton Text="Nouvel Utilisateur" 
-                            Icon="person_add" 
-                            ButtonStyle="ButtonStyle.Primary" 
-                            Click="OpenUserDialog"/>
+                <RadzenButton Text="Gérer les Rôles" Icon="admin_panel_settings" ButtonStyle="ButtonStyle.Secondary"
+                    Class="me-2" Click="OpenRoleManager" />
+                <RadzenButton Text="Nouvel Utilisateur" Icon="person_add" ButtonStyle="ButtonStyle.Primary"
+                    Click="OpenUserDialog" />
             </div>
         </div>
 
         <div class="bdc-toolbar">
-            <RadzenTextBox @bind-Value="@_searchText" 
-                          @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                          Placeholder="Rechercher nom ou email" 
-                          Style="width: 320px" />
-            
+            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                Placeholder="Rechercher nom ou email" Style="width: 320px" />
+
             <RadzenCheckBox @bind-Value="_onlyActive" />
             <span>Actifs uniquement</span>
-            
-            <RadzenButton Text="Réinitialiser" 
-                        Icon="restart_alt" 
-                        ButtonStyle="ButtonStyle.Light"
-                        Click="ResetFilters" />
+
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                Click="ResetFilters" />
         </div>
 
-        <RadzenDataGrid Data="@FilteredUsers" TItem="User" AllowPaging="true" PageSize="10"
+        <RadzenDataGrid Data="@FilteredUsers" TItem="User" AllowPaging="true" PageSize="10" IsLoading="@_isLoading"
             AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
             FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
             StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
@@ -64,7 +55,8 @@
                 <RadzenDataGridColumn TItem="User" Property="Name" Title="Nom" Width="250px">
                     <Template Context="user">
                         <div class="d-flex align-items-center">
-                            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2" style="width: 32px; height: 32px;">
+                            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2"
+                                style="width: 32px; height: 32px;">
                                 @(user.Name.Length > 1 ? user.Name.Substring(0, 2).ToUpper() : user.Name.ToUpper())
                             </div>
                             <div>@user.Name</div>
@@ -89,8 +81,10 @@
                 </RadzenDataGridColumn>
                 <RadzenDataGridColumn TItem="User" Title="Actions" Width="100px" Filterable="false" Sortable="false">
                     <Template Context="user">
-                         <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUser(user)"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                          <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUser(user)"><span
+                                class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span
+                                class="material-icons" style="font-size: 18px;">delete</span></button>
                     </Template>
                 </RadzenDataGridColumn>
             </Columns>
@@ -109,12 +103,20 @@
         await LoadUsers();
     }
 
-    private async Task LoadUsers()
+    private async Task LoadUsers(bool forceReload = false)
     {
         _isLoading = true;
+
+        if (forceReload)
+        {
+            users = new List<User>();
+            StateHasChanged();
+            await Task.Delay(1);
+        }
+
         try
         {
-            var result = await UserService.GetUsersAsync();
+            var result = await UserService.GetUsersAsync(forceReload);
             users = result?.ToList() ?? new List<User>();
         }
         catch (Exception ex)
@@ -141,11 +143,11 @@
 
             if (!string.IsNullOrWhiteSpace(_searchText))
             {
-                query = query.Where(u => 
-                    (u.Name != null && u.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                    (u.Email != null && u.Email.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                    (u.Role?.Name != null && u.Role.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                    (u.WorkPost?.Designation != null && u.WorkPost.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                query = query.Where(u =>
+                (u.Name != null && u.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (u.Email != null && u.Email.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (u.Role?.Name != null && u.Role.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (u.WorkPost?.Designation != null && u.WorkPost.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                 );
             }
 
@@ -153,27 +155,29 @@
         }
     }
 
-    private void ResetFilters()
+    private async Task ResetFilters()
     {
         _searchText = "";
         _onlyActive = false;
+        await LoadUsers(true);
+        StateHasChanged();
     }
 
     private async Task OpenRoleManager()
     {
         await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Dialogs.RoleManagerDialog>("Gestion des Rôles",
-               new Dictionary<string, object>(),
-               new DialogOptions() { Width = "700px", Height = "500px", Resizable = false, Draggable = false });
-        
+        new Dictionary<string, object>(),
+        new DialogOptions() { Width = "700px", Height = "500px", Resizable = false, Draggable = false });
+
         // Refresh users list in case roles changed or just to be safe (though roles only affect dropdowns)
-        await LoadUsers(); 
+        await LoadUsers();
     }
 
     private async Task OpenUserDialog()
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Nouvel Utilisateur",
-               new Dictionary<string, object>(),
-               new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
+        new Dictionary<string, object>(),
+        new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
@@ -184,8 +188,8 @@
     private async Task EditUser(User user)
     {
         var result = await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Components.UserDialog>("Modifier l'utilisateur",
-               new Dictionary<string, object> { { "UserId", user.Id } },
-               new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
+        new Dictionary<string, object> { { "UserId", user.Id } },
+        new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
@@ -196,13 +200,13 @@
     private async Task DeleteUser(User user)
     {
         bool? confirm = await DialogService.Confirm(
-            $"Supprimer l'utilisateur {user.Name} ?",
-            "Confirmation",
-            new ConfirmOptions
-            {
-                OkButtonText = "Supprimer",
-                CancelButtonText = "Annuler"
-            });
+        $"Supprimer l'utilisateur {user.Name} ?",
+        "Confirmation",
+        new ConfirmOptions
+        {
+            OkButtonText = "Supprimer",
+            CancelButtonText = "Annuler"
+        });
 
         if (confirm == true)
         {

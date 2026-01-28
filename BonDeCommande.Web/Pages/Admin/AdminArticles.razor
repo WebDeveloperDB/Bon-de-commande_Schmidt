@@ -53,118 +53,108 @@
                         Click="ResetFilters" />
                 </div>
 
-                @if (_isLoading)
-                {
-                    <div style="text-align: center; padding: 2rem;">
-                        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate"
-                            Size="ProgressBarCircularSize.Medium" />
-                        <div style="margin-top: 1rem; color: var(--rz-text-disabled-color);">Chargement des articles...
+
+                <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true" PageSize="10"
+                    IsLoading="@_isLoading" AllowFiltering="true"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+                    FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                    StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                    NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer"
+                    AndOperatorText="Et" OrOperatorText="Ou" LessThanText="Inférieur à"
+                    LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
+                    GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
+                    IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                    <EmptyTemplate>
+                        <div style="text-align: center; padding: 2rem;">
+                            <RadzenIcon Icon="search_off"
+                                Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                            <div style="color: var(--rz-text-disabled-color);">Aucun article trouvé</div>
                         </div>
-                    </div>
-                }
-                else
-                {
-                    <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true" PageSize="10"
-                        AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                        ColumnWidth="150px" FilterText="Filtrer" ContainsText="Contient"
-                        DoesNotContainText="Ne contient pas" StartsWithText="Commence par" EndsWithText="Se termine par"
-                        EqualsText="Est égal à" NotEqualsText="N'est pas égal à" ClearFilterText="Effacer"
-                        ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou" LessThanText="Inférieur à"
-                        LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
-                        GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
-                        IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
-                        <EmptyTemplate>
-                            <div style="text-align: center; padding: 2rem;">
-                                <RadzenIcon Icon="search_off"
-                                    Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
-                                <div style="color: var(--rz-text-disabled-color);">Aucun article trouvé</div>
-                            </div>
-                        </EmptyTemplate>
-                        <Columns>
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
-                                Width="250px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="Quantite" Title="Quantité" Width="100px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableFrom" Title="Début" Width="120px">
-                                <Template Context="article">
-                                    @(article.AvailableFrom?.ToString("dd/MM/yyyy") ?? "-")
-                                </Template>
-                            </RadzenDataGridColumn>
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableTo" Title="Fin" Width="120px">
-                                <Template Context="article">
-                                    @(article.AvailableTo?.ToString("dd/MM/yyyy") ?? "-")
-                                </Template>
-                            </RadzenDataGridColumn>
-                            <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilité" Width="130px" Filterable="false"
-                                Sortable="false">
-                                <Template Context="article">
-                                    @{
-                                        var today = DateTime.Today;
-                                        bool isAvailable = (!article.AvailableFrom.HasValue || article.AvailableFrom.Value.Date
-                                        <= today) &&
-                                        (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
-                                    }
-                                    @if (isAvailable)
-                                    {
-                                        <span class="badge bg-success">Disponible</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-danger">Indisponible</span>
-                                    }
-                                </Template>
-                            </RadzenDataGridColumn>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
+                            Width="250px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Quantite" Title="Quantité" Width="100px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableFrom" Title="Début" Width="120px">
+                            <Template Context="article">
+                                @(article.AvailableFrom?.ToString("dd/MM/yyyy") ?? "-")
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableTo" Title="Fin" Width="120px">
+                            <Template Context="article">
+                                @(article.AvailableTo?.ToString("dd/MM/yyyy") ?? "-")
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilité" Width="130px" Filterable="false"
+                            Sortable="false">
+                            <Template Context="article">
+                                @{
+                                    var today = DateTime.Today;
+                                    bool isAvailable = (!article.AvailableFrom.HasValue || article.AvailableFrom.Value.Date
+                                    <= today) &&
+                                    (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
+                                }
+                                @if (isAvailable)
+                                {
+                                    <span class="badge bg-success">Disponible</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-danger">Indisponible</span>
+                                }
+                            </Template>
+                        </RadzenDataGridColumn>
 
 
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
-                                <Template Context="article">
-                                    @if (article.IsArchived)
-                                    {
-                                        <span class="badge bg-secondary">Archivé</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge bg-success">Actif</span>
-                                    }
-                                </Template>
-                            </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
+                            <Template Context="article">
+                                @if (article.IsArchived)
+                                {
+                                    <span class="badge bg-secondary">Archivé</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-success">Actif</span>
+                                }
+                            </Template>
+                        </RadzenDataGridColumn>
 
-                            <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
-                                Width="150px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
-                                Sortable="false">
-                                <Template Context="article">
-                                    <button class="btn btn-sm btn-outline-secondary"
-                                        @onclick="() => OpenEditArticle(article)">
-                                        <span class="material-icons" style="font-size: 18px;">edit</span>
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
+                            Width="150px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
+                            Sortable="false">
+                            <Template Context="article">
+                                <button class="btn btn-sm btn-outline-secondary"
+                                    @onclick="() => OpenEditArticle(article)">
+                                    <span class="material-icons" style="font-size: 18px;">edit</span>
+                                </button>
+
+
+                                @if (article.IsArchived)
+                                {
+                                    <button class="btn btn-sm btn-outline-success"
+                                        @onclick="() => UnarchiveArticle(article)" title="Désarchiver">
+                                        <span class="material-icons" style="font-size: 18px;">unarchive</span>
                                     </button>
-
-
-                                    @if (article.IsArchived)
-                                    {
-                                        <button class="btn btn-sm btn-outline-success"
-                                            @onclick="() => UnarchiveArticle(article)" title="Désarchiver">
-                                            <span class="material-icons" style="font-size: 18px;">unarchive</span>
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-sm btn-outline-warning" @onclick="() => ArchiveArticle(article)"
-                                            title="Archiver">
-                                            <span class="material-icons" style="font-size: 18px;">archive</span>
-                                        </button>
-                                    }
-
-                                    <button class="btn btn-sm btn-outline-danger"
-                                        @onclick="() => DeleteArticle(article.Id)">
-                                        <span class="material-icons" style="font-size: 18px;">delete</span>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-outline-warning" @onclick="() => ArchiveArticle(article)"
+                                        title="Archiver">
+                                        <span class="material-icons" style="font-size: 18px;">archive</span>
                                     </button>
-                                </Template>
-                            </RadzenDataGridColumn>
-                        </Columns>
-                    </RadzenDataGrid>
-                }
+                                }
+
+                                <button class="btn btn-sm btn-outline-danger"
+                                    @onclick="() => DeleteArticle(article.Id)">
+                                    <span class="material-icons" style="font-size: 18px;">delete</span>
+                                </button>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
             </div>
 
 
@@ -314,7 +304,13 @@
     private async Task LoadArticles(bool forceReload = false)
     {
         _isLoading = true;
-        if (forceReload) _articles = new List<ArticleDto>(); // Feedback visuel
+        if (forceReload)
+        {
+            _articles = new List<ArticleDto>(); // Feedback visuel
+            StateHasChanged(); // Forcer l'affichage du spinner/vide
+            await Task.Delay(1); // Laisser la main au thread UI
+        }
+
         try
         {
             // Utilisation du CatalogService avec cache (HEAD logic)
