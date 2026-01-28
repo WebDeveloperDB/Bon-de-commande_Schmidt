@@ -94,6 +94,12 @@ namespace BonDeCommande.API.Controllers
                 return NotFound();
             }
 
+            var isUsed = await _context.Users.AnyAsync(u => u.RoleId == id);
+            if (isUsed)
+            {
+                return BadRequest("Impossible de supprimer ce rôle car il est attribué à un ou plusieurs utilisateurs.");
+            }
+
             _context.Roles.Remove(role);
             await _context.SaveChangesAsync();
 

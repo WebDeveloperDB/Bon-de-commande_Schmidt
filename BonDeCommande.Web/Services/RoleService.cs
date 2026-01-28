@@ -34,10 +34,15 @@ namespace BonDeCommande.Web.Services
             return response.IsSuccessStatusCode;
         }
 
-        public async Task<bool> DeleteRoleAsync(int id)
+        public async Task<(bool Success, string Message)> DeleteRoleAsync(int id)
         {
             var response = await _httpClient.DeleteAsync($"api/Roles/{id}");
-            return response.IsSuccessStatusCode;
+            if (response.IsSuccessStatusCode)
+            {
+                return (true, string.Empty);
+            }
+            var message = await response.Content.ReadAsStringAsync();
+            return (false, message);
         }
 
 
