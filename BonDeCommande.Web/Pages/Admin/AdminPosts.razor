@@ -17,31 +17,26 @@
                 <div class="bdc-muted">Administration des postes de préparation.</div>
             </div>
             <div class="bdc-cart-summary">
-                 <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary" Click="@ImportExcel" Style="margin-right: 10px;" />
-                 <InputFile id="fileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
-                <RadzenButton Text="Nouveau Poste" 
-                            Icon="add" 
-                            ButtonStyle="ButtonStyle.Primary" 
-                            Click="OpenAjoutPosts"/>
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
+                    Click="@ImportExcel" Style="margin-right: 10px;" />
+                <InputFile id="fileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
+                <RadzenButton Text="Nouveau Poste" Icon="add" ButtonStyle="ButtonStyle.Primary"
+                    Click="OpenAjoutPosts" />
             </div>
         </div>
 
         <div class="bdc-toolbar">
-            <RadzenTextBox @bind-Value="@_searchText" 
-                          @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                          Placeholder="Rechercher poste ou désignation" 
-                          Style="width: 320px" />
-            
+            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                Placeholder="Rechercher poste ou désignation" Style="width: 320px" />
+
             <RadzenCheckBox @bind-Value="_onlyActive" />
             <span>Actifs uniquement</span>
-            
-            <RadzenButton Text="Réinitialiser" 
-                        Icon="restart_alt" 
-                        ButtonStyle="ButtonStyle.Light"
-                        Click="ResetFilters" />
+
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                Click="ResetFilters" />
         </div>
 
-        <RadzenDataGrid Data="@FilteredPosts" TItem="WorkPost" AllowPaging="true" PageSize="10"
+        <RadzenDataGrid Data="@FilteredPosts" TItem="WorkPost" AllowPaging="true" PageSize="10" IsLoading="@_isLoading"
             AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
             FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
             StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
@@ -73,10 +68,13 @@
                         }
                     </Template>
                 </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false"
+                    Sortable="false">
                     <Template Context="post">
-                         <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditPosts(post)"><span class="material-icons" style="font-size: 18px;">edit</span></button>
-                          <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteWorkPost(post))"><span class="material-icons" style="font-size: 18px;">delete</span></button>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditPosts(post)"><span
+                                class="material-icons" style="font-size: 18px;">edit</span></button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteWorkPost(post))"><span
+                                class="material-icons" style="font-size: 18px;">delete</span></button>
                     </Template>
                 </RadzenDataGridColumn>
             </Columns>

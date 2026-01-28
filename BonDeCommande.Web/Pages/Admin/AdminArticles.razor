@@ -268,12 +268,13 @@
         }
     }
 
-    private async Task LoadArticles()
+    private async Task LoadArticles(bool forceReload = false)
     {
         _isLoading = true;
+        if (forceReload) _articles = new List<ArticleDto>(); // Feedback visuel
         try
         {
-            _articles = await CatalogService.GetArticlesAsync();
+            _articles = (await CatalogService.GetArticlesAsync(forceReload)).ToList();
         }
         catch (Exception ex)
         {
@@ -305,9 +306,11 @@
         }
     }
 
-    private void ResetFilters()
+    private async Task ResetFilters()
     {
         _searchText = "";
+        await LoadArticles(true);
+        StateHasChanged();
     }
 
     void OpenAjoutArticles()
