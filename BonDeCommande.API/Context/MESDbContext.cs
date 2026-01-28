@@ -1,6 +1,7 @@
 ﻿using ApiModels = BonDeCommande.API.Models;
 using BonDeCommande.Shared.Models;
 using Microsoft.EntityFrameworkCore;
+using BonDeCommande.API.Models;
 
 namespace BonDeCommande.API.Context
 {
@@ -17,6 +18,7 @@ namespace BonDeCommande.API.Context
         public DbSet<Site> Sites { get; set; }
         public DbSet<ApiModels.ArticleWorkPostAuthorization> ArticleWorkPostAuthorizations { get; set; }
         public DbSet<Role> Roles { get; set; }
+        public DbSet<Unites> Unites { get; set; }
 
         public MESDbContext()
         {
