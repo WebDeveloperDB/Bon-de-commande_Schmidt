@@ -25,16 +25,8 @@
             <RadzenButton Icon="restart_alt" Text="Réinitialiser" ButtonStyle="ButtonStyle.Light" Click="ResetFilters" />
         </div>
 
-        @if (_isLoading)
-        {
-             <div style="text-align: center; padding: 2rem;">
-                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" Style="margin-bottom: 20px" />
-                <p>Chargement des commandes...</p>
-            </div>
-        }
-        else
-        {
-            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" 
+
+        <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" IsLoading="@_isLoading" 
                 AllowSorting="true" AllowFiltering="true"
                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
@@ -130,7 +122,6 @@
                     </RadzenDataGridColumn>
                 </Columns>
             </RadzenDataGrid>
-        }
     </section>
 </div>
 
@@ -209,10 +200,18 @@
                (order.PreparationPost?.Contains(_searchText, StringComparison.OrdinalIgnoreCase) ?? false);
     }
 
-    private void ResetFilters()
+    private async Task ResetFilters()
     {
         _searchText = string.Empty;
         _statusFilter = -1;
+        
+        _isLoading = true;
+        History.SetOrders(new List<OrderSummaryDto>()); // Hide data during load
+        StateHasChanged();
+        await Task.Delay(1);
+
+        await OrderService.GetOrdersAsync(true); // Force reload
+        _isLoading = false;
     }
 
     private async Task ExportToCsv()
