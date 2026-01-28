@@ -1,0 +1,75 @@
+﻿@using BonDeCommande.Shared.Models;
+@using BonDeCommande.Web.Services;
+@using Newtonsoft.Json.Linq;
+@using Radzen;
+@using Radzen.Blazor;
+@using Radzen.Blazor.Markdown;
+@inject UnitesService UnitesService
+@inject NotificationService NotificationService
+@inject DialogService DialogService
+
+
+<RadzenTemplateForm Data="@unite" Submit="@((UnitesDto args) => Submit(args))">
+    <div class="row">
+        <div class="col-md-12">
+            <RadzenLabel Component="Nom" Text="Nom" Style="width: 100%" />
+            <RadzenTextBox @bind-Value="unite.Nom_unites" Name="Nom" Style="width: 100%; display: block;" />
+            <RadzenRequiredValidator Component="Nom" Text="Le nom est obligatoire" Style="position: absolute" />
+        </div>
+    </div>
+    <div class="row justify-content-center mt-4">
+        <div class="col-md-12 d-flex align-items-end justify-content-end" style="gap: 1rem;">
+            <RadzenButton ButtonType="ButtonType.Submit" Icon="save" Text="Enregistrer"
+                          ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton ButtonStyle="ButtonStyle.Light" Icon="cancel" Text="Annuler" Click="@Cancel" />
+        </div>
+    </div>
+</RadzenTemplateForm>
+
+@code {
+    [Parameter]
+    public int? UnitesId { get; set; }
+
+    UnitesDto unite = new UnitesDto();
+
+    protected override async Task OnInitializedAsync()
+{
+    if (UnitesId.HasValue)
+    {
+        var unites = await UnitesService.GetUnitesAsync();
+        var existing = unites.FirstOrDefault(u => u.Id == UnitesId.Value);
+        if (existing != null)
+        {
+            unite = new UnitesDto { Id = existing.Id, Nom_unites = existing.Nom_unites };
+        }
+    }
+}
+
+async Task Submit(UnitesDto args)
+{
+    bool success;
+    if (unite.Id == 0)
+    {
+            success = await UnitesService.CreateUnitesAsync(unite);
+    }
+    else
+    {
+            success = await UnitesService.UpdateUnitesAsync(unite);
+    }
+
+    if (success)
+    {
+        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Unites enregistrée avec succès");
+        DialogService.Close(true);
+    }
+    else
+    {
+        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Erreur lors de l'enregistrement (nom déjà pris ?)");
+    }
+}
+
+void Cancel()
+{
+    DialogService.Close(false);
+}
+}

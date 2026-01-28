@@ -109,15 +109,15 @@
         var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer ce rôle ?", "Confirmation", new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
         if (confirm == true)
         {
-            var success = await RoleService.DeleteRoleAsync(role.Id);
-            if (success)
+            var result = await RoleService.DeleteRoleAsync(role.Id);
+            if (result.Success)
             {
                 NotificationService.Notify(NotificationSeverity.Success, "Succès", "Rôle supprimé avec succès");
                 await LoadRoles();
             }
             else
             {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer le rôle");
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
             }
         }
     }

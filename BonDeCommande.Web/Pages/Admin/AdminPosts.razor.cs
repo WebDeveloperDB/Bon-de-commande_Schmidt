@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.JSInterop;
 using Radzen;
 using Radzen.Blazor;
+using BonDeCommande.Web.Pages.Admin.Dialogs;
 
 namespace BonDeCommande.Web.Pages.Admin
 {
@@ -18,6 +19,7 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private List<WorkPost> _workPosts = new();
         private bool _isLoading = false;
+        private bool _isImporting = false;
         private string _searchText = "";
         private bool _onlyActive = false;
 
@@ -130,35 +132,65 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private async Task UploadFiles(InputFileChangeEventArgs e)
         {
+            if (_isImporting) return;
+            _isImporting = true;
             try
             {
                 var file = e.File;
                 if (file != null)
                 {
                     long maxFileSize = 10 * 1024 * 1024;
-                    using var content = new MultipartFormDataContent();
+                    using var contentPreview = new MultipartFormDataContent();
+                    var streamPreview = file.OpenReadStream(maxFileSize);
+                    var fileContentPreview = new StreamContent(streamPreview);
+                    fileContentPreview.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                        string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                    contentPreview.Add(fileContentPreview, "file", file.Name);
 
-                    var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
-                    fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                    var previewResult = await UserService.GetWorkPostImportPreviewAsync(contentPreview);
 
-                    content.Add(fileContent, "file", file.Name);
-
-                    var result = await UserService.ImportWorkPostsAsync(content);
-
-                    if (result.Success)
+                    if (!previewResult.Success)
                     {
-                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Import effectué avec succès");
-                        await LoadWorkPosts();
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", previewResult.Message);
+                        return;
                     }
-                    else
+
+                    var preview = previewResult.Preview;
+
+                    var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import des postes",
+                        new Dictionary<string, object> { { "Preview", preview } },
+                        new Radzen.DialogOptions { Width = "800px", Height = "auto" });
+
+                    if (confirmed == true)
                     {
-                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                        using var contentImport = new MultipartFormDataContent();
+                        var streamImport = file.OpenReadStream(maxFileSize);
+                        var fileContentImport = new StreamContent(streamImport);
+                        fileContentImport.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                            string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                        contentImport.Add(fileContentImport, "file", file.Name);
+
+                        var result = await UserService.ImportWorkPostsAsync(contentImport);
+
+                        if (result.Success)
+                        {
+                            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les postes ont été importés avec succès !");
+                            await LoadWorkPosts();
+                        }
+                        else
+                        {
+                            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                        }
                     }
                 }
             }
             catch (Exception ex)
             {
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+            }
+            finally
+            {
+                _isImporting = false;
             }
         }
     }
