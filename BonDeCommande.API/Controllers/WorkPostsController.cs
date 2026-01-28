@@ -146,8 +146,18 @@ namespace BonDeCommande.API.Controllers
                 var stream = file.OpenReadStream();
                 var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
 
-                if (rows == null || !rows.Any())
+            if (rows == null || !rows.Any())
                     return BadRequest("Fichier vide ou format incorrect.");
+
+                // Validation des colonnes obligatoires pour Preview
+                var firstRow = rows.First();
+                var keys = firstRow.Keys;
+                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase));
+                
+                if (!hasPostCharge)
+                {
+                     return BadRequest("Format incorrect. Colonnes manquantes : 'Poste de charge'.");
+                }
 
                 var preview = new ImportPreviewDto();
                 
@@ -162,6 +172,11 @@ namespace BonDeCommande.API.Controllers
                         }
                     }
                     return string.Empty;
+                }
+
+                bool AreDifferent(string? dbValue, string? newValue)
+                {
+                    return (dbValue ?? string.Empty).Trim() != (newValue ?? string.Empty).Trim();
                 }
 
                 var allSites = await _context.Sites.ToListAsync();
@@ -180,7 +195,7 @@ namespace BonDeCommande.API.Controllers
                         .Include(wp => wp.Site)
                         .FirstOrDefaultAsync(p => p.PostCharge == postCharge);
 
-                    var change = new ArticleImportChangeDto // We reuse the same DTO structure
+                    var change = new ArticleImportChangeDto 
                     {
                         Reference = postCharge,
                         Designation = designation
@@ -196,14 +211,14 @@ namespace BonDeCommande.API.Controllers
                     {
                         bool isUpdated = false;
 
-                        void CheckChange(string fieldName, string? oldValue, string? newValue)
+                        void CheckChange(string fieldName, string? dbValue, string? newValue)
                         {
-                            if (oldValue != newValue && !string.IsNullOrEmpty(newValue))
+                            if (AreDifferent(dbValue, newValue))
                             {
                                 change.FieldChanges.Add(new FieldChangeDto 
                                 { 
                                     FieldName = fieldName, 
-                                    OldValue = oldValue, 
+                                    OldValue = dbValue, 
                                     NewValue = newValue 
                                 });
                                 isUpdated = true;
@@ -246,6 +261,15 @@ namespace BonDeCommande.API.Controllers
                 if (rows == null || !rows.Any())
                     return BadRequest("Fichier vide ou format incorrect.");
 
+                var firstRow = rows.First();
+                var keys = firstRow.Keys;
+                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase));
+                
+                if (!hasPostCharge)
+                {
+                     return BadRequest("Format incorrect : La colonne 'Poste de charge' est manquante.");
+                }
+
                 int added = 0;
                 int updated = 0;
 
@@ -253,6 +277,11 @@ namespace BonDeCommande.API.Controllers
                 {
                     if (r.ContainsKey(key) && r[key] != null) return r[key].ToString()!;
                     return string.Empty;
+                }
+
+                bool AreDifferent(string? dbValue, string? newValue)
+                {
+                    return (dbValue ?? string.Empty).Trim() != (newValue ?? string.Empty).Trim();
                 }
 
                 var allSites = await _context.Sites.ToListAsync();
@@ -292,18 +321,46 @@ namespace BonDeCommande.API.Controllers
 
                     if (existingPost != null)
                     {
-                        existingPost.Designation = designation;
-                        if (!string.IsNullOrEmpty(phone)) existingPost.Phone = phone;
-                        if (!string.IsNullOrEmpty(email)) existingPost.Email = email;
-                        if (!string.IsNullOrEmpty(sortType)) existingPost.SortType = sortType;
+                        bool isModified = false;
+                        
+                        if (AreDifferent(existingPost.Designation, designation)) 
+                        {
+                             existingPost.Designation = designation;
+                             isModified = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(phone) && AreDifferent(existingPost.Phone, phone)) 
+                        {
+                            existingPost.Phone = phone;
+                            isModified = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(email) && AreDifferent(existingPost.Email, email))
+                        {
+                            existingPost.Email = email;
+                            isModified = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(sortType) && AreDifferent(existingPost.SortType, sortType))
+                        {
+                            existingPost.SortType = sortType;
+                            isModified = true;
+                        }
                         
                         if (!string.IsNullOrWhiteSpace(siteName)) 
                         {
-                             existingPost.SiteId = finalSiteId;
+                             if (existingPost.SiteId != finalSiteId)
+                             {
+                                 existingPost.SiteId = finalSiteId;
+                                 isModified = true;
+                             }
                         }
 
-                        existingPost.UpdatedAt = DateTime.UtcNow;
-                        updated++;
+                        if (isModified)
+                        {
+                            existingPost.UpdatedAt = DateTime.UtcNow;
+                            updated++;
+                        }
                     }
                     else
                     {

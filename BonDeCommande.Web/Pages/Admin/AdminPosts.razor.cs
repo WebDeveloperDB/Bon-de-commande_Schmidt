@@ -19,6 +19,7 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private List<WorkPost> _workPosts = new();
         private bool _isLoading = false;
+        private bool _isImporting = false;
         private string _searchText = "";
         private bool _onlyActive = false;
 
@@ -128,6 +129,8 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private async Task UploadFiles(InputFileChangeEventArgs e)
         {
+            if (_isImporting) return;
+            _isImporting = true;
             try
             {
                 var file = e.File;
@@ -142,13 +145,15 @@ namespace BonDeCommande.Web.Pages.Admin
                         string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
                     contentPreview.Add(fileContentPreview, "file", file.Name);
 
-                    var preview = await UserService.GetWorkPostImportPreviewAsync(contentPreview);
+                    var previewResult = await UserService.GetWorkPostImportPreviewAsync(contentPreview);
                     
-                    if (preview == null)
+                    if (!previewResult.Success)
                     {
-                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible d'analyser le fichier.");
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", previewResult.Message);
                         return;
                     }
+
+                    var preview = previewResult.Preview;
 
                     var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import des postes",
                         new Dictionary<string, object> { { "Preview", preview } },
@@ -180,6 +185,10 @@ namespace BonDeCommande.Web.Pages.Admin
             catch (Exception ex)
             {
                  NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+            }
+            finally
+            {
+                _isImporting = false;
             }
         }
     }

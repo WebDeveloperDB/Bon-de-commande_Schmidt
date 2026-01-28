@@ -164,21 +164,23 @@ namespace BonDeCommande.Web.Services
                 return false;
             }
         }
-        public async Task<ImportPreviewDto?> GetWorkPostImportPreviewAsync(MultipartFormDataContent content)
+        public async Task<(bool Success, string Message, ImportPreviewDto? Preview)> GetWorkPostImportPreviewAsync(MultipartFormDataContent content)
         {
             try
             {
                 var response = await _httpClient.PostAsync("api/WorkPosts/import-preview", content);
                 if (response.IsSuccessStatusCode)
                 {
-                    return await response.Content.ReadFromJsonAsync<ImportPreviewDto>();
+                    var preview = await response.Content.ReadFromJsonAsync<ImportPreviewDto>();
+                    return (true, string.Empty, preview);
                 }
-                return null;
+                var errorMsg = await response.Content.ReadAsStringAsync();
+                return (false, string.IsNullOrWhiteSpace(errorMsg) ? "Erreur lors de l'analyse du fichier." : errorMsg, null);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error analyzing workpost import: {ex.Message}");
-                return null;
+                return (false, ex.Message, null);
             }
         }
 
