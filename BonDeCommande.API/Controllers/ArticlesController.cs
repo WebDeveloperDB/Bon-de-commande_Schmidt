@@ -21,7 +21,7 @@ public class ArticlesController : ControllerBase
     }
 
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<ArticleDto>>> GetArticles()
+    public async Task<ActionResult<IEnumerable<ArticleDto>>> GetArticles([FromQuery] bool includeArchived = false)
     {
         try
         {
@@ -33,7 +33,7 @@ public class ArticlesController : ControllerBase
             var articles = await _context.Articles
                 .Include(a => a.PreparationPost)
                 .ThenInclude(p => p!.Site)
-                .Where(a => !a.IsArchived)
+                .Where(a => includeArchived || !a.IsArchived)
                 .Select(a => new ArticleDto
                 {
                     Id = a.Id,
@@ -77,6 +77,7 @@ public class ArticlesController : ControllerBase
                     Statut041029042021 = a.Statut041029042021,
                     StatutArticle2 = a.StatutArticle2,
                     DebutValidite2 = a.DebutValidite2,
+                    IsArchived = a.IsArchived,
                     PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : string.Empty,
                     ProductionSite = (a.PreparationPost != null && a.PreparationPost.Site != null) ? a.PreparationPost.Site.Name : string.Empty
                 })
@@ -91,7 +92,6 @@ public class ArticlesController : ControllerBase
     }
 
 
-
     [HttpPost("import-preview")]
     public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
     {
@@ -102,9 +102,6 @@ public class ArticlesController : ControllerBase
         {
             var stream = file.OpenReadStream();
             var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
-
-            if (rows == null || !rows.Any())
-                return BadRequest("Fichier vide ou format incorrect.");
 
             if (rows == null || !rows.Any())
                 return BadRequest("Fichier vide ou format incorrect.");
@@ -543,13 +540,49 @@ public class ArticlesController : ControllerBase
     {
         var article = await _context.Articles.FindAsync(id);
         if (article == null)
-            return NotFound($"Article with id {id} not found.");
+            return NotFound($"Article avec Id={id} non trouvé.");
 
-        _context.Articles.Remove(article);
-        await _context.SaveChangesAsync();
-
-        return Ok(new { Message = $"Article {id} deleted successfully." });
+        try
+        {
+            _context.Articles.Remove(article);
+            await _context.SaveChangesAsync();
+            return Ok("Article supprimé avec succès.");
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Erreur lors de la suppression : {ex.Message}");
+        }
     }
 
+    [HttpPatch("{id}/archive")]
+    public async Task<IActionResult> ArchiveArticle(int id)
+    {
+        var article = await _context.Articles.FindAsync(id);
+        if (article == null)
+        {
+            return NotFound($"Article with ID {id} not found");
+        }
 
+        article.IsArchived = true;
+        article.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
+
+    [HttpPatch("{id}/unarchive")]
+    public async Task<IActionResult> UnarchiveArticle(int id)
+    {
+        var article = await _context.Articles.FindAsync(id);
+        if (article == null)
+        {
+            return NotFound($"Article with ID {id} not found");
+        }
+
+        article.IsArchived = false;
+        article.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync();
+
+        return NoContent();
+    }
 }
