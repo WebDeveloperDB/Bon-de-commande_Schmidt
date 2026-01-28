@@ -70,7 +70,7 @@ namespace BonDeCommande.API.Controllers
             var unites = await _context.Unites.FindAsync(id);
             if (unites == null) return NotFound();
 
-            if (await _context.Articles.AnyAsync(a => a.Id == id))
+            if (await _context.Articles.AnyAsync(a => a.UniteId == id))
             {
                 return BadRequest("Impossible de supprimer l'unité liée à des articles.");
             }
