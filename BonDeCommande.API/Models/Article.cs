@@ -20,6 +20,12 @@ namespace BonDeCommande.API.Models
         [Column("Designation")]
         public string Designation { get; set; } = string.Empty;
 
+      
+        public int? UniteId { get; set; }
+
+        [ForeignKey(nameof(UniteId))]
+        public virtual Unites? Unite { get; set; }
+
         [MaxLength(50)]
         [Column("Famille")]
         public string? Famille { get; set; }

@@ -91,7 +91,8 @@ public class Program
         builder.Services.AddScoped<UserService>();
         builder.Services.AddScoped<RoleService>();
         builder.Services.AddScoped<OrderService>();
-
+        builder.Services.AddScoped<FamillesService>();
+        builder.Services.AddScoped<UnitesService>();
 
         MESPage.SetPageInfos(typeof(Home), new PageInfos[] { new PageInfos("inventory_2", "Catalogue") });
         MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));

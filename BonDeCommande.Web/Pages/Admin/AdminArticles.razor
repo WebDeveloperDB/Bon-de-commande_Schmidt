@@ -27,6 +27,9 @@
                 <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
                     Click="OpenFamilleManager" Class="me-2" />
 
+                <RadzenButton Text="Gestion des unites" Icon="category" ButtonStyle="ButtonStyle.Secondary"
+                              Click="OpenUnitesManager" Class="me-2" />
+
                 <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
                     Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
                 <InputFile id="articleFileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
@@ -549,5 +552,15 @@
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du désarchivage : {ex.Message}");
             }
         }
+    }
+
+
+    async Task OpenUnitesManager()
+    {
+        await DialogService.OpenAsync<UnitesManagerDialog>("Gestion des Unites",
+        new Dictionary<string, object>(),
+        new Radzen.DialogOptions() { Width = "700px", Height = "600px", Resizable = false, Draggable = false });
+
+        await LoadArticles();
     }
 }

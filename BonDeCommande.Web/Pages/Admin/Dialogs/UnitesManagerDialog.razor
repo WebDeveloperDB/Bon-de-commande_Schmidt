@@ -1,0 +1,149 @@
+﻿@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using Radzen
+@using Radzen.Blazor
+@inject UnitesService UnitesService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+<div style="position: relative; height: 100%; padding-bottom: 60px;">
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                           Placeholder="Rechercher nom" Style="width: 100%" />
+        </div>
+        <div class="col-md-6 text-end">
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => _searchText = "")" Class="me-2" />
+            <RadzenButton Text="Nouvelle Unites" Icon="add" ButtonStyle="ButtonStyle.Success" Click=@OnAddUnites />
+        </div>
+    </div>
+
+    <div style="height: calc(100% - 60px); overflow-y: auto;">
+        <RadzenDataGrid Data="@FilteredUnites" TItem="UnitesDto"
+            AllowFiltering="true"
+            AllowPaging="true"
+            PageSize="5" 
+            AllowSorting="true" 
+            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+            ColumnWidth="150px" 
+            FilterText="Filtrer" 
+            ContainsText="Contient" 
+            DoesNotContainText="Ne contient pas"
+            StartsWithText="Commence par" 
+            EndsWithText="Se termine par" 
+            EqualsText="Est égal à"
+            NotEqualsText="N'est pas égal à" 
+            ClearFilterText="Effacer" 
+            ApplyFilterText="Appliquer" 
+            AndOperatorText="Et"
+            OrOperatorText="Ou" 
+            LessThanText="Inférieur à" 
+            LessThanOrEqualsText="Inférieur ou égal à"
+            GreaterThanText="Supérieur à"
+            GreaterThanOrEqualsText="Supérieur ou égal à" 
+            IsNullText="Est nul"
+            IsNotNullText="N'est pas nul" 
+            IsEmptyText="Est vide"
+            IsNotEmptyText="N'est pas vide"
+            EmptyText="Aucune donnée à afficher">
+
+            <Columns>
+                <RadzenDataGridColumn TItem="UnitesDto" Property="Nom_unites" Title="Nom" />
+                <RadzenDataGridColumn TItem="UnitesDto" Title="Actions" Sortable="false" Filterable="false"
+                                      Width="100px">
+                    <Template Context="unites">
+                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                                      Click="@(args => OnEditUnites(unites))" />
+                        <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
+                                      Class="ms-2" Click="@(args => OnDeleteUnites(unites))" />
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </div>
+
+    <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; background: white; border-top: 1px solid #dee2e6;">
+        <div class="row">
+            <div class="col-md-12 text-end">
+                <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
+                              Click="@((args) => DialogService.Close(true))" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    List<UnitesDto> unites = new List<UnitesDto>();
+    string _searchText = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadUnites();
+    }
+
+    async Task LoadUnites()
+    {
+        unites = await UnitesService.GetUnitesAsync();
+    }
+
+    IEnumerable<UnitesDto> FilteredUnites
+    {
+        get
+        {
+            var query = unites.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(u =>
+                (u.Nom_unites != null && u.Nom_unites.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
+    }
+
+    async Task OnAddUnites()
+    {
+        var result = await DialogService.OpenAsync<UnitesDialog>("Nouvelle Unites",
+        new Dictionary<string, object>(),
+        new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
+        if (result == true)
+        {
+            await LoadUnites();
+        }
+    }
+
+    async Task OnEditUnites(UnitesDto unites)
+    {
+        var result = await DialogService.OpenAsync<UnitesDialog>("Modifier Unites",
+        new Dictionary<string, object>() { { "UnitesId", unites.Id } },
+        new DialogOptions() { Width = "500px", Height = "auto", Resizable = false, Draggable = false });
+
+        if (result == true)
+        {
+            await LoadUnites();
+        }
+    }
+
+    async Task OnDeleteUnites(UnitesDto unites)
+    {
+        var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer cette unites ?", "Confirmation", new
+        ConfirmOptions()
+        { OkButtonText = "Oui", CancelButtonText = "Non" });
+        if (confirm == true)
+        {
+            var success = await UnitesService.DeleteUnitesAsync(unites.Id);
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Unite supprimée avec succès");
+                await LoadUnites();
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer l'unite (liée à des articles ?)");
+            }
+        }
+    }
+}
