@@ -42,6 +42,11 @@
                     <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
                         Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
 
+                   
+                    <RadzenCheckBox TValue="bool" Value="@_showArchived" 
+                                   ValueChanged="@OnShowArchivedChanged" />
+                    <span>Afficher les articles archivés</span>
+
                     <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                         Click="ResetFilters" />
                 </div>
@@ -94,10 +99,8 @@
                                 <Template Context="article">
                                     @{
                                         var today = DateTime.Today;
-                                        bool isAvailable = (!article.AvailableFrom.HasValue || article.AvailableFrom.Value.Date
-                                        <=
-                                        today) &&
-                                        (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
+                                        bool isAvailable = (!article.AvailableFrom.HasValue || article.AvailableFrom.Value.Date <= today) &&
+                                                          (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
                                     }
                                     @if (isAvailable)
                                     {
@@ -109,15 +112,45 @@
                                     }
                                 </Template>
                             </RadzenDataGridColumn>
+                            
+                           
+                            <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
+                                <Template Context="article">
+                                    @if (article.IsArchived)
+                                    {
+                                        <span class="badge bg-secondary">Archivé</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-success">Actif</span>
+                                    }
+                                </Template>
+                            </RadzenDataGridColumn>
+
                             <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
                                 Width="150px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="100px" Filterable="false"
+                            <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
                                 Sortable="false">
                                 <Template Context="article">
                                     <button class="btn btn-sm btn-outline-secondary"
                                         @onclick="() => OpenEditArticle(article)">
                                         <span class="material-icons" style="font-size: 18px;">edit</span>
                                     </button>
+                                    
+                           
+                                    @if (article.IsArchived)
+                                    {
+                                        <button class="btn btn-sm btn-outline-success" @onclick="() => UnarchiveArticle(article)" title="Désarchiver">
+                                            <span class="material-icons" style="font-size: 18px;">unarchive</span>
+                                        </button>
+                                    }
+                                    else
+                                    {
+                                        <button class="btn btn-sm btn-outline-warning" @onclick="() => ArchiveArticle(article)" title="Archiver">
+                                            <span class="material-icons" style="font-size: 18px;">archive</span>
+                                        </button>
+                                    }
+
                                     <button class="btn btn-sm btn-outline-danger"
                                         @onclick="() => DeleteArticle(article.Id)">
                                         <span class="material-icons" style="font-size: 18px;">delete</span>
@@ -129,7 +162,7 @@
                 }
             </div>
 
-            <!-- Side Panel (Flex Item, not Absolute) -->
+
             @if (showBlockedPanel)
             {
                 <div class="shadow-lg border-start bg-white p-3 d-flex flex-column"
@@ -225,9 +258,13 @@
     private List<ArticleDto> _articles = new();
     private bool _isLoading = false;
     private string _searchText = "";
+    private bool _showArchived = false; 
 
     [Inject]
     public required CatalogService CatalogService { get; set; }
+
+    [Inject]
+    public required ArticleService ArticleService { get; set; } 
 
     protected override async Task OnInitializedAsync()
     {
@@ -273,7 +310,8 @@
         _isLoading = true;
         try
         {
-            _articles = await CatalogService.GetArticlesAsync();
+           
+            _articles = await ArticleService.GetArticlesAsync(_showArchived);
         }
         catch (Exception ex)
         {
@@ -284,6 +322,13 @@
         {
             _isLoading = false;
         }
+    }
+
+ 
+    private async Task OnShowArchivedChanged(bool value)
+    {
+        _showArchived = value;
+        await LoadArticles();
     }
 
     private IEnumerable<ArticleDto> FilteredArticles
@@ -308,6 +353,7 @@
     private void ResetFilters()
     {
         _searchText = "";
+        _showArchived = false; 
     }
 
     void OpenAjoutArticles()
@@ -316,7 +362,7 @@
         "",
         new Dictionary<string, object>
         {
-{ "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
         },
         new Radzen.DialogOptions
         {
@@ -345,7 +391,7 @@
             var file = e.File;
             if (file != null)
             {
-                long maxFileSize = 10 * 1024 * 1024; // 10 MB
+                long maxFileSize = 10 * 1024 * 1024;
                 using var content = new MultipartFormDataContent();
 
                 var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
@@ -379,8 +425,8 @@
         "Éditer l'article",
         new Dictionary<string, object>
         {
-{ "ArticleToEdit", article },
-{ "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            { "ArticleToEdit", article },
+            { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
         },
         new Radzen.DialogOptions
         {
@@ -394,15 +440,12 @@
 
     private async Task DeleteArticle(int id)
     {
-
         bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Voulez-vous vraiment supprimer l'article {id} ?");
         if (!confirmed) return;
-
 
         bool success = await CatalogService.DeleteArticleAsync(id);
         if (success)
         {
-
             _articles.RemoveAll(a => a.Id == id);
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article supprimé avec succès !");
             StateHasChanged();
@@ -420,5 +463,60 @@
         new Radzen.DialogOptions() { Width = "700px", Height = "600px", Resizable = false, Draggable = false });
 
         await LoadArticles();
+    }
+
+   
+    private async Task ArchiveArticle(ArticleDto article)
+    {
+        var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir archiver l'article '{article.Reference}' ?", "Confirmation archivage",
+            new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+
+        if (confirm == true)
+        {
+            try
+            {
+                var success = await ArticleService.ArchiveArticleAsync(article.Id);
+                if (success)
+                {
+                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article archivé avec succès");
+                    await LoadArticles();
+                }
+                else
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible d'archiver l'article");
+                }
+            }
+            catch (Exception ex)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'archivage : {ex.Message}");
+            }
+        }
+    }
+
+    private async Task UnarchiveArticle(ArticleDto article)
+    {
+        var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir désarchiver l'article '{article.Reference}' ?", "Confirmation désarchivage",
+            new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+
+        if (confirm == true)
+        {
+            try
+            {
+                var success = await ArticleService.UnarchiveArticleAsync(article.Id);
+                if (success)
+                {
+                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article désarchivé avec succès");
+                    await LoadArticles();
+                }
+                else
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de désarchiver l'article");
+                }
+            }
+            catch (Exception ex)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du désarchivage : {ex.Message}");
+            }
+        }
     }
 }

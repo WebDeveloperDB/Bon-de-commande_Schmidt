@@ -43,6 +43,7 @@ public sealed class ArticleDto
     public string? Statut041029042021 { get; set; }
     public string? StatutArticle2 { get; set; }
     public string? DebutValidite2 { get; set; }
+    public bool IsArchived { get; set; }
     public string PreparationPost { get; set; } = string.Empty;
     public string ProductionSite { get; set; } = string.Empty;
 
