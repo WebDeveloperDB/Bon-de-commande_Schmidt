@@ -6,18 +6,25 @@ namespace BonDeCommande.Web.Services
     public class UserService
     {
         private readonly HttpClient _httpClient;
+        private List<User>? _cachedUsers;
+        private List<WorkPost>? _cachedWorkPosts;
 
         public UserService(HttpClient httpClient)
         {
             _httpClient = httpClient;
         }
 
-        public async Task<List<User>> GetUsersAsync()
+        public async Task<List<User>> GetUsersAsync(bool forceReload = false)
         {
             try
             {
+                if (!forceReload && _cachedUsers != null)
+                {
+                    return _cachedUsers;
+                }
                 var result = await _httpClient.GetFromJsonAsync<List<User>>("api/Users");
-                return result ?? new List<User>();
+                _cachedUsers = result ?? new List<User>();
+                return _cachedUsers;
             }
             catch (Exception ex)
             {
@@ -41,12 +48,17 @@ namespace BonDeCommande.Web.Services
             }
         }
 
-        public async Task<List<WorkPost>> GetWorkPostsAsync()
+        public async Task<List<WorkPost>> GetWorkPostsAsync(bool forceReload = false)
         {
             try
             {
+                if (!forceReload && _cachedWorkPosts != null)
+                {
+                    return _cachedWorkPosts;
+                }
                 var result = await _httpClient.GetFromJsonAsync<List<WorkPost>>("api/WorkPosts");
-                return result ?? new List<WorkPost>();
+                _cachedWorkPosts = result ?? new List<WorkPost>();
+                return _cachedWorkPosts;
             }
             catch (Exception ex)
             {
@@ -73,6 +85,7 @@ namespace BonDeCommande.Web.Services
             try
             {
                 var response = await _httpClient.PostAsJsonAsync("api/WorkPosts", post);
+                if (response.IsSuccessStatusCode) _cachedWorkPosts = null;
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
@@ -87,6 +100,7 @@ namespace BonDeCommande.Web.Services
             try
             {
                 var response = await _httpClient.PutAsJsonAsync($"api/WorkPosts/{post.Id}", post);
+                if (response.IsSuccessStatusCode) _cachedWorkPosts = null;
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
@@ -115,6 +129,7 @@ namespace BonDeCommande.Web.Services
             try
             {
                 var response = await _httpClient.PostAsJsonAsync("api/Users", user);
+                if (response.IsSuccessStatusCode) _cachedUsers = null;
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
@@ -122,13 +137,14 @@ namespace BonDeCommande.Web.Services
                 Console.WriteLine($"Error creating user: {ex.Message}");
                 return false;
             }
-            }
+        }
 
         public async Task<bool> UpdateUserAsync(User user)
         {
             try
             {
                 var response = await _httpClient.PutAsJsonAsync($"api/Users/{user.Id}", user);
+                if (response.IsSuccessStatusCode) _cachedUsers = null;
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
@@ -143,6 +159,7 @@ namespace BonDeCommande.Web.Services
             try
             {
                 var response = await _httpClient.DeleteAsync($"api/users/{userId}");
+                if (response.IsSuccessStatusCode) _cachedUsers = null;
                 return response.IsSuccessStatusCode;
             }
             catch
@@ -156,6 +173,7 @@ namespace BonDeCommande.Web.Services
             try
             {
                 var response = await _httpClient.DeleteAsync($"api/WorkPosts/{id}");
+                if (response.IsSuccessStatusCode) _cachedWorkPosts = null;
                 return response.IsSuccessStatusCode;
             }
             catch (Exception ex)
@@ -190,9 +208,10 @@ namespace BonDeCommande.Web.Services
             {
                 var response = await _httpClient.PostAsync("api/WorkPosts/import", content);
                 var contentStr = await response.Content.ReadAsStringAsync();
-                
+
                 if (response.IsSuccessStatusCode)
                 {
+                    _cachedWorkPosts = null;
                     return (true, contentStr);
                 }
                 return (false, contentStr);

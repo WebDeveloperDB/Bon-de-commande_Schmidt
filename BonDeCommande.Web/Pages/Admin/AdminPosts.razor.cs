@@ -29,13 +29,19 @@ namespace BonDeCommande.Web.Pages.Admin
             await base.OnInitializedAsync();
         }
 
-        private async Task LoadWorkPosts()
+        private async Task LoadWorkPosts(bool forceReload = false)
         {
             _isLoading = true;
+            if (forceReload)
+            {
+                _workPosts = new List<WorkPost>();
+                StateHasChanged();
+                await Task.Delay(1);
+            }
             try
             {
-                var posts = await UserService.GetWorkPostsAsync();
-                 _workPosts = posts?.ToList() ?? new List<WorkPost>();
+                var posts = await UserService.GetWorkPostsAsync(forceReload);
+                _workPosts = posts?.ToList() ?? new List<WorkPost>();
             }
             catch (Exception ex)
             {
@@ -61,21 +67,23 @@ namespace BonDeCommande.Web.Pages.Admin
 
                 if (!string.IsNullOrWhiteSpace(_searchText))
                 {
-                     query = query.Where(p => 
-                        (p.PostCharge != null && p.PostCharge.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                        (p.Designation != null && p.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                         (p.Site?.Name != null && p.Site.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
-                    );
+                    query = query.Where(p =>
+                       (p.PostCharge != null && p.PostCharge.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                       (p.Designation != null && p.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                        (p.Site?.Name != null && p.Site.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                   );
                 }
 
                 return query;
             }
         }
 
-        private void ResetFilters()
+        private async Task ResetFilters()
         {
             _searchText = "";
             _onlyActive = false;
+            await LoadWorkPosts(true);
+            StateHasChanged();
         }
 
         private async Task OpenAjoutPosts()
@@ -92,9 +100,9 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private async Task OpenEditPosts(WorkPost post)
         {
-             var result = await DialogService.OpenAsync<AjoutPosts>("Modifier Poste",
-               new Dictionary<string, object> { { "PostId", post.Id } },
-               new DialogOptions() { Width = "700px", Height = "570px", Resizable = false, Draggable = false });
+            var result = await DialogService.OpenAsync<AjoutPosts>("Modifier Poste",
+              new Dictionary<string, object> { { "PostId", post.Id } },
+              new DialogOptions() { Width = "700px", Height = "570px", Resizable = false, Draggable = false });
 
             if (result == true)
             {
@@ -104,7 +112,7 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private async Task DeleteWorkPost(WorkPost post)
         {
-            var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer ce poste ?", "Confirmation suppression", 
+            var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer ce poste ?", "Confirmation suppression",
                 new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
 
             if (confirm == true)
@@ -137,7 +145,6 @@ namespace BonDeCommande.Web.Pages.Admin
                 if (file != null)
                 {
                     long maxFileSize = 10 * 1024 * 1024;
-                    
                     using var contentPreview = new MultipartFormDataContent();
                     var streamPreview = file.OpenReadStream(maxFileSize);
                     var fileContentPreview = new StreamContent(streamPreview);
@@ -146,7 +153,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     contentPreview.Add(fileContentPreview, "file", file.Name);
 
                     var previewResult = await UserService.GetWorkPostImportPreviewAsync(contentPreview);
-                    
+
                     if (!previewResult.Success)
                     {
                         NotificationService.Notify(NotificationSeverity.Error, "Erreur", previewResult.Message);
@@ -169,7 +176,7 @@ namespace BonDeCommande.Web.Pages.Admin
                         contentImport.Add(fileContentImport, "file", file.Name);
 
                         var result = await UserService.ImportWorkPostsAsync(contentImport);
-                         
+
                         if (result.Success)
                         {
                             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les postes ont été importés avec succès !");
@@ -184,7 +191,7 @@ namespace BonDeCommande.Web.Pages.Admin
             }
             catch (Exception ex)
             {
-                 NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
             }
             finally
             {
