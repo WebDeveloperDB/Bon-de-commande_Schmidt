@@ -1,0 +1,73 @@
+@using BonDeCommande.Shared.Models
+@inject Radzen.DialogService DialogService
+
+<div class="p-3">
+    <div class="mb-4">
+        <h4>Résumé des changements</h4>
+        <div class="d-flex gap-3 mb-3">
+            <div class="p-2 border rounded bg-success-light" style="flex: 1; text-align: center;">
+                <div class="h4 m-0 text-success">@Preview.NewArticlesCount</div>
+                <div class="small">Nouveaux</div>
+            </div>
+            <div class="p-2 border rounded bg-warning-light" style="flex: 1; text-align: center;">
+                <div class="h4 m-0 text-warning">@Preview.UpdatedArticlesCount</div>
+                <div class="small">Mises à jour</div>
+            </div>
+        </div>
+    </div>
+
+    @if (Preview.Changes.Any())
+    {
+        <div style="max-height: 400px; overflow-y: auto;" class="border rounded">
+            <RadzenDataGrid Data="@Preview.Changes" TItem="ArticleImportChangeDto" Density="Density.Compact">
+                <Columns>
+                    <RadzenDataGridColumn TItem="ArticleImportChangeDto" Property="Reference" Title="Réf" Width="100px" />
+                    <RadzenDataGridColumn TItem="ArticleImportChangeDto" Property="Designation" Title="Désignation" />
+                    <RadzenDataGridColumn TItem="ArticleImportChangeDto" Title="Action" Width="100px">
+                        <Template Context="change">
+                            @if (change.ChangeType == ImportChangeType.New)
+                            {
+                                <span class="badge bg-success">Nouveau</span>
+                            }
+                            else if (change.ChangeType == ImportChangeType.Update)
+                            {
+                                <span class="badge bg-warning text-dark">Maj</span>
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ArticleImportChangeDto" Title="Détails" Width="250px">
+                        <Template Context="change">
+                            @if (change.FieldChanges.Any())
+                            {
+                                <ul class="list-unstyled m-0 small">
+                                    @foreach (var f in change.FieldChanges)
+                                    {
+                                        <li><strong>@f.FieldName</strong>: <span class="text-muted">@f.OldValue</span> &rarr; @f.NewValue</li>
+                                    }
+                                </ul>
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">Aucun changement détecté dans le fichier.</div>
+    }
+
+    <div class="d-flex justify-content-end gap-2 mt-4">
+        <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="() => DialogService.Close(false)" />
+        <RadzenButton Text="Confirmer l'import" Icon="check_circle" ButtonStyle="ButtonStyle.Primary" Click="() => DialogService.Close(true)" Disabled="@(!Preview.Changes.Any())" />
+    </div>
+</div>
+
+<style>
+    .bg-success-light { background-color: rgba(40, 167, 69, 0.1); }
+    .bg-warning-light { background-color: rgba(255, 193, 7, 0.1); }
+</style>
+
+@code {
+    [Parameter] public ImportPreviewDto Preview { get; set; } = new();
+}

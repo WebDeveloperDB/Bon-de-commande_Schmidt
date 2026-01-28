@@ -28,7 +28,7 @@
                     Click="OpenFamilleManager" Class="me-2" />
 
                 <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
-                    Click="@ImportExcel" />
+                    Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
                 <InputFile id="articleFileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
 
                 <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAjoutArticles" />
@@ -257,6 +257,7 @@
     List<BonDeCommande.Shared.Models.OrderSummaryDto> blockedOrders = new();
     private List<ArticleDto> _articles = new();
     private bool _isLoading = false;
+    private bool _isImporting = false;
     private string _searchText = "";
     private bool _showArchived = false; 
 
@@ -386,36 +387,66 @@
 
     private async Task UploadFiles(InputFileChangeEventArgs e)
     {
+        if (_isImporting) return;
+        _isImporting = true;
         try
         {
             var file = e.File;
             if (file != null)
             {
-                long maxFileSize = 10 * 1024 * 1024;
-                using var content = new MultipartFormDataContent();
+                long maxFileSize = 10 * 1024 * 1024; // 10 MB
+                
+                using var contentPreview = new MultipartFormDataContent();
+                var streamPreview = file.OpenReadStream(maxFileSize);
+                var fileContentPreview = new StreamContent(streamPreview);
+                fileContentPreview.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                    string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                contentPreview.Add(fileContentPreview, "file", file.Name);
 
-                var fileContent = new StreamContent(file.OpenReadStream(maxFileSize));
-                fileContent.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
-                string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
-
-                content.Add(fileContent, "file", file.Name);
-
-                var result = await CatalogService.ImportArticlesAsync(content);
-
-                if (result.Success)
+                var previewResult = await CatalogService.GetImportPreviewAsync(contentPreview);
+                
+                if (!previewResult.Success)
                 {
-                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les articles ont été importés avec succès !");
-                    await LoadArticles();
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", previewResult.Message);
+                    return;
                 }
-                else
+
+                var preview = previewResult.Preview;
+
+                var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import",
+                    new Dictionary<string, object> { { "Preview", preview } },
+                    new Radzen.DialogOptions { Width = "800px", Height = "auto" });
+
+                if (confirmed == true)
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                    using var contentImport = new MultipartFormDataContent();
+                    var streamImport = file.OpenReadStream(maxFileSize);
+                    var fileContentImport = new StreamContent(streamImport);
+                    fileContentImport.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                        string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                    contentImport.Add(fileContentImport, "file", file.Name);
+
+                    var result = await CatalogService.ImportArticlesAsync(contentImport);
+
+                    if (result.Success)
+                    {
+                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les articles ont été importés avec succès !");
+                        await LoadArticles();
+                    }
+                    else
+                    {
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                    }
                 }
             }
         }
         catch (Exception ex)
         {
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+        }
+        finally
+        {
+            _isImporting = false;
         }
     }
 

@@ -27,6 +27,26 @@ public sealed class CatalogService
         }
     }
 
+    public async Task<(bool Success, string Message, ImportPreviewDto? Preview)> GetImportPreviewAsync(MultipartFormDataContent content)
+    {
+        try
+        {
+            var response = await _http.PostAsync("api/articles/import-preview", content);
+            if (response.IsSuccessStatusCode)
+            {
+                var preview = await response.Content.ReadFromJsonAsync<ImportPreviewDto>();
+                return (true, string.Empty, preview);
+            }
+            var errorMsg = await response.Content.ReadAsStringAsync();
+            return (false, string.IsNullOrWhiteSpace(errorMsg) ? "Erreur lors de l'analyse du fichier." : errorMsg, null);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error analyzing import: {ex.Message}");
+            return (false, ex.Message, null);
+        }
+    }
+
     public async Task<(bool Success, string Message)> ImportArticlesAsync(MultipartFormDataContent content)
     {
         try
