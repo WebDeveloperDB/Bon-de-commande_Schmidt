@@ -6,18 +6,25 @@ namespace BonDeCommande.Web.Services;
 public sealed class CatalogService
 {
     private readonly HttpClient _http;
+    private List<ArticleDto>? _cachedArticles; // Cache
 
     public CatalogService(HttpClient httpClient)
     {
         _http = httpClient;
     }
 
-    public async Task<List<ArticleDto>> GetArticlesAsync()
+    public async Task<List<ArticleDto>> GetArticlesAsync(bool forceReload = false)
     {
         try
         {
+            if (!forceReload && _cachedArticles != null)
+            {
+                return _cachedArticles;
+            }
+
             var articles = await _http.GetFromJsonAsync<List<ArticleDto>>("api/articles");
-            return articles ?? new List<ArticleDto>();
+            _cachedArticles = articles ?? new List<ArticleDto>();
+            return _cachedArticles;
         }
         catch (Exception ex)
         {
@@ -56,6 +63,7 @@ public sealed class CatalogService
 
             if (response.IsSuccessStatusCode)
             {
+                _cachedArticles = null; // Invalidate cache
                 return (true, contentStr);
             }
             return (false, contentStr);
@@ -72,6 +80,7 @@ public sealed class CatalogService
         {
             var response = await _http.PostAsJsonAsync("api/articles", article);
             var contentStr = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode) _cachedArticles = null; // Invalidate cache
             return (response.IsSuccessStatusCode, contentStr);
         }
         catch (Exception ex)
@@ -87,6 +96,7 @@ public sealed class CatalogService
         {
             var response = await _http.PutAsJsonAsync($"api/articles/{article.Id}", article);
             var contentStr = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode) _cachedArticles = null; // Invalidate cache
             return (response.IsSuccessStatusCode, contentStr);
         }
         catch (Exception ex)
@@ -100,6 +110,7 @@ public sealed class CatalogService
         try
         {
             var response = await _http.DeleteAsync($"api/articles/{id}");
+            if (response.IsSuccessStatusCode) _cachedArticles = null; // Invalidate cache
             return response.IsSuccessStatusCode;
         }
         catch
