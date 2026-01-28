@@ -84,6 +84,8 @@ public class Program
 
         builder.Services.AddRadzenComponents();
         builder.Services.AddScoped<CatalogService>();
+        builder.Services.AddScoped<ArticleService>();
+        builder.Services.AddScoped<FamillesService>();
         builder.Services.AddScoped<CartState>();
         builder.Services.AddScoped<OrderHistoryStore>();
         builder.Services.AddScoped<UserService>();

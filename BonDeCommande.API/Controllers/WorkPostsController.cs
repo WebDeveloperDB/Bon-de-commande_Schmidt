@@ -135,6 +135,118 @@ namespace BonDeCommande.API.Controllers
             return NoContent();
         }
 
+        [HttpPost("import-preview")]
+        public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
+        {
+            if (file == null || file.Length == 0)
+                return BadRequest("Fichier non fourni ou vide.");
+
+            try
+            {
+                var stream = file.OpenReadStream();
+                var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
+
+            if (rows == null || !rows.Any())
+                    return BadRequest("Fichier vide ou format incorrect.");
+
+                // Validation des colonnes obligatoires pour Preview
+                var firstRow = rows.First();
+                var keys = firstRow.Keys;
+                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase));
+                
+                if (!hasPostCharge)
+                {
+                     return BadRequest("Format incorrect. Colonnes manquantes : 'Poste de charge'.");
+                }
+
+                var preview = new ImportPreviewDto();
+                
+                string GetValue(IDictionary<string, object> r, params string[] keys)
+                {
+                    foreach (var key in keys)
+                    {
+                        if (r.ContainsKey(key) && r[key] != null)
+                        {
+                            var val = r[key].ToString();
+                            if (!string.IsNullOrWhiteSpace(val)) return val;
+                        }
+                    }
+                    return string.Empty;
+                }
+
+                bool AreDifferent(string? dbValue, string? newValue)
+                {
+                    return (dbValue ?? string.Empty).Trim() != (newValue ?? string.Empty).Trim();
+                }
+
+                var allSites = await _context.Sites.ToListAsync();
+
+                foreach (var row in rows)
+                {
+                    string postCharge = GetValue(row, "Poste de charge");
+                    if (string.IsNullOrWhiteSpace(postCharge)) continue;
+
+                    string designation = GetValue(row, "Désignation", "Designation");
+                    string? phone = GetValue(row, "Téléphone", "Phone");
+                    string? email = GetValue(row, "Email");
+                    string? siteName = GetValue(row, "Site");
+
+                    var existingPost = await _context.WorkPosts
+                        .Include(wp => wp.Site)
+                        .FirstOrDefaultAsync(p => p.PostCharge == postCharge);
+
+                    var change = new ArticleImportChangeDto 
+                    {
+                        Reference = postCharge,
+                        Designation = designation
+                    };
+
+                    if (existingPost == null)
+                    {
+                        change.ChangeType = ImportChangeType.New;
+                        preview.NewArticlesCount++;
+                        preview.Changes.Add(change);
+                    }
+                    else
+                    {
+                        bool isUpdated = false;
+
+                        void CheckChange(string fieldName, string? dbValue, string? newValue)
+                        {
+                            if (AreDifferent(dbValue, newValue))
+                            {
+                                change.FieldChanges.Add(new FieldChangeDto 
+                                { 
+                                    FieldName = fieldName, 
+                                    OldValue = dbValue, 
+                                    NewValue = newValue 
+                                });
+                                isUpdated = true;
+                            }
+                        }
+
+                        CheckChange("Désignation", existingPost.Designation, designation);
+                        CheckChange("Téléphone", existingPost.Phone, phone);
+                        CheckChange("Email", existingPost.Email, email);
+                        CheckChange("Site", existingPost.Site?.Name, siteName);
+
+                        if (isUpdated)
+                        {
+                            change.ChangeType = ImportChangeType.Update;
+                            preview.UpdatedArticlesCount++;
+                            preview.Changes.Add(change);
+                        }
+                    }
+                }
+
+                return Ok(preview);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, $"Erreur lors de l'analyse : {ex.Message}");
+            }
+        }
+
         [HttpPost("import")]
         public async Task<IActionResult> ImportWorkPosts(IFormFile file)
         {
@@ -149,6 +261,15 @@ namespace BonDeCommande.API.Controllers
                 if (rows == null || !rows.Any())
                     return BadRequest("Fichier vide ou format incorrect.");
 
+                var firstRow = rows.First();
+                var keys = firstRow.Keys;
+                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase));
+                
+                if (!hasPostCharge)
+                {
+                     return BadRequest("Format incorrect : La colonne 'Poste de charge' est manquante.");
+                }
+
                 int added = 0;
                 int updated = 0;
 
@@ -156,6 +277,11 @@ namespace BonDeCommande.API.Controllers
                 {
                     if (r.ContainsKey(key) && r[key] != null) return r[key].ToString()!;
                     return string.Empty;
+                }
+
+                bool AreDifferent(string? dbValue, string? newValue)
+                {
+                    return (dbValue ?? string.Empty).Trim() != (newValue ?? string.Empty).Trim();
                 }
 
                 var allSites = await _context.Sites.ToListAsync();
@@ -195,18 +321,46 @@ namespace BonDeCommande.API.Controllers
 
                     if (existingPost != null)
                     {
-                        existingPost.Designation = designation;
-                        if (!string.IsNullOrEmpty(phone)) existingPost.Phone = phone;
-                        if (!string.IsNullOrEmpty(email)) existingPost.Email = email;
-                        if (!string.IsNullOrEmpty(sortType)) existingPost.SortType = sortType;
+                        bool isModified = false;
+                        
+                        if (AreDifferent(existingPost.Designation, designation)) 
+                        {
+                             existingPost.Designation = designation;
+                             isModified = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(phone) && AreDifferent(existingPost.Phone, phone)) 
+                        {
+                            existingPost.Phone = phone;
+                            isModified = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(email) && AreDifferent(existingPost.Email, email))
+                        {
+                            existingPost.Email = email;
+                            isModified = true;
+                        }
+
+                        if (!string.IsNullOrEmpty(sortType) && AreDifferent(existingPost.SortType, sortType))
+                        {
+                            existingPost.SortType = sortType;
+                            isModified = true;
+                        }
                         
                         if (!string.IsNullOrWhiteSpace(siteName)) 
                         {
-                             existingPost.SiteId = finalSiteId;
+                             if (existingPost.SiteId != finalSiteId)
+                             {
+                                 existingPost.SiteId = finalSiteId;
+                                 isModified = true;
+                             }
                         }
 
-                        existingPost.UpdatedAt = DateTime.UtcNow;
-                        updated++;
+                        if (isModified)
+                        {
+                            existingPost.UpdatedAt = DateTime.UtcNow;
+                            updated++;
+                        }
                     }
                     else
                     {
