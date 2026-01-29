@@ -424,7 +424,7 @@
                 var preview = previewResult.Preview;
 
                 var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import",
-                new Dictionary<string, object> { { "Preview", preview } },
+                new Dictionary<string, object> { { "Preview", preview ?? new ImportPreviewDto() } },
                 new Radzen.DialogOptions { Width = "800px", Height = "auto" });
 
                 if (confirmed == true)

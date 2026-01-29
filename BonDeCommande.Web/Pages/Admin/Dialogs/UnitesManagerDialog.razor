@@ -6,68 +6,51 @@
 @inject DialogService DialogService
 @inject NotificationService NotificationService
 
-<div style="position: relative; height: 100%; padding-bottom: 60px;">
-    <div class="row mb-3">
+<div style="display: flex; flex-direction: column; height: 100%;">
+    <div class="row mb-3" style="flex: 0 0 auto;">
         <div class="col-md-6">
             <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                           Placeholder="Rechercher nom" Style="width: 100%" />
+                Placeholder="Rechercher nom" Style="width: 100%" />
         </div>
         <div class="col-md-6 text-end">
             <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
-                          Click="@(() => _searchText = "")" Class="me-2" />
+                Click="@(() => _searchText = "")" Class="me-2" />
             <RadzenButton Text="Nouvelle Unites" Icon="add" ButtonStyle="ButtonStyle.Success" Click=@OnAddUnites />
         </div>
     </div>
 
-    <div style="height: calc(100% - 60px); overflow-y: auto;">
-        <RadzenDataGrid Data="@FilteredUnites" TItem="UnitesDto"
-            AllowFiltering="true"
-            AllowPaging="true"
-            PageSize="5" 
-            AllowSorting="true" 
-            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-            ColumnWidth="150px" 
-            FilterText="Filtrer" 
-            ContainsText="Contient" 
-            DoesNotContainText="Ne contient pas"
-            StartsWithText="Commence par" 
-            EndsWithText="Se termine par" 
-            EqualsText="Est égal à"
-            NotEqualsText="N'est pas égal à" 
-            ClearFilterText="Effacer" 
-            ApplyFilterText="Appliquer" 
-            AndOperatorText="Et"
-            OrOperatorText="Ou" 
-            LessThanText="Inférieur à" 
-            LessThanOrEqualsText="Inférieur ou égal à"
-            GreaterThanText="Supérieur à"
-            GreaterThanOrEqualsText="Supérieur ou égal à" 
-            IsNullText="Est nul"
-            IsNotNullText="N'est pas nul" 
-            IsEmptyText="Est vide"
-            IsNotEmptyText="N'est pas vide"
+    <div style="flex: 1 1 auto; overflow: hidden; min-height: 0;">
+        <RadzenDataGrid Data="@FilteredUnites" TItem="UnitesDto" AllowFiltering="true" AllowPaging="false"
+            AllowSorting="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+            Style="height: 100%;" FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide"
             EmptyText="Aucune donnée à afficher">
 
             <Columns>
                 <RadzenDataGridColumn TItem="UnitesDto" Property="Nom_unites" Title="Nom" />
                 <RadzenDataGridColumn TItem="UnitesDto" Title="Actions" Sortable="false" Filterable="false"
-                                      Width="100px">
+                    Width="100px">
                     <Template Context="unites">
                         <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
-                                      Click="@(args => OnEditUnites(unites))" />
+                            Click="@(args => OnEditUnites(unites))" />
                         <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
-                                      Class="ms-2" Click="@(args => OnDeleteUnites(unites))" />
+                            Class="ms-2" Click="@(args => OnDeleteUnites(unites))" />
                     </Template>
                 </RadzenDataGridColumn>
             </Columns>
         </RadzenDataGrid>
     </div>
 
-    <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; background: white; border-top: 1px solid #dee2e6;">
+    <div
+        style="flex: 0 0 auto; padding: 15px 0 0 0; background: white; border-top: 1px solid #dee2e6; margin-top: auto;">
         <div class="row">
             <div class="col-md-12 text-end">
                 <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
-                              Click="@((args) => DialogService.Close(true))" />
+                    Click="@((args) => DialogService.Close(true))" />
             </div>
         </div>
     </div>
