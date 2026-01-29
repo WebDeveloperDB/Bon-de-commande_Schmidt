@@ -188,6 +188,9 @@ namespace BonDeCommande.API.Migrations
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("Unité pour dépôt d'origine");
 
+                    b.Property<int?>("UniteId")
+                        .HasColumnType("int");
+
                     b.Property<string>("UnitePourCls")
                         .HasColumnType("nvarchar(max)")
                         .HasColumnName("Unité pour CLS");
@@ -216,6 +219,8 @@ namespace BonDeCommande.API.Migrations
                     b.HasIndex("FamilleId");
 
                     b.HasIndex("PreparationPostId");
+
+                    b.HasIndex("UniteId");
 
                     b.ToTable("Articles");
                 });
@@ -495,6 +500,14 @@ namespace BonDeCommande.API.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Atelier")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Atelier2")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -520,12 +533,20 @@ namespace BonDeCommande.API.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<string>("Secteur")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Section")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<int>("SiteId")
                         .HasColumnType("int");
 
-                    b.Property<string>("SortType")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<string>("TypePoste")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -547,9 +568,15 @@ namespace BonDeCommande.API.Migrations
                         .WithMany()
                         .HasForeignKey("PreparationPostId");
 
+                    b.HasOne("BonDeCommande.API.Models.Unites", "Unite")
+                        .WithMany()
+                        .HasForeignKey("UniteId");
+
                     b.Navigation("FamilleRef");
 
                     b.Navigation("PreparationPost");
+
+                    b.Navigation("Unite");
                 });
 
             modelBuilder.Entity("BonDeCommande.API.Models.ArticleWorkPostAuthorization", b =>
