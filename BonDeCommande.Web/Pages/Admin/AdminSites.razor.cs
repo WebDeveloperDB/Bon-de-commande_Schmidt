@@ -91,25 +91,28 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private async Task DeleteSite(int id)
         {
-            bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Voulez-vous vraiment supprimer ce site ?");
-            if (!confirmed) return;
+            var confirm = await DialogService.Confirm("Voulez-vous vraiment supprimer ce site ?", "Confirmation suppression",
+                new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
 
-            try
+            if (confirm == true)
             {
-                bool success = await SitesService.DeleteSiteAsync(id);
-                if (success)
+                try
                 {
-                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Site supprimé !");
-                    await LoadSites();
+                    bool success = await SitesService.DeleteSiteAsync(id);
+                    if (success)
+                    {
+                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Site supprimé !");
+                        await LoadSites();
+                    }
+                    else
+                    {
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer le site.");
+                    }
                 }
-                else
+                catch (Exception ex)
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer le site.");
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de la suppression : {ex.Message}");
                 }
-            }
-            catch (Exception ex)
-            {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de la suppression : {ex.Message}");
             }
         }
 
