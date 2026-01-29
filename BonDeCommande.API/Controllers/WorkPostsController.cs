@@ -37,7 +37,11 @@ namespace BonDeCommande.API.Controllers
                     Site = wp.Site,
                     Phone = wp.Phone,
                     Email = wp.Email, 
-                    SortType = wp.SortType,
+                    Secteur = wp.Secteur,
+                    Atelier = wp.Atelier,
+                    Section = wp.Section,
+                    Atelier2 = wp.Atelier2,
+                    TypePoste = wp.TypePoste,
                     IsActive = wp.IsActive
                 })
                 .ToListAsync();
@@ -189,6 +193,11 @@ namespace BonDeCommande.API.Controllers
                     string designation = GetValue(row, "Désignation", "Designation");
                     string? phone = GetValue(row, "Téléphone", "Phone");
                     string? email = GetValue(row, "Email");
+                    string? secteur = GetValue(row, "Secteur");
+                    string? atelier = GetValue(row, "Atelier");
+                    string? section = GetValue(row, "Section");
+                    string? atelier2 = GetValue(row, "Atelier2");
+                    string? typePoste = GetValue(row, "TypePoste", "Type Poste");
                     string? siteName = GetValue(row, "Site");
 
                     var existingPost = await _context.WorkPosts
@@ -228,6 +237,11 @@ namespace BonDeCommande.API.Controllers
                         CheckChange("Désignation", existingPost.Designation, designation);
                         CheckChange("Téléphone", existingPost.Phone, phone);
                         CheckChange("Email", existingPost.Email, email);
+                        CheckChange("Secteur", existingPost.Secteur, secteur);
+                        CheckChange("Atelier", existingPost.Atelier, atelier);
+                        CheckChange("Section", existingPost.Section, section);
+                        CheckChange("Atelier2", existingPost.Atelier2, atelier2);
+                        CheckChange("Type Poste", existingPost.TypePoste, typePoste);
                         CheckChange("Site", existingPost.Site?.Name, siteName);
 
                         if (isUpdated)
@@ -304,8 +318,21 @@ namespace BonDeCommande.API.Controllers
                     string? email = GetValue(row, "Email");
                     if (email != null && email.Length > 50) email = email.Substring(0, 50);
 
-                    string? sortType = GetValue(row, "Type de tri");
-                    if (sortType != null && sortType.Length > 50) sortType = sortType.Substring(0, 50);
+                    string? secteur = GetValue(row, "Secteur");
+                    if (secteur != null && secteur.Length > 100) secteur = secteur.Substring(0, 100);
+
+                    string? atelier = GetValue(row, "Atelier");
+                    if (atelier != null && atelier.Length > 100) atelier = atelier.Substring(0, 100);
+
+                    string? section = GetValue(row, "Section");
+                    if (section != null && section.Length > 100) section = section.Substring(0, 100);
+
+                    string? atelier2 = GetValue(row, "Atelier2");
+                    if (atelier2 != null && atelier2.Length > 100) atelier2 = atelier2.Substring(0, 100);
+
+                    string? typePoste = GetValue(row, "TypePoste");
+                     if (string.IsNullOrEmpty(typePoste)) typePoste = GetValue(row, "Type Poste");
+                    if (typePoste != null && typePoste.Length > 100) typePoste = typePoste.Substring(0, 100);
 
                     string? siteName = GetValue(row, "Site");
 
@@ -341,11 +368,11 @@ namespace BonDeCommande.API.Controllers
                             isModified = true;
                         }
 
-                        if (!string.IsNullOrEmpty(sortType) && AreDifferent(existingPost.SortType, sortType))
-                        {
-                            existingPost.SortType = sortType;
-                            isModified = true;
-                        }
+                        if (AreDifferent(existingPost.Secteur, secteur)) { existingPost.Secteur = secteur; isModified = true; }
+                        if (AreDifferent(existingPost.Atelier, atelier)) { existingPost.Atelier = atelier; isModified = true; }
+                        if (AreDifferent(existingPost.Section, section)) { existingPost.Section = section; isModified = true; }
+                        if (AreDifferent(existingPost.Atelier2, atelier2)) { existingPost.Atelier2 = atelier2; isModified = true; }
+                        if (AreDifferent(existingPost.TypePoste, typePoste)) { existingPost.TypePoste = typePoste; isModified = true; }
                         
                         if (!string.IsNullOrWhiteSpace(siteName)) 
                         {
@@ -370,7 +397,11 @@ namespace BonDeCommande.API.Controllers
                             Designation = designation,
                             Phone = phone ?? string.Empty,
                             Email = email,
-                            SortType = sortType,
+                            Secteur = secteur,
+                            Atelier = atelier,
+                            Section = section,
+                            Atelier2 = atelier2,
+                            TypePoste = typePoste,
                             IsActive = true,
                             CreatedAt = DateTime.UtcNow,
                             UpdatedAt = DateTime.UtcNow,

@@ -57,6 +57,8 @@
                 <RadzenDataGridColumn TItem="WorkPost" Property="Designation" Title="Désignation" />
                 <RadzenDataGridColumn TItem="WorkPost" Property="Site.Name" Title="Localisation" Width="180px" />
                 <RadzenDataGridColumn TItem="WorkPost" Property="Phone" Title="Téléphone" Width="150px" />
+                <RadzenDataGridColumn TItem="WorkPost" Property="Secteur" Title="Secteur" Width="150px" />
+                <RadzenDataGridColumn TItem="WorkPost" Property="TypePoste" Title="Type" Width="150px" />
                 <RadzenDataGridColumn TItem="WorkPost" Property="IsActive" Title="Statut" Width="120px">
                     <Template Context="post">
                         @if (post.IsActive)

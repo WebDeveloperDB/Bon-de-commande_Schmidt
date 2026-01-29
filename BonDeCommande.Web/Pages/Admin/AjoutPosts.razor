@@ -50,9 +50,31 @@
     </div>
 
     <div class="row mb-3">
-        <div class="col-md-12">
-            <RadzenLabel Text="Type de tri" Component="SortType" />
-            <RadzenDropDown @bind-Value="model.SortType" Data="@typesTrieOptions" Name="SortType" style="width: 100%; display: block;" Placeholder="Sélectionnez un type de tri" />
+        <div class="col-md-6">
+             <RadzenLabel Text="Secteur" Component="Secteur" />
+             <RadzenTextBox @bind-Value="model.Secteur" Name="Secteur" style="width: 100%; display: block;" />
+        </div>
+        <div class="col-md-6">
+             <RadzenLabel Text="Atelier" Component="Atelier" />
+             <RadzenTextBox @bind-Value="model.Atelier" Name="Atelier" style="width: 100%; display: block;" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+             <RadzenLabel Text="Section" Component="Section" />
+             <RadzenTextBox @bind-Value="model.Section" Name="Section" style="width: 100%; display: block;" />
+        </div>
+        <div class="col-md-6">
+             <RadzenLabel Text="Atelier 2" Component="Atelier2" />
+             <RadzenTextBox @bind-Value="model.Atelier2" Name="Atelier2" style="width: 100%; display: block;" />
+        </div>
+    </div>
+
+    <div class="row mb-3">
+         <div class="col-md-12">
+             <RadzenLabel Text="Type de Poste" Component="TypePoste" />
+             <RadzenDropDown @bind-Value="model.TypePoste" Data="@typePosteOptions" Name="TypePoste" style="width: 100%; display: block;" Placeholder="Sélectionnez un type" />
         </div>
     </div>
 
@@ -83,19 +105,22 @@
         public string Phone { get; set; } = "";
         public string? Email { get; set; }
         public int SiteId { get; set; }
-        public string? SortType { get; set; }
+        public string? Secteur { get; set; }
+        public string? Atelier { get; set; }
+        public string? Section { get; set; }
+        public string? Atelier2 { get; set; }
+        public string? TypePoste { get; set; }
         public bool IsActive { get; set; } = true;
     }
 
     PostModel model = new PostModel();
-
-    List<string> typesTrieOptions = new List<string>
-    {
-        "Désignation",
-        "Lieu de stockage",
-        "N° d'article",
-    };
     
+    List<string> typePosteOptions = new List<string>
+    {
+        "Préparateur",
+        "Demandeur"
+    };
+
     List<Site> sites = new List<Site>();
     
     protected override async Task OnInitializedAsync()
@@ -120,7 +145,11 @@
                 Phone = post.Phone,
                 Email = post.Email,
                 SiteId = post.SiteId,
-                SortType = post.SortType,
+                Secteur = post.Secteur,
+                Atelier = post.Atelier,
+                Section = post.Section,
+                Atelier2 = post.Atelier2,
+                TypePoste = post.TypePoste,
                 IsActive = post.IsActive
             };
         }
@@ -148,7 +177,11 @@
                 Designation = model.Designation,
                 Phone = model.Phone,
                 Email = model.Email,
-                SortType = model.SortType,
+                Secteur = model.Secteur,
+                Atelier = model.Atelier,
+                Section = model.Section,
+                Atelier2 = model.Atelier2,
+                TypePoste = model.TypePoste,
                 SiteId = model.SiteId,
                 IsActive = model.IsActive,
                 Site = null!
