@@ -156,7 +156,8 @@ namespace BonDeCommande.API.Controllers
                 // Validation des colonnes obligatoires pour Preview
                 var firstRow = rows.First();
                 var keys = firstRow.Keys;
-                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase));
+                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase) 
+                                                   || k.Replace("\n", " ").Replace("\r", "").Equals("Poste de charge", StringComparison.OrdinalIgnoreCase));
                 
                 if (!hasPostCharge)
                 {
@@ -169,9 +170,11 @@ namespace BonDeCommande.API.Controllers
                 {
                     foreach (var key in keys)
                     {
-                        if (r.ContainsKey(key) && r[key] != null)
+                        var match = r.Keys.FirstOrDefault(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase) 
+                                                          || k.Replace("\n", " ").Replace("\r", "").Equals(key, StringComparison.OrdinalIgnoreCase));
+                        if (match != null && r[match] != null)
                         {
-                            var val = r[key].ToString();
+                            var val = r[match].ToString();
                             if (!string.IsNullOrWhiteSpace(val)) return val;
                         }
                     }
@@ -187,17 +190,17 @@ namespace BonDeCommande.API.Controllers
 
                 foreach (var row in rows)
                 {
-                    string postCharge = GetValue(row, "Poste de charge");
+                    string postCharge = GetValue(row, "Poste de charge", "Poste\nde\ncharge");
                     if (string.IsNullOrWhiteSpace(postCharge)) continue;
 
-                    string designation = GetValue(row, "Désignation", "Designation");
-                    string? phone = GetValue(row, "Téléphone", "Phone");
-                    string? email = GetValue(row, "Email");
+                    string designation = GetValue(row, "Désignation", "Designation", "Désigna\ntion");
+                    string? phone = GetValue(row, "Téléphone", "Teléphone", "TelÉphone", "Telépho\nne");
+                    string? email = GetValue(row, "Email", "emailsicopie", "email sicopie");
                     string? secteur = GetValue(row, "Secteur");
                     string? atelier = GetValue(row, "Atelier");
                     string? section = GetValue(row, "Section");
-                    string? atelier2 = GetValue(row, "Atelier2");
-                    string? typePoste = GetValue(row, "TypePoste", "Type Poste");
+                    string? atelier2 = GetValue(row, "Atelier2", "Atelier 2", "Atelier\n2");
+                    string? typePoste = GetValue(row, "TypePoste", "Type poste", "Type\nposte");
                     string? siteName = GetValue(row, "Site");
 
                     var existingPost = await _context.WorkPosts
@@ -218,6 +221,11 @@ namespace BonDeCommande.API.Controllers
                     }
                     else
                     {
+                        if (AreDifferent(existingPost.TypePoste, typePoste))
+                        {
+                            continue;
+                        }
+
                         bool isUpdated = false;
 
                         void CheckChange(string fieldName, string? dbValue, string? newValue)
@@ -277,7 +285,8 @@ namespace BonDeCommande.API.Controllers
 
                 var firstRow = rows.First();
                 var keys = firstRow.Keys;
-                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase));
+                bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase)
+                                                   || k.Replace("\n", " ").Replace("\r", "").Equals("Poste de charge", StringComparison.OrdinalIgnoreCase));
                 
                 if (!hasPostCharge)
                 {
@@ -287,9 +296,18 @@ namespace BonDeCommande.API.Controllers
                 int added = 0;
                 int updated = 0;
 
-                string GetValue(IDictionary<string, object> r, string key)
+                string GetValue(IDictionary<string, object> r, params string[] keys)
                 {
-                    if (r.ContainsKey(key) && r[key] != null) return r[key].ToString()!;
+                    foreach (var key in keys)
+                    {
+                        var match = r.Keys.FirstOrDefault(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase) 
+                                                          || k.Replace("\n", " ").Replace("\r", "").Equals(key, StringComparison.OrdinalIgnoreCase));
+                        if (match != null && r[match] != null)
+                        {
+                            var val = r[match].ToString();
+                            if (!string.IsNullOrWhiteSpace(val)) return val;
+                        }
+                    }
                     return string.Empty;
                 }
 
@@ -303,19 +321,18 @@ namespace BonDeCommande.API.Controllers
 
                 foreach (var row in rows)
                 {
-                    string postCharge = GetValue(row, "Poste de charge");
+                    string postCharge = GetValue(row, "Poste de charge", "Poste\nde\ncharge");
                     if (postCharge.Length > 100) postCharge = postCharge.Substring(0, 100);
 
-                    string designation = GetValue(row, "Désignation");
-                    if (string.IsNullOrEmpty(designation)) designation = GetValue(row, "Designation");
+                    string designation = GetValue(row, "Désignation", "Designation", "Désigna\ntion");
                     if (designation.Length > 100) designation = designation.Substring(0, 100);
 
                     if (string.IsNullOrWhiteSpace(postCharge)) continue;
 
-                    string? phone = GetValue(row, "Téléphone");
+                    string? phone = GetValue(row, "Téléphone", "Teléphone", "TelÉphone", "Telépho\nne");
                     if (phone != null && phone.Length > 100) phone = phone.Substring(0, 100);
 
-                    string? email = GetValue(row, "Email");
+                    string? email = GetValue(row, "Email", "emailsicopie", "email sicopie");
                     if (email != null && email.Length > 50) email = email.Substring(0, 50);
 
                     string? secteur = GetValue(row, "Secteur");
@@ -327,11 +344,10 @@ namespace BonDeCommande.API.Controllers
                     string? section = GetValue(row, "Section");
                     if (section != null && section.Length > 100) section = section.Substring(0, 100);
 
-                    string? atelier2 = GetValue(row, "Atelier2");
+                    string? atelier2 = GetValue(row, "Atelier2", "Atelier 2", "Atelier\n2");
                     if (atelier2 != null && atelier2.Length > 100) atelier2 = atelier2.Substring(0, 100);
 
-                    string? typePoste = GetValue(row, "TypePoste");
-                     if (string.IsNullOrEmpty(typePoste)) typePoste = GetValue(row, "Type Poste");
+                    string? typePoste = GetValue(row, "TypePoste", "Type poste", "Type\nposte");
                     if (typePoste != null && typePoste.Length > 100) typePoste = typePoste.Substring(0, 100);
 
                     string? siteName = GetValue(row, "Site");
@@ -348,6 +364,11 @@ namespace BonDeCommande.API.Controllers
 
                     if (existingPost != null)
                     {
+                        if (AreDifferent(existingPost.TypePoste, typePoste))
+                        {
+                            continue;
+                        }
+
                         bool isModified = false;
                         
                         if (AreDifferent(existingPost.Designation, designation)) 
