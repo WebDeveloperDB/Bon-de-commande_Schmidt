@@ -45,14 +45,12 @@
                     <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
                         Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
 
-
                     <RadzenCheckBox TValue="bool" Value="@_showArchived" ValueChanged="@OnShowArchivedChanged" />
                     <span>Afficher les articles archivés</span>
 
                     <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                         Click="ResetFilters" />
                 </div>
-
 
                 <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true" PageSize="10"
                     IsLoading="@_isLoading" AllowFiltering="true"
@@ -107,7 +105,6 @@
                             </Template>
                         </RadzenDataGridColumn>
 
-
                         <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
                             <Template Context="article">
                                 @if (article.IsArchived)
@@ -130,7 +127,6 @@
                                     @onclick="() => OpenEditArticle(article)">
                                     <span class="material-icons" style="font-size: 18px;">edit</span>
                                 </button>
-
 
                                 @if (article.IsArchived)
                                 {
@@ -156,7 +152,6 @@
                     </Columns>
                 </RadzenDataGrid>
             </div>
-
 
             @if (showBlockedPanel)
             {
@@ -313,10 +308,10 @@
 
         try
         {
-            // Utilisation du CatalogService avec cache (HEAD logic)
+            // Utilisation du CatalogService avec cache
             _articles = (await CatalogService.GetArticlesAsync(forceReload)).ToList();
 
-            // Appliquer le filtre client pour l'archivage (Develop Update logic)
+            // Appliquer le filtre client pour l'archivage
             if (!_showArchived)
             {
                 _articles = _articles.Where(a => !a.IsArchived).ToList();
@@ -362,8 +357,8 @@
     private async Task ResetFilters()
     {
         _searchText = "";
-        _showArchived = false; // Develop logic
-        await LoadArticles(true); // Head logic (force reload)
+        _showArchived = false;
+        await LoadArticles(true);
         StateHasChanged();
     }
 
@@ -501,7 +496,7 @@
     {
         await DialogService.OpenAsync<FamilleManagerDialog>("Gestion des Familles",
         new Dictionary<string, object>(),
-        new Radzen.DialogOptions() { Width = "700px", Height = "600px", Resizable = false, Draggable = false });
+        new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = false });
 
         await LoadArticles();
     }
