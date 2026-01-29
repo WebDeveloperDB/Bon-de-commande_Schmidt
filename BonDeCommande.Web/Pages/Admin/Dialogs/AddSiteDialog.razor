@@ -1,0 +1,107 @@
+@using Microsoft.AspNetCore.Components
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@inject SitesService SitesService
+@inject NotificationService NotificationService
+
+<div class="bdc-page bdc-admin">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <h2>@(SiteToEdit != null ? "Éditer site" : "Ajouter site")</h2>
+            <div class="bdc-muted">Les champs marqués * sont obligatoires</div>
+        </div>
+
+        <div class="bdc-form-group">
+            <h3>Information Sites</h3>
+            <div class="bdc-form-row">
+                <label>Nom *</label>
+                <RadzenTextBox @bind-Value="Name" Style="width:100%" Placeholder="ex: Nom du site" />
+            </div>
+             <div class="bdc-form-row">
+                <label>Code *</label>
+                <RadzenTextBox @bind-Value="Code" Style="width:100%" Placeholder="ex: CODE" />
+            </div>
+            <div class="bdc-form-row">
+                <label>Emplacement</label>
+                <RadzenTextBox @bind-Value="Location" Style="width:100%" Placeholder="ex: Localisation" />
+            </div>
+             <div class="bdc-form-row">
+                <RadzenCheckBox TValue="bool" @bind-Value="IsActive" />
+                <label>Actif</label>
+            </div>
+        </div>
+
+        <div class="bdc-form-actions">
+            <RadzenButton Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" Click="Save" />
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="Cancel" />
+        </div>
+    </section>
+</div>
+
+<style>
+    .bdc-form-actions {
+        text-align: center;
+        margin-top: 30px;
+    }
+</style>
+
+@code {
+    [Parameter] public Site? SiteToEdit { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    string Name = "";
+    string Code = "";
+    string Location = "";
+    bool IsActive = true;
+
+    protected override void OnInitialized()
+    {
+        if (SiteToEdit != null)
+        {
+            Name = SiteToEdit.Name;
+            Code = SiteToEdit.Code;
+            Location = SiteToEdit.Location ?? "";
+            IsActive = SiteToEdit.IsActive;
+        }
+    }
+
+    void Cancel() => OnClose.InvokeAsync();
+
+    async Task Save()
+    {
+        try
+        {
+            var site = new Site
+            {
+                Id = SiteToEdit?.Id ?? 0,
+                Name = Name,
+                Code = Code,
+                Location = Location,
+                IsActive = IsActive,
+                CreatedAt = SiteToEdit?.CreatedAt ?? DateTime.Now,
+                UpdatedAt = DateTime.Now
+            };
+
+            bool success;
+
+            if (SiteToEdit != null)
+                success = await SitesService.UpdateSiteAsync(site.Id, site);
+            else
+                success = await SitesService.CreateSiteAsync(site);
+
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Site enregistré !");
+                await OnClose.InvokeAsync();
+            }
+            else
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Erreur lors de l'enregistrement.");
+            }
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'enregistrement : {ex.Message}");
+        }
+    }
+}

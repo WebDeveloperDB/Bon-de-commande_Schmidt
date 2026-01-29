@@ -126,7 +126,8 @@ namespace BonDeCommande.Web.Layout
                         new PageInfos("dashboard", "Vue d'ensemble", "admin"),
                         new PageInfos("inventory_2", "Articles", "admin/articles"),
                         new PageInfos("group", "Utilisateurs", "admin/users"),
-                        new PageInfos("store", "Postes", "admin/posts")
+                        new PageInfos("store", "Postes", "admin/posts"),
+                        new PageInfos("location_on", "Sites", "admin/sites")
                     };
                     adminMenu.SubMenu = adminPages.ToArray();
                     uiMenu.Add(adminMenu);

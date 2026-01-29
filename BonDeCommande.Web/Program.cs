@@ -91,8 +91,8 @@ public class Program
         builder.Services.AddScoped<UserService>();
         builder.Services.AddScoped<RoleService>();
         builder.Services.AddScoped<OrderService>();
-        builder.Services.AddScoped<FamillesService>();
         builder.Services.AddScoped<UnitesService>();
+        builder.Services.AddScoped<SitesService>();
 
         MESPage.SetPageInfos(typeof(Home), new PageInfos[] { new PageInfos("inventory_2", "Catalogue") });
         MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));
@@ -100,7 +100,7 @@ public class Program
         MESPage.SetPageInfos(typeof(AdminDashboard), new PageInfos[] { new PageInfos("settings", "Administration") });
         MESPage.SetPageInfos(typeof(AdminArticles), new PageInfos[] { new PageInfos("inventory_2", "Articles") }, typeof(AdminDashboard));
         MESPage.SetPageInfos(typeof(AdminPosts), new PageInfos[] { new PageInfos("store", "Postes") }, typeof(AdminDashboard));
-
+        MESPage.SetPageInfos(typeof(AdminSites), new PageInfos[] { new PageInfos("location_on", "Sites") }, typeof(AdminDashboard));
         MESPage.SetPageInfos(typeof(AdminUsers), new PageInfos[] { new PageInfos("group", "Utilisateurs") }, typeof(AdminDashboard));
 
         MESPage.SetPageInfos(typeof(ManagerOrders), new PageInfos[] { new PageInfos("view_list", "Gestionnaire") }, typeof(Home));
