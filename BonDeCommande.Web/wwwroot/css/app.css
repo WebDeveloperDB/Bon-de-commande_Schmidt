@@ -381,11 +381,10 @@ code {
         max-width: 100% !important;
         box-sizing: border-box !important;
         overflow-x: hidden !important;
-        padding-right: 0 !important;
     }
 
     .bdc-section {
-        padding: 0.5rem !important;
+        padding: 1rem !important;
     }
 
     /* Adjust Header for Mobile */
@@ -468,6 +467,14 @@ code {
     .rz-body {
         padding-right: 0.5rem !important;
     }
+
+    /* Fix Header Responsiveness */
+    .rz-header {
+        flex-wrap: wrap !important;
+        height: auto !important;
+        padding: 0.5rem !important;
+        gap: 0.5rem;
+    }
 }
 
 @media (min-width: 769px) {
@@ -501,7 +508,7 @@ code {
     .bdc-page,
     .bdc-section {
         min-width: 0 !important;
-        padding: 0.25rem !important;
+        padding: 0.5rem !important;
         margin: 0 !important;
         box-sizing: border-box !important;
     }
@@ -557,7 +564,7 @@ code {
 
     /* Ensure content doesn't get clipped on the right */
     .rz-body {
-        padding-right: 0.5rem !important;
+        padding: 0.5rem 0.5rem 0.5rem 0.5rem !important;
     }
 }
 
