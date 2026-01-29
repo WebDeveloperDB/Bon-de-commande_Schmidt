@@ -1,0 +1,44 @@
+@page "/dev/roles"
+@using Microsoft.JSInterop
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+
+<h3>Sélecteur de Rôle (Dev)</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <RadzenCard>
+            <div class="mb-3">
+                <RadzenLabel Text="Choisir le rôle simulé :" Component="RoleSelect" />
+                <RadzenDropDown @bind-Value="selectedRole" Data="@roles" Name="RoleSelect" Style="width: 100%;" />
+            </div>
+            <RadzenButton Text="Appliquer et Recharger" Click="@ApplyRole" ButtonStyle="ButtonStyle.Primary" />
+        </RadzenCard>
+    </div>
+</div>
+
+<div class="mt-3">
+    <p>Rôle actuel (nécessite rechargement si changé) : <strong>@currentRole</strong></p>
+</div>
+
+@code {
+    string selectedRole = "Administrateur";
+    string currentRole = "Unknown";
+    List<string> roles = new List<string> { "Administrateur", "Préparateur", "Utilisateur", "Gestionnaire" };
+
+    protected override async Task OnInitializedAsync()
+    {
+        currentRole = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "SimulatedRole");
+        if (string.IsNullOrEmpty(currentRole))
+        {
+            currentRole = "Administrateur";
+        }
+        selectedRole = currentRole;
+    }
+
+    async Task ApplyRole()
+    {
+        await JSRuntime.InvokeVoidAsync("localStorage.setItem", "SimulatedRole", selectedRole);
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+}
