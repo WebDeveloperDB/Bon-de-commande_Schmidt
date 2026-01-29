@@ -642,3 +642,22 @@ code {
     border-top: 1px solid #eee;
     padding-top: 0.75rem;
 }
+
+/* Mobile dialog adjustments */
+@media (max-width: 768px) {
+    .rz-dialog {
+        max-width: calc(100vw - 1rem) !important;
+        margin: 0.5rem !important;
+        left: 0 !important;
+        right: 0 !important;
+    }
+
+    .rz-dialog-content {
+        max-height: 70vh !important;
+        overflow-y: auto !important;
+    }
+
+    .rz-dialog-wrapper {
+        padding: 0.5rem !important;
+    }
+}

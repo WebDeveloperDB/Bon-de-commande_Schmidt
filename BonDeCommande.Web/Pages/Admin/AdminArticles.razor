@@ -21,8 +21,16 @@
                 <div class="bdc-muted">Administration des articles du catalogue.</div>
             </div>
             <div class="bdc-cart-summary d-flex gap-2 align-items-center">
-                <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                    Click="ToggleBlockedPanel" Class="me-2" />
+                <!-- Desktop: Toggle panel -->
+                <div class="desktop-view">
+                    <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
+                        Click="ToggleBlockedPanel" Class="me-2" />
+                </div>
+                <!-- Mobile: Open dialog -->
+                <div class="mobile-view">
+                    <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
+                        Click="OpenBlockedOrdersDialog" Class="me-2" />
+                </div>
 
                 <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
                     Click="OpenFamilleManager" Class="me-2" />
@@ -171,7 +179,7 @@
                     }
                     else
                     {
-                        @foreach (var article in FilteredArticles)
+                        @foreach (var article in PaginatedArticles)
                         {
                             <div class="user-card">
                                 <div class="user-card-header">
@@ -239,79 +247,90 @@
                                 </div>
                             </div>
                         }
+
+                        <!-- Mobile Pagination -->
+                        <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                            <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                                Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                            <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                            <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                                Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
+                        </div>
                     }
                 </div>
             </div>
 
-            @if (showBlockedPanel)
-            {
-                <div class="shadow-lg border-start bg-white p-3 d-flex flex-column"
-                    style="width: 35%; min-width: 350px; height: auto; animation: slideIn 0.3s forwards;">
+            <div class="desktop-view">
+                @if (showBlockedPanel)
+                {
+                    <div class="shadow-lg border-start bg-white p-3 d-flex flex-column"
+                        style="width: 35%; min-width: 350px; height: auto; animation: slideIn 0.3s forwards;">
 
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h4 class="text-danger m-0"><span
-                                class="material-icons align-middle me-2">report_problem</span>Commandes Bloquées</h4>
-                        <button class="btn btn-sm btn-close" @onclick="ToggleBlockedPanel"></button>
-                    </div>
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h4 class="text-danger m-0"><span
+                                    class="material-icons align-middle me-2">report_problem</span>Commandes Bloquées</h4>
+                            <button class="btn btn-sm btn-close" @onclick="ToggleBlockedPanel"></button>
+                        </div>
 
-                    <div style="flex-grow: 1; overflow-y: auto;">
-                        @if (blockedOrders == null || !blockedOrders.Any())
-                        {
-                            <div class="alert alert-success">Aucune commande bloquée pour le moment.</div>
-                        }
-                        else
-                        {
-                            @foreach (var order in blockedOrders)
+                        <div style="flex-grow: 1; overflow-y: auto;">
+                            @if (blockedOrders == null || !blockedOrders.Any())
                             {
-                                <div class="card mb-3 border-danger">
-                                    <div class="card-header bg-danger text-white d-flex justify-content-between">
-                                        <strong>@order.OrderNumber</strong>
-                                        <small>@order.CreatedAt.ToShortDateString()</small>
-                                    </div>
-                                    <div class="card-body">
-                                        <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
-                                        <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
-                                        <p class="mb-1"><strong>Sites:</strong></p>
-                                        <div class="mb-2 d-flex flex-wrap gap-1">
-                                            @if (order.Sites != null && order.Sites.Any())
-                                            {
-                                                @foreach (var site in order.Sites)
-                                                {
-                                                    <span class="badge bg-light text-dark border">@site</span>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted small">Aucun site détecté</span>
-                                            }
-                                        </div>
-                                        <p class="mb-1"><strong>Magasins:</strong></p>
-                                        <div class="mb-2 d-flex flex-wrap gap-1">
-                                            @if (order.ProductionPosts != null && order.ProductionPosts.Any())
-                                            {
-                                                @foreach (var post in order.ProductionPosts)
-                                                {
-                                                    <span class="badge bg-light text-dark border">@post</span>
-                                                }
-                                            }
-                                            else
-                                            {
-                                                <span class="text-muted small">Aucun assigné</span>
-                                            }
-                                        </div>
-                                        <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
-
-                                        <button class="btn btn-warning w-100" @onclick="() => UnblockOrder(order.OrderNumber)">
-                                            <span class="material-icons align-middle" style="font-size:16px;">lock_open</span>
-                                            Débloquer & Repasser en attente
-                                        </button>
-                                    </div>
-                                </div>
+                                <div class="alert alert-success">Aucune commande bloquée pour le moment.</div>
                             }
-                        }
+                            else
+                            {
+                                @foreach (var order in blockedOrders)
+                                {
+                                    <div class="card mb-3 border-danger">
+                                        <div class="card-header bg-danger text-white d-flex justify-content-between">
+                                            <strong>@order.OrderNumber</strong>
+                                            <small>@order.CreatedAt.ToShortDateString()</small>
+                                        </div>
+                                        <div class="card-body">
+                                            <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
+                                            <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
+                                            <p class="mb-1"><strong>Sites:</strong></p>
+                                            <div class="mb-2 d-flex flex-wrap gap-1">
+                                                @if (order.Sites != null && order.Sites.Any())
+                                                {
+                                                    @foreach (var site in order.Sites)
+                                                    {
+                                                        <span class="badge bg-light text-dark border">@site</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">Aucun site détecté</span>
+                                                }
+                                            </div>
+                                            <p class="mb-1"><strong>Magasins:</strong></p>
+                                            <div class="mb-2 d-flex flex-wrap gap-1">
+                                                @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                                {
+                                                    @foreach (var post in order.ProductionPosts)
+                                                    {
+                                                        <span class="badge bg-light text-dark border">@post</span>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <span class="text-muted small">Aucun assigné</span>
+                                                }
+                                            </div>
+                                            <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
+
+                                            <button class="btn btn-warning w-100" @onclick="() => UnblockOrder(order.OrderNumber)">
+                                                <span class="material-icons align-middle" style="font-size:16px;">lock_open</span>
+                                                Débloquer & Repasser en attente
+                                            </button>
+                                        </div>
+                                    </div>
+                                }
+                            }
+                        </div>
                     </div>
-                </div>
-            }
+                }
+            </div>
         </div>
     </section>
 </div>
@@ -340,6 +359,8 @@
     private bool _isImporting = false;
     private string _searchText = "";
     private bool _showArchived = false;
+    private int _mobileCurrentPage = 1;
+    private const int _mobilePageSize = 10;
 
     [Inject]
     public required CatalogService CatalogService { get; set; }
@@ -367,6 +388,16 @@
         {
             await LoadBlockedOrders();
         }
+    }
+
+    async Task OpenBlockedOrdersDialog()
+    {
+        await DialogService.OpenAsync<BlockedOrdersDialog>("Commandes Bloquées",
+            new Dictionary<string, object> 
+            { 
+                { "OnOrderUnblocked", EventCallback.Factory.Create(this, async () => await LoadArticles()) }
+            },
+            new Radzen.DialogOptions() { Width = "100%", Height = "auto", Resizable = false, Draggable = false, Style = "max-width: calc(100vw - 2rem); margin: 0 auto;" });
     }
 
     async Task LoadBlockedOrders()
@@ -444,10 +475,17 @@
         }
     }
 
+    private int MobileTotalPages => (int)Math.Ceiling((double)FilteredArticles.Count() / _mobilePageSize);
+
+    private IEnumerable<ArticleDto> PaginatedArticles => FilteredArticles
+        .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+        .Take(_mobilePageSize);
+
     private async Task ResetFilters()
     {
         _searchText = "";
         _showArchived = false;
+        _mobileCurrentPage = 1;
         await LoadArticles(true);
         StateHasChanged();
     }

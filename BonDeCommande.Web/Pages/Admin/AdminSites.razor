@@ -79,7 +79,7 @@
             }
             else
             {
-                @foreach (var site in FilteredSites)
+                @foreach (var site in PaginatedSites)
                 {
                     <div class="user-card">
                         <div class="user-card-header">
@@ -115,6 +115,15 @@
                         </div>
                     </div>
                 }
+
+                <!-- Mobile Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                    <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
+                </div>
             }
         </div>
     </section>
