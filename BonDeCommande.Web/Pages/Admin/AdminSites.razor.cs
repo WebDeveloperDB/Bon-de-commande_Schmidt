@@ -1,0 +1,188 @@
+using BonDeCommande.Shared.Models;
+using BonDeCommande.Web.Services;
+using MES.WebComponent.Pages;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Forms;
+using Microsoft.JSInterop;
+using Radzen;
+using BonDeCommande.Web.Pages.Admin.Dialogs;
+
+namespace BonDeCommande.Web.Pages.Admin
+{
+    public partial class AdminSites : MESPage
+    {
+        private List<Site> _sites = new();
+        private string _searchText = "";
+        private bool _isImporting = false;
+
+        protected override async Task OnInitializedAsync()
+        {
+            await LoadSites();
+        }
+
+        private async Task LoadSites()
+        {
+            try
+            {
+                _sites = await SitesService.GetSitesAsync();
+            }
+            catch (Exception ex)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des sites : {ex.Message}");
+            }
+        }
+
+        private IEnumerable<Site> FilteredSites
+        {
+            get
+            {
+                var query = _sites.AsEnumerable();
+
+                if (!string.IsNullOrWhiteSpace(_searchText))
+                {
+                    query = query.Where(s =>
+                    (s.Name != null && s.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (s.Code != null && s.Code.Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
+                }
+                return query;
+            }
+        }
+
+        void OpenAddSite()
+        {
+            DialogService.Open<AddSiteDialog>(
+            "",
+            new Dictionary<string, object>
+            {
+                { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "700px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
+        }
+
+        void OpenEditSite(Site site)
+        {
+            DialogService.Open<AddSiteDialog>(
+            "Éditer le site",
+            new Dictionary<string, object>
+            {
+                { "SiteToEdit", site },
+                { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "700px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
+        }
+
+        async Task CloseDialogAndRefresh()
+        {
+            DialogService.Close();
+            await LoadSites();
+        }
+
+        private async Task DeleteSite(int id)
+        {
+            var confirm = await DialogService.Confirm("Voulez-vous vraiment supprimer ce site ?", "Confirmation suppression",
+                new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+
+            if (confirm == true)
+            {
+                try
+                {
+                    bool success = await SitesService.DeleteSiteAsync(id);
+                    if (success)
+                    {
+                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Site supprimé !");
+                        await LoadSites();
+                    }
+                    else
+                    {
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer le site.");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de la suppression : {ex.Message}");
+                }
+            }
+        }
+
+        private async Task ImportExcel()
+        {
+            await JSRuntime.InvokeVoidAsync("eval", "document.getElementById('fileInput').click()");
+        }
+
+        private async Task UploadFiles(InputFileChangeEventArgs e)
+        {
+            if (_isImporting) return;
+            _isImporting = true;
+            try
+            {
+                var file = e.File;
+                if (file != null)
+                {
+                    long maxFileSize = 10 * 1024 * 1024;
+                    using var contentPreview = new MultipartFormDataContent();
+                    var streamPreview = file.OpenReadStream(maxFileSize);
+                    var fileContentPreview = new StreamContent(streamPreview);
+                    fileContentPreview.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                        string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                    contentPreview.Add(fileContentPreview, "file", file.Name);
+
+                    var previewResult = await SitesService.GetSiteImportPreviewAsync(contentPreview);
+
+                    if (!previewResult.Success)
+                    {
+                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", previewResult.Message);
+                        return;
+                    }
+
+                    var preview = previewResult.Preview;
+
+                    var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import des sites",
+                        new Dictionary<string, object> { { "Preview", preview } },
+                        new Radzen.DialogOptions { Width = "800px", Height = "auto" });
+
+                    if (confirmed == true)
+                    {
+                        using var contentImport = new MultipartFormDataContent();
+                        var streamImport = file.OpenReadStream(maxFileSize);
+                        var fileContentImport = new StreamContent(streamImport);
+                        fileContentImport.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+                            string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
+                        contentImport.Add(fileContentImport, "file", file.Name);
+
+                        var result = await SitesService.ImportSitesAsync(contentImport);
+
+                        if (result.Success)
+                        {
+                            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les sites ont été importés avec succès !");
+                            await LoadSites();
+                        }
+                        else
+                        {
+                            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+            }
+            finally
+            {
+                _isImporting = false;
+            }
+        }
+    }
+}
