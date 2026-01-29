@@ -1,0 +1,72 @@
+@page "/admin/sites"
+@inherits MESPage
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using BonDeCommande.Web.Pages.Admin.Dialogs
+@inject SitesService SitesService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Administration - Sites</PageTitle>
+
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="bdc-header">
+            <div>
+                <h2>Gestion des Sites</h2>
+                <div class="bdc-muted">Administration des sites géographiques.</div>
+            </div>
+            <div class="bdc-cart-summary d-flex gap-2 align-items-center">
+                <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAddSite" />
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary" Click="ImportExcel" />
+                <InputFile OnChange="@UploadFiles" id="fileInput" style="display:none;" accept=".xlsx, .xls" />
+            </div>
+        </div>
+
+        <div class="bdc-toolbar mb-3">
+             <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                        Placeholder="Rechercher nom ou code" Style="width: 320px" />
+        </div>
+
+        <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="true" PageSize="10"
+                        AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                        ColumnWidth="150px">
+             <EmptyTemplate>
+                <div style="text-align: center; padding: 2rem;">
+                    <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                    <div style="color: var(--rz-text-disabled-color);">Aucun site trouvé</div>
+                </div>
+            </EmptyTemplate>
+            <Columns>
+                <RadzenDataGridColumn TItem="Site" Property="Name" Title="Nom" Width="200px" />
+                <RadzenDataGridColumn TItem="Site" Property="Code" Title="Code" Width="100px" />
+                <RadzenDataGridColumn TItem="Site" Property="Location" Title="Emplacement" Width="200px" />
+                <RadzenDataGridColumn TItem="Site" Property="IsActive" Title="Statut" Width="100px">
+                    <Template Context="site">
+                        @if (site.IsActive)
+                        {
+                            <span class="badge bg-success">Actif</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary">Inactif</span>
+                        }
+                    </Template>
+                </RadzenDataGridColumn>
+                <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                    <Template Context="site">
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditSite(site)">
+                            <span class="material-icons">edit</span>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteSite(site.Id)">
+                            <span class="material-icons">delete</span>
+                        </button>
+                    </Template>
+                </RadzenDataGridColumn>
+            </Columns>
+        </RadzenDataGrid>
+    </section>
+</div>
+
+
