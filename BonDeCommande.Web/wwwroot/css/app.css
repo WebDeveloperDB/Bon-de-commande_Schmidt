@@ -461,6 +461,9 @@ code {
     /* Hide sidebar expand button on tablet/mobile */
     .rz-sidebar-toggle {
         display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
     }
 
     /* Ensure content doesn't get clipped */
@@ -469,11 +472,30 @@ code {
     }
 
     /* Fix Header Responsiveness */
+    /* Fix Header Responsiveness */
     .rz-header {
         flex-wrap: wrap !important;
         height: auto !important;
         padding: 0.5rem !important;
         gap: 0.5rem;
+        width: 100vw !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow-x: hidden !important;
+    }
+
+    /* Force inner flex containers to wrap */
+    .rz-header .d-flex,
+    .rz-header div[style*="display: flex"] {
+        flex-wrap: wrap !important;
+        max-width: 100% !important;
+    }
+
+    /* Reduce badge sizing and spacing in header on mobile if possible */
+    .rz-header .badge,
+    .rz-header span {
+        font-size: 0.75rem !important;
+        margin-right: 2px !important;
     }
 }
 
@@ -560,6 +582,9 @@ code {
     /* Hide sidebar expand button on mobile */
     .rz-sidebar-toggle {
         display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        pointer-events: none !important;
     }
 
     /* Ensure content doesn't get clipped on the right */
