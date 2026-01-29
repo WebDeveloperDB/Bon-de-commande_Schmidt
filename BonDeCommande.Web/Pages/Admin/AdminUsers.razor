@@ -167,7 +167,7 @@
     {
         await DialogService.OpenAsync<BonDeCommande.Web.Pages.Admin.Dialogs.RoleManagerDialog>("Gestion des Rôles",
         new Dictionary<string, object>(),
-        new DialogOptions() { Width = "700px", Height = "500px", Resizable = false, Draggable = false });
+        new DialogOptions() { Width = "700px", Height = "600px", Resizable = false, Draggable = false });
 
         // Refresh users list in case roles changed or just to be safe (though roles only affect dropdowns)
         await LoadUsers();

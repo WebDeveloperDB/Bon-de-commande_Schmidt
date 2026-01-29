@@ -6,44 +6,50 @@
 @inject DialogService DialogService
 @inject NotificationService NotificationService
 
-<div style="position: relative; height: 100%; padding-bottom: 60px;">
-    <div class="row mb-3">
+<div style="display: flex; flex-direction: column; height: 500px;">
+    <div class="row mb-3" style="flex: 0 0 auto;">
         <div class="col-md-6">
             <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                           Placeholder="Rechercher nom ou description" Style="width: 100%" />
+                Placeholder="Rechercher nom ou description" Style="width: 100%" />
         </div>
         <div class="col-md-6 text-end">
-            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light" Click="@(() => _searchText = "")" Class="me-2" />
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                Click="@(() => _searchText = "")" Class="me-2" />
             <RadzenButton Text="Nouveau Rôle" Icon="add" ButtonStyle="ButtonStyle.Success" Click=@OnAddRole />
         </div>
     </div>
 
-    <div style="height: calc(100% - 60px); overflow-y: auto;">
-        <RadzenDataGrid Data="@FilteredRoles" TItem="Role" AllowFiltering="true" AllowPaging="true" PageSize="5" AllowSorting="true"
-                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
-                        FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
-                        StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
-                        NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
-                        OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
-                        GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
-                        IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+    <div style="flex: 1 1 auto; overflow: hidden; min-height: 0;">
+        <RadzenDataGrid Data="@FilteredRoles" TItem="Role" AllowFiltering="true" AllowPaging="false" AllowSorting="true"
+            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px" Style="height: 100%;"
+            FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide"
+            EmptyText="Aucune donnée à afficher">
             <Columns>
                 <RadzenDataGridColumn TItem="Role" Property="Name" Title="Nom" />
                 <RadzenDataGridColumn TItem="Role" Property="Description" Title="Description" />
                 <RadzenDataGridColumn TItem="Role" Title="Actions" Sortable="false" Filterable="false" Width="100px">
                     <Template Context="role">
-                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small" Click="@(args => OnEditRole(role))" />
-                        <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" Class="ms-2" Click="@(args => OnDeleteRole(role))" />
+                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Small"
+                            Click="@(args => OnEditRole(role))" />
+                        <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small"
+                            Class="ms-2" Click="@(args => OnDeleteRole(role))" />
                     </Template>
                 </RadzenDataGridColumn>
             </Columns>
         </RadzenDataGrid>
     </div>
 
-    <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; background: white; border-top: 1px solid #dee2e6;">
+    <div
+        style="flex: 0 0 auto; padding: 15px 0 0 0; background: white; border-top: 1px solid #dee2e6; margin-top: auto;">
         <div class="row">
             <div class="col-md-12 text-end">
-                <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light" Click="@((args) => DialogService.Close(true))" />
+                <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
+                    Click="@((args) => DialogService.Close(true))" />
             </div>
         </div>
     </div>
@@ -71,9 +77,9 @@
 
             if (!string.IsNullOrWhiteSpace(_searchText))
             {
-                query = query.Where(r => 
-                    (r.Name != null && r.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                    (r.Description != null && r.Description.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                query = query.Where(r =>
+                (r.Name != null && r.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (r.Description != null && r.Description.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
                 );
             }
 
@@ -84,8 +90,8 @@
     async Task OnAddRole()
     {
         var result = await DialogService.OpenAsync<RoleDialog>("Nouveau Rôle",
-               new Dictionary<string, object>(),
-               new DialogOptions() { Width = "600px", Height = "auto", Resizable = false, Draggable = false });
+        new Dictionary<string, object>(),
+        new DialogOptions() { Width = "600px", Height = "auto", Resizable = false, Draggable = false });
         if (result == true)
         {
             await LoadRoles();
@@ -95,8 +101,8 @@
     async Task OnEditRole(Role role)
     {
         var result = await DialogService.OpenAsync<RoleDialog>("Modifier Rôle",
-               new Dictionary<string, object>() { { "RoleId", role.Id } },
-               new DialogOptions() { Width = "600px", Height = "auto", Resizable = false, Draggable = false });
+        new Dictionary<string, object>() { { "RoleId", role.Id } },
+        new DialogOptions() { Width = "600px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
@@ -106,7 +112,9 @@
 
     async Task OnDeleteRole(Role role)
     {
-        var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer ce rôle ?", "Confirmation", new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+        var confirm = await DialogService.Confirm("Êtes-vous sûr de vouloir supprimer ce rôle ?", "Confirmation", new
+        ConfirmOptions()
+        { OkButtonText = "Oui", CancelButtonText = "Non" });
         if (confirm == true)
         {
             var result = await RoleService.DeleteRoleAsync(role.Id);
