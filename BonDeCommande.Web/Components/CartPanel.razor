@@ -1,0 +1,373 @@
+@using BonDeCommande.Shared.Models
+@inject CartState Cart
+@inject NotificationService Notification
+@inject OrderService Order
+@inject NavigationManager Navigation
+@implements IDisposable
+
+
+<div class="cart-panel">
+    <div class="cart-panel-header">
+        <h3>
+            <span class="material-icons">shopping_cart</span>
+            Mon Panier
+        </h3>
+        <button class="btn btn-sm btn-close" @onclick="OnClose"></button>
+    </div>
+
+    <div class="cart-panel-summary">
+        <div class="cart-stat">
+            <span class="cart-stat-label">Articles</span>
+            <span class="cart-stat-value">@Cart.TotalLines</span>
+        </div>
+        <div class="cart-stat">
+            <span class="cart-stat-label">Quantité</span>
+            <span class="cart-stat-value">@Cart.TotalQuantity</span>
+        </div>
+    </div>
+
+    @if (Cart.IsEmpty)
+    {
+        <div class="cart-empty">
+            <span class="material-icons">shopping_cart</span>
+            <p>Votre panier est vide</p>
+            <small class="text-muted">Ajoutez des articles depuis le catalogue</small>
+        </div>
+    }
+    else
+    {
+        <div class="cart-items">
+            @foreach (var line in _lines)
+            {
+                <div class="cart-item">
+                    <div class="cart-item-header">
+                        <strong>@line.Reference</strong>
+                        <button class="btn btn-sm btn-link text-danger" @onclick="() => RemoveLine(line.ArticleId)">
+                            <span class="material-icons" style="font-size: 16px;">delete</span>
+                        </button>
+                    </div>
+                    <div class="cart-item-designation">@line.Designation</div>
+                    <div class="cart-item-footer">
+                        <div class="cart-item-unit">@line.Unit</div>
+                        <RadzenNumeric TValue="decimal" Value="@line.Quantity"
+                            ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" 
+                            Min="1" Step="1" Style="width: 80px" />
+                    </div>
+                </div>
+            }
+        </div>
+
+        <div class="cart-metadata">
+            <div class="cart-metadata-item">
+                <strong>Site:</strong>
+                <span>@Cart.Site</span>
+            </div>
+            <div class="cart-metadata-item">
+                <strong>Poste:</strong>
+                <span>@Cart.Workstation</span>
+            </div>
+            <div class="cart-metadata-item">
+                <strong>Poste de préparation:</strong>
+                <span>@Cart.PreparationPost</span>
+            </div>
+        </div>
+
+        <div class="cart-comment">
+            <label>Commentaire (optionnel)</label>
+            <RadzenTextArea @bind-Value="Cart.Comment" Placeholder="Ajouter un commentaire..."
+                Style="width: 100%; min-height: 60px;" />
+        </div>
+
+        <div class="cart-actions">
+            <RadzenButton Text="Valider la commande" Icon="check" ButtonStyle="ButtonStyle.Success"
+                Click="CreateOrder" Disabled="@_isLoading" Style="width: 100%;" />
+
+            @if (_isLoading)
+            {
+                <div class="cart-loading">
+                    <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate"
+                        Size="ProgressBarCircularSize.Small" />
+                    <span>Traitement en cours...</span>
+                </div>
+            }
+
+            <RadzenButton Text="Vider le panier" Icon="delete" ButtonStyle="ButtonStyle.Light"
+                Click="ClearCart" Style="width: 100%;" />
+        </div>
+    }
+</div>
+
+<style>
+    .cart-panel {
+        background: white;
+        border-left: 1px solid #e0e0e0;
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        overflow: hidden;
+    }
+
+    .cart-panel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .cart-panel-header h3 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        font-size: 1.1rem;
+    }
+
+    .cart-panel-summary {
+        display: flex;
+        gap: 1rem;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-bottom: 1px solid #e0e0e0;
+    }
+
+    .cart-stat {
+        flex: 1;
+        text-align: center;
+    }
+
+    .cart-stat-label {
+        display: block;
+        font-size: 0.75rem;
+        color: #6c757d;
+        margin-bottom: 0.25rem;
+    }
+
+    .cart-stat-value {
+        display: block;
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #0d6efd;
+    }
+
+    .cart-empty {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+        text-align: center;
+        color: #6c757d;
+    }
+
+    .cart-empty .material-icons {
+        font-size: 4rem;
+        margin-bottom: 1rem;
+        opacity: 0.3;
+    }
+
+    .cart-items {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+    }
+
+    .cart-item {
+        background: #f8f9fa;
+        border: 1px solid #e0e0e0;
+        border-radius: 8px;
+        padding: 0.75rem;
+        margin-bottom: 0.75rem;
+    }
+
+    .cart-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 0.5rem;
+    }
+
+    .cart-item-designation {
+        font-size: 0.875rem;
+        color: #6c757d;
+        margin-bottom: 0.5rem;
+    }
+
+    .cart-item-footer {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .cart-item-unit {
+        font-size: 0.875rem;
+        color: #6c757d;
+    }
+
+    .cart-metadata {
+        padding: 1rem;
+        border-top: 1px solid #e0e0e0;
+        background: #f8f9fa;
+    }
+
+    .cart-metadata-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+    }
+
+    .cart-comment {
+        padding: 1rem;
+        border-top: 1px solid #e0e0e0;
+    }
+
+    .cart-comment label {
+        display: block;
+        margin-bottom: 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+    }
+
+    .cart-actions {
+        padding: 1rem;
+        border-top: 1px solid #e0e0e0;
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    .cart-loading {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        justify-content: center;
+        padding: 0.5rem;
+        font-size: 0.875rem;
+        color: #6c757d;
+    }
+</style>
+
+@code {
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private List<CartLineDto> _lines = new();
+    private bool _isLoading = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Cart.OnChange += OnCartChanged;
+        await Cart.InitializeAsync();
+        RefreshLines();
+    }
+
+    private void OnCartChanged()
+    {
+        RefreshLines();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void RefreshLines()
+    {
+        _lines = Cart.Lines.ToList();
+    }
+
+    private void OnQuantityChanged(int articleId, decimal value)
+    {
+        Cart.UpdateQuantity(articleId, value);
+    }
+
+    private void RemoveLine(int articleId)
+    {
+        Cart.RemoveLine(articleId);
+        RefreshLines();
+        StateHasChanged();
+    }
+
+    private void ClearCart()
+    {
+        Cart.Clear();
+        RefreshLines();
+        StateHasChanged();
+    }
+
+    private async Task CreateOrder()
+    {
+        _isLoading = true;
+        StateHasChanged();
+
+        try
+        {
+            var result = await Order.CreateOrderAndDownloadPdfAsync();
+            if (!result.Success)
+            {
+                if (!string.IsNullOrEmpty(result.ErrorMessage) &&
+                    result.ErrorMessage.Contains("mail", StringComparison.OrdinalIgnoreCase) &&
+                    result.ErrorMessage.Contains("administrateur", StringComparison.OrdinalIgnoreCase))
+                {
+                    Notification.Notify(new NotificationMessage
+                    {
+                        Severity = NotificationSeverity.Warning,
+                        Summary = "Information",
+                        Detail = "Votre commande est bloquée mais a été transmise à l'administrateur.",
+                        Duration = 8000
+                    });
+
+                    Cart.Clear();
+                    RefreshLines();
+                    await OnClose.InvokeAsync();
+                }
+                else
+                {
+                    Notification.Notify(new NotificationMessage
+                    {
+                        Severity = NotificationSeverity.Error,
+                        Summary = "Erreur",
+                        Detail = result.ErrorMessage,
+                        Duration = 6000
+                    });
+                }
+            }
+            else
+            {
+                var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
+                var summary = severity == NotificationSeverity.Success ? "Succès" : "Attention";
+                var message = result.ErrorMessage ?? "Commande envoyée avec succès !";
+
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = severity,
+                    Summary = summary,
+                    Detail = message,
+                    Duration = 6000
+                });
+
+                Cart.Clear();
+                RefreshLines();
+                await OnClose.InvokeAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Notification.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Error,
+                Summary = "Erreur",
+                Detail = $"Erreur : {ex.Message}",
+                Duration = 6000
+            });
+        }
+        finally
+        {
+            _isLoading = false;
+            StateHasChanged();
+        }
+    }
+
+    public void Dispose()
+    {
+        Cart.OnChange -= OnCartChanged;
+    }
+}

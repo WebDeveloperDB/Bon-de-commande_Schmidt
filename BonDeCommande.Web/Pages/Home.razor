@@ -1,6 +1,7 @@
 ﻿@inherits MESPage
 @attribute [Route(Home.Uri)]
 @attribute [Route("/")]
+@using BonDeCommande.Web.Components
 
 <PageTitle>Catalogue</PageTitle>
 
@@ -16,9 +17,7 @@
             <div class="bdc-hero-actions">
                 <RadzenButton Text="Commander maintenant" Icon="inventory_2" ButtonStyle="ButtonStyle.Primary"
                     Click="OrderNow" Disabled="@_isLoading" />
-                <RadzenButton Text="@($"Panier ({Cart.TotalLines})")" Icon="shopping_cart"
-                    ButtonStyle="ButtonStyle.Secondary" Click="GoToCart"
-                    Disabled="@(Cart.TotalLines == 0 || _isLoading)" />
+                
                 <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Light" Click="GoToHistory"
                     Disabled="@_isLoading" />
             </div>
@@ -71,62 +70,106 @@
                 <h2>Catalogue</h2>
                 <div class="bdc-muted">Recherche rapide et filtre par disponibilite.</div>
             </div>
-            <div class="bdc-cart-summary">
+           
+            <div class="bdc-cart-summary d-flex gap-2 align-items-center">
                 <span class="bdc-muted">Lignes: @Cart.TotalLines</span>
                 <span class="bdc-muted">Quantite: @Cart.TotalQuantity</span>
+                <RadzenButton Text="@(_showCartPanel ? "Masquer le panier" : "Afficher le panier")" 
+                    Icon="shopping_cart" 
+                    ButtonStyle="ButtonStyle.Primary"
+                    Click="ToggleCartPanel" 
+                    Badge="@Cart.TotalLines.ToString()" 
+                    BadgeStyle="BadgeStyle.Danger" />
             </div>
         </div>
 
-        <div class="bdc-toolbar">
-            <RadzenTextBox Value="@_searchText"
-                ValueChanged="@(value => { _searchText = value; RefreshFilteredArticles(); })"
-                Placeholder="Rechercher reference ou designation" Style="width: 320px" />
-            <RadzenCheckBox TValue="bool" Value="@_onlyAvailable"
-                ValueChanged="@(value => { _onlyAvailable = value; RefreshFilteredArticles(); })" />
-            <span>Disponibles uniquement</span>
-            <RadzenButton Text="Reinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
-                Click="ResetFilters" />
-        </div>
-
-        <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
-            IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
-            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
-            ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
-            EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
-            ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou"
-            LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
-            GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
-            IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
-            <EmptyTemplate>
-                <div style="text-align: center; padding: 2rem;">
-                    <RadzenIcon Icon="search_off"
-                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
-                    <div style="color: var(--rz-text-disabled-color);">Aucun articles trouvés</div>
+   
+        <div class="d-flex position-relative" style="overflow-x: hidden;">
+           
+            <div class="flex-grow-1 transition-width" style="@(_showCartPanel ? "width: 65%;" : "width: 100%;")">
+                <div class="bdc-toolbar">
+                    <RadzenTextBox Value="@_searchText"
+                        ValueChanged="@(value => { _searchText = value; RefreshFilteredArticles(); })"
+                        Placeholder="Rechercher reference ou designation" Style="width: 320px" />
+                    <RadzenCheckBox TValue="bool" Value="@_onlyAvailable"
+                        ValueChanged="@(value => { _onlyAvailable = value; RefreshFilteredArticles(); })" />
+                    <span>Disponibles uniquement</span>
+                    <RadzenButton Text="Reinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                        Click="ResetFilters" />
                 </div>
-            </EmptyTemplate>
-            <Columns>
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
-                    Filterable="false" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
-                    Filterable="false" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
-                    Width="190px">
-                    <Template Context="item">
-                        <div>@AvailabilityLabel(item)</div>
-                        <div class="bdc-muted">@AvailabilityRange(item)</div>
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site de prod" Width="180px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
-                    <Template Context="item">
-                        <RadzenButton Text="Ajouter" Icon="add_shopping_cart" Size="ButtonSize.Small"
-                            ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
-                            Click="@(() => AddToCart(item))" />
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
+
+                <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
+                    IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
+                    ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
+                    EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
+                    ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou"
+                    LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
+                    GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
+                    IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                    <EmptyTemplate>
+                        <div style="text-align: center; padding: 2rem;">
+                            <RadzenIcon Icon="search_off"
+                                Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                            <div style="color: var(--rz-text-disabled-color);">Aucun articles trouvés</div>
+                        </div>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
+                            Filterable="false" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
+                            Filterable="false" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
+                            Width="190px">
+                            <Template Context="item">
+                                <div>@AvailabilityLabel(item)</div>
+                                <div class="bdc-muted">@AvailabilityRange(item)</div>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site de prod" Width="180px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
+                            <Template Context="item">
+                                <RadzenButton Text="Ajouter" Icon="add_shopping_cart" Size="ButtonSize.Small"
+                                    ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
+                                    Click="@(() => AddToCart(item))" />
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </div>
+
+            
+            @if (_showCartPanel)
+            {
+                <div class="cart-panel-container shadow-lg" style="animation: slideInRight 0.3s forwards;">
+                    <CartPanel OnClose="ToggleCartPanel" />
+                </div>
+            }
+        </div>
     </section>
 </div>
+
+<style>
+    @@keyframes slideInRight {
+        from {
+            transform: translateX(100%);
+        }
+        to {
+            transform: translateX(0);
+        }
+    }
+
+    .transition-width {
+        transition: width 0.3s ease;
+    }
+
+    .cart-panel-container {
+        width: 35%;
+        min-width: 400px;
+        height: calc(100vh - 200px);
+        position: sticky;
+        top: 20px;
+    }
+</style>
