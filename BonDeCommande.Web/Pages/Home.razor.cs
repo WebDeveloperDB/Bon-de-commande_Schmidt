@@ -31,6 +31,7 @@ namespace BonDeCommande.Web.Pages
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
+        private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
         private int _mobileCurrentPage = 1;
         private const int _mobilePageSize = 10;
 
@@ -40,11 +41,13 @@ namespace BonDeCommande.Web.Pages
 
         protected override async Task OnInitializedAsync()
         {
+            _isLoading = true;
             await Cart.InitializeAsync();
             _articles = (await Catalog.GetArticlesAsync()).ToList();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
+            _isLoading = false;
         }
 
         private void OnCartChanged()
@@ -147,6 +150,19 @@ namespace BonDeCommande.Web.Pages
         private void GoToCatalogueSection()
         {
             Navigation.NavigateTo("/catalogue#catalogue");
+        }
+
+        public async Task OnPageSizeChanged(int pageSize)
+        {
+            _isLoading = true;
+            _filteredArticles = new List<ArticleDto>();
+            StateHasChanged();
+            await Task.Delay(20);
+
+            await Task.Delay(500);
+
+            RefreshFilteredArticles();
+            _isLoading = false;
         }
 
         private async Task OrderNow()
