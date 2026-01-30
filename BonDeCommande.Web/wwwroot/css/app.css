@@ -90,8 +90,8 @@ code {
 @media (max-width: 768px) {
     .bdc-page {
         /* Sidebar is approximately 75px wide on mobile */
-        width: calc(100vw - 80px) !important;
-        max-width: calc(100vw - 80px) !important;
+        width: 100% !important;
+        max-width: 100% !important;
         min-width: 0 !important;
     }
 }
@@ -459,11 +459,22 @@ code {
     }
 
     /* Hide sidebar expand button on tablet/mobile */
-    .rz-sidebar-toggle {
+    .rz-sidebar-toggle,
+    .rz-sidebar button[onclick*="toggle"],
+    .rz-sidebar>button:last-child,
+    .rz-sidebar-toggle-button,
+    button.rz-sidebar-toggle,
+    .rz-sidebar .rz-button.rz-button-icon-only,
+    .rz-sidebar>.rz-button.rz-primary.rz-button-icon-only,
+    .rz-sidebar button.rz-button-icon-only {
         display: none !important;
         visibility: hidden !important;
         opacity: 0 !important;
         pointer-events: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        position: absolute !important;
+        left: -9999px !important;
     }
 
     /* Ensure content doesn't get clipped */
@@ -478,7 +489,7 @@ code {
         height: auto !important;
         padding: 0.5rem !important;
         gap: 0.5rem;
-        width: 100vw !important;
+        width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
         overflow-x: hidden !important;
@@ -523,8 +534,8 @@ code {
     }
 
     .bdc-page {
-        width: calc(100vw - 80px) !important;
-        max-width: calc(100vw - 80px) !important;
+        width: 100% !important;
+        max-width: 100% !important;
     }
 
     .bdc-page,
@@ -580,11 +591,22 @@ code {
     }
 
     /* Hide sidebar expand button on mobile */
-    .rz-sidebar-toggle {
+    .rz-sidebar-toggle,
+    .rz-sidebar button[onclick*="toggle"],
+    .rz-sidebar>button:last-child,
+    .rz-sidebar-toggle-button,
+    button.rz-sidebar-toggle,
+    .rz-sidebar .rz-button.rz-button-icon-only,
+    .rz-sidebar>.rz-button.rz-primary.rz-button-icon-only,
+    .rz-sidebar button.rz-button-icon-only {
         display: none !important;
         visibility: hidden !important;
         opacity: 0 !important;
         pointer-events: none !important;
+        width: 0 !important;
+        height: 0 !important;
+        position: absolute !important;
+        left: -9999px !important;
     }
 
     /* Ensure content doesn't get clipped on the right */
@@ -685,4 +707,81 @@ code {
     .rz-dialog-wrapper {
         padding: 0.5rem !important;
     }
+
+    /* Dialog manager responsive styles */
+    .dialog-manager-container {
+        display: flex;
+        flex-direction: column;
+        height: auto;
+        max-height: 70vh;
+    }
+
+    .dialog-toolbar {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .dialog-toolbar-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+
+    .dialog-toolbar-actions .rz-button {
+        flex: 1 1 auto;
+    }
+
+    .dialog-content {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        min-height: 200px;
+        max-height: 50vh;
+    }
+
+    .dialog-footer {
+        flex: 0 0 auto;
+        padding: 0.75rem 0 0 0;
+        background: white;
+        border-top: 1px solid #dee2e6;
+        margin-top: 1rem;
+        text-align: right;
+    }
+}
+
+/* Dialog Manager Styles - Desktop */
+.dialog-manager-container {
+    display: flex;
+    flex-direction: column;
+    height: 450px;
+}
+
+.dialog-toolbar {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.dialog-toolbar-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.dialog-content {
+    flex: 1 1 auto;
+    overflow: auto;
+    min-height: 0;
+}
+
+.dialog-footer {
+    flex: 0 0 auto;
+    padding: 1rem 0 0 0;
+    background: white;
+    border-top: 1px solid #dee2e6;
+    margin-top: auto;
+    text-align: right;
 }
