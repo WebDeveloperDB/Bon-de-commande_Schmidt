@@ -88,8 +88,10 @@
                 Click="ResetFilters" />
         </div>
 
-        <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
-            IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
+        <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto"
+            AllowPaging="@FilteredArticles.Any()" IsLoading="@_isLoading" PageSize="10"
+            PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
+            PageSizeChanged="@(args => OnPageSizeChanged(args))" AllowFiltering="true"
             FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
             ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
             EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
