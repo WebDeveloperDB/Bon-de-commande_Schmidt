@@ -30,8 +30,20 @@ namespace BonDeCommande.Shared.Models
         [MaxLength(50)]
         public string? Email { get; set; }
 
-        [MaxLength(50)]
-        public string? SortType { get; set; }
+        [MaxLength(100)]
+        public string? Secteur { get; set; }
+
+        [MaxLength(100)]
+        public string? Atelier { get; set; }
+
+        [MaxLength(100)]
+        public string? Section { get; set; }
+
+        [MaxLength(100)]
+        public string? Atelier2 { get; set; }
+
+        [MaxLength(100)]
+        public string? TypePoste { get; set; }
 
         public bool IsActive { get; set; } = true;
 
