@@ -24,6 +24,7 @@
         </div>
 
 
+        <div class="desktop-view">
             <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" IsLoading="@_isLoading" 
                 AllowSorting="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
@@ -119,6 +120,106 @@
                     </RadzenDataGridColumn>
                 </Columns>
             </RadzenDataGrid>
+        </div>
+
+        <div class="mobile-view">
+            @if (_isLoading)
+            {
+                <div class="d-flex justify-content-center p-3">
+                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+                </div>
+            }
+            else if (!FilteredOrders.Any())
+            {
+                <div style="text-align: center; padding: 2rem;">
+                    <RadzenIcon Icon="search_off"
+                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                    <div style="color: var(--rz-text-disabled-color);">Aucune commande trouvée</div>
+                </div>
+            }
+            else
+            {
+                @foreach (var order in PaginatedOrders)
+                {
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="user-avatar">
+                                @(order.OrderNumber?.Length > 2 ? order.OrderNumber.Substring(order.OrderNumber.Length - 2) : order.OrderNumber ?? "?")
+                            </div>
+                            <div class="user-info">
+                                <div class="user-name">@order.OrderNumber</div>
+                                <div class="user-email">@order.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                            </div>
+                            <div>
+                                @switch (order.Status)
+                                {
+                                    case OrderStatus.Delivered:
+                                        <span class="badge bg-success">Livré</span>
+                                        break;
+                                    case OrderStatus.Canceled:
+                                        <span class="badge bg-danger">Annulé</span>
+                                        break;
+                                    default:
+                                        <span class="badge bg-light text-dark">@order.Status</span>
+                                        break;
+                                }
+                            </div>
+                        </div>
+
+                        <div class="user-details">
+                            <div class="detail-row">
+                                <span class="detail-label">Demandeur:</span>
+                                <span>@(order.RequestedBy ?? "-")</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Lignes:</span>
+                                <span>@order.LineCount</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Site(s):</span>
+                                <span>
+                                    @if (order.Sites != null && order.Sites.Any())
+                                    {
+                                        @string.Join(", ", order.Sites)
+                                    }
+                                    else
+                                    {
+                                        <text>-</text>
+                                    }
+                                </span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Poste(s):</span>
+                                <span>
+                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                    {
+                                        @string.Join(", ", order.ProductionPosts)
+                                    }
+                                    else
+                                    {
+                                        <text>-</text>
+                                    }
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="user-actions">
+                            <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined" Size="ButtonSize.Medium" 
+                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" Style="flex: 1" Text="PDF" />
+                        </div>
+                    </div>
+                }
+
+                <!-- Mobile Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                    <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
+                </div>
+            }
+        </div>
     </section>
 </div>
 
@@ -136,11 +237,9 @@
     private int _statusFilter = -1;
     private List<StatusOption> _statusOptions = new();
     
-    private string? _siteFilter;
-    private string? _preparationPostFilter;
+    private int _mobileCurrentPage = 1;
+    private const int _mobilePageSize = 10;
 
-    private string _sortOrder = "desc";
-    private List<SortOption> _sortOptions = new();
     private bool _isLoading = true;
 
     protected override async Task OnInitializedAsync()
@@ -151,12 +250,6 @@
             new StatusOption { Label = "Tous", Value = -1 },
             new StatusOption { Label = "Livre", Value = (int)OrderStatus.Delivered },
             new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled }
-        };
-
-        _sortOptions = new List<SortOption>
-        {
-            new SortOption { Label = "Plus récent d'abord", Value = "desc" },
-            new SortOption { Label = "Plus ancien d'abord", Value = "asc" }
         };
 
         try
@@ -176,13 +269,15 @@
     {
         get
         {
-            var filtered = History.Orders.Where(MatchesFilter);
-            
-            return _sortOrder == "asc"
-                ? filtered.OrderBy(o => o.CreatedAt)
-                : filtered.OrderByDescending(o => o.CreatedAt);
+            return History.Orders.Where(MatchesFilter).OrderByDescending(o => o.CreatedAt);
         }
     }
+
+    private int MobileTotalPages => (int)Math.Ceiling((double)FilteredOrders.Count() / _mobilePageSize);
+
+    private IEnumerable<OrderSummaryDto> PaginatedOrders => FilteredOrders
+        .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+        .Take(_mobilePageSize);
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
@@ -212,6 +307,7 @@
     {
         _searchText = string.Empty;
         _statusFilter = -1;
+        _mobileCurrentPage = 1;
         
         _isLoading = true;
         StateHasChanged(); // Force spinner
@@ -264,11 +360,5 @@
     {
         public string Label { get; set; } = string.Empty;
         public int Value { get; set; }
-    }
-
-    private sealed class SortOption
-    {
-        public string Label { get; set; } = string.Empty;
-        public string Value { get; set; } = string.Empty;
     }
 }

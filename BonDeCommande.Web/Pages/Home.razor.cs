@@ -31,6 +31,8 @@ namespace BonDeCommande.Web.Pages
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
+        private int _mobileCurrentPage = 1;
+        private const int _mobilePageSize = 10;
 
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
@@ -57,6 +59,12 @@ namespace BonDeCommande.Web.Pages
         }
 
         private IEnumerable<ArticleDto> FilteredArticles => _filteredArticles;
+
+        private int MobileTotalPages => (int)Math.Ceiling((double)_filteredArticles.Count / _mobilePageSize);
+
+        private IEnumerable<ArticleDto> PaginatedArticles => _filteredArticles
+            .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+            .Take(_mobilePageSize);
 
         private bool MatchesFilter(ArticleDto article)
         {
@@ -113,6 +121,7 @@ namespace BonDeCommande.Web.Pages
         {
             _searchText = string.Empty;
             _onlyAvailable = true;
+            _mobileCurrentPage = 1;
 
             _isLoading = true;
             _filteredArticles = new List<ArticleDto>(); // Hide data during load

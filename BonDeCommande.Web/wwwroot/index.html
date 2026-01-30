@@ -9,16 +9,19 @@
     <!--TODO:Replace application name-->
     <title>Application Name</title>
 
-    <!--Blazor basic css for error message & stuff-->
-    <link rel="stylesheet" href="css/app.css" />
-    <!-- Material Icons -->
-    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <!--Radzen base css-->
     <link rel="stylesheet" href="_content/Radzen.Blazor/css/material-base.css">
     <!--Bootstrape base css-->
     <link rel="stylesheet" href="css/bootstrap/bootstrap.min.css" />
     <!--MES base css, override some of Radzen + customization-->
     <link href="_content/MES.WebComponent/css/mes_radzen.css" rel="stylesheet" />
+
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+
+    <!--Blazor basic css for error message & stuff-->
+    <!-- Loaded LAST to override everything else -->
+    <link rel="stylesheet" href="css/app.css?v=responsive_7" />
 
     <!--Favicon-->
     <link rel="icon" href="images/ICONE_MES_RVB_SQUARE.png" type="image">
