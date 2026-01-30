@@ -1,4 +1,5 @@
 using BonDeCommande.Shared.Models;
+using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.JSInterop;
 using System.Text.Json;
 
@@ -7,22 +8,26 @@ namespace BonDeCommande.Web.Services;
 public sealed class CartState
 {
     private readonly IJSRuntime _jsRuntime;
+    private readonly AuthenticationStateProvider _authProvider;
+    private readonly UserService _userService;
     private readonly List<CartLineDto> _lines = new();
     private bool _isInitialized;
     private const string StorageKey = "bondecommande_cart";
 
     public event Action? OnChange;
 
-    public CartState(IJSRuntime jsRuntime)
+    public CartState(IJSRuntime jsRuntime, AuthenticationStateProvider authProvider, UserService userService)
     {
         _jsRuntime = jsRuntime;
+        _authProvider = authProvider;
+        _userService = userService;
     }
 
     public IReadOnlyList<CartLineDto> Lines => _lines;
     public string Site { get; set; } = "Site Mulhouse";
     public string Workstation { get; set; } = "Réception";
     public string PreparationPost { get; set; } = "Préparation";
-    public string RequestedBy { get; set; } = "Jean Dupont";
+    public string RequestedBy { get; set; } = "Utilisateur";
     public string? Comment { get; set; }
 
     public int TotalLines => _lines.Count;
@@ -39,6 +44,27 @@ public sealed class CartState
 
         try
         {
+            var authState = await _authProvider.GetAuthenticationStateAsync();
+            if (authState.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(authState.User.Identity.Name))
+            {
+                RequestedBy = authState.User.Identity.Name;
+
+                try 
+                {
+                    var users = await _userService.GetUsersAsync();
+                    var user = users.FirstOrDefault(u => u.Name == RequestedBy);
+                    if (user != null)
+                    {
+                         if (user.Site != null) Site = user.Site.Name;
+                         if (user.WorkPost != null) Workstation = user.WorkPost.Designation;
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error syncing user info: {ex.Message}");
+                }
+            }
+
             var json = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", StorageKey);
             if (!string.IsNullOrEmpty(json))
             {
@@ -47,10 +73,15 @@ public sealed class CartState
                 {
                     _lines.Clear();
                     _lines.AddRange(state.Lines ?? new List<CartLineDto>());
-                    Site = state.Site ?? "CEN";
-                    Workstation = state.Workstation ?? "Poste A1";
+                    if (string.IsNullOrEmpty(RequestedBy) || RequestedBy == "Utilisateur")
+                    {
+                         RequestedBy = state.RequestedBy ?? "Utilisateur";
+                    }
+                    
+                    if (Site == "Site Mulhouse") Site = state.Site ?? "CEN"; 
+                    if (Workstation == "Réception") Workstation = state.Workstation ?? "Poste A1";
+
                     PreparationPost = state.PreparationPost ?? "Magasin Central";
-                    RequestedBy = state.RequestedBy ?? "Utilisateur";
                     Comment = state.Comment;
                 }
             }

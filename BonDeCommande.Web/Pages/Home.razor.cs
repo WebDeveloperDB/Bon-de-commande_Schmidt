@@ -23,6 +23,12 @@ namespace BonDeCommande.Web.Pages
         [Inject]
         public required NotificationService Notification { get; set; }
 
+        [Inject]
+        public required UserService UserService { get; set; }
+
+        [Inject]
+        public required Microsoft.AspNetCore.Components.Authorization.AuthenticationStateProvider AuthenticationStateProvider { get; set; }
+
         public const string Uri = "/catalogue";
 
         private readonly DateTime _today = DateTime.Today;
@@ -32,6 +38,8 @@ namespace BonDeCommande.Web.Pages
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
 
+        private string? _currentUserWorkPostCharge;
+
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         private int SoonExpiringCount => _articles.Count(a => a.AvailableTo.HasValue && a.AvailableTo.Value.Date >= _today.Date && a.AvailableTo.Value.Date <= _today.AddDays(7));
@@ -39,6 +47,72 @@ namespace BonDeCommande.Web.Pages
         protected override async Task OnInitializedAsync()
         {
             await Cart.InitializeAsync();
+            try
+            {
+                var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+                var userPrincipal = authState.User;
+
+                if (userPrincipal.Identity != null && userPrincipal.Identity.IsAuthenticated)
+                {
+                    var userName = userPrincipal.Identity.Name;
+                    Console.WriteLine($"[Home AUTH] Connected user: {userName}");
+
+                    if (!string.IsNullOrEmpty(userName))
+                    {
+                        var users = await UserService.GetUsersAsync();
+                        var currentUser = users.FirstOrDefault(u => 
+                            (u.Email != null && u.Email.Equals(userName, StringComparison.OrdinalIgnoreCase)) || 
+                            (u.Name != null && u.Name.Equals(userName, StringComparison.OrdinalIgnoreCase)));
+
+                        if (currentUser != null)
+                        {
+                            if (currentUser.WorkPost != null)
+                            {
+                                Console.WriteLine($"[Home POST] WorkPost loaded via Include. PostCharge='{currentUser.WorkPost.PostCharge}'");
+                                _currentUserWorkPostCharge = currentUser.WorkPost.PostCharge;
+                            }
+                            else if (currentUser.WorkPostId.HasValue)
+                            {
+                                Console.WriteLine($"[Home POST] WorkPost navigation is null. Fetching manually by ID {currentUser.WorkPostId.Value}...");
+                                var fetchedPost = await UserService.GetWorkPostByIdAsync(currentUser.WorkPostId.Value);
+                                if (fetchedPost != null)
+                                {
+                                    Console.WriteLine($"[Home POST] WorkPost fetched manually. PostCharge='{fetchedPost.PostCharge}'");
+                                    _currentUserWorkPostCharge = fetchedPost.PostCharge;
+                                }
+                            }
+
+                            Notification.Notify(new NotificationMessage
+                            {
+                                Severity = NotificationSeverity.Info,
+                                Summary = "Debug Filtrage",
+                                Detail = $"User: {currentUser.Name}, Post: {_currentUserWorkPostCharge ?? "AUCUN"}",
+                                Duration = 10000
+                            });
+                        }
+                        else
+                        {
+                             Notification.Notify(new NotificationMessage 
+                             { 
+                                 Severity = NotificationSeverity.Warning, 
+                                 Summary = "Debug", 
+                                 Detail = $"Utilisateur non trouvé en base. Auth: '{userName}'", 
+                                 Duration = 10000 
+                             });
+                             Console.WriteLine($"[Home USER] User '{userName}' NOT found in DB. Available users: {users?.Count ?? 0}");
+                             if (users != null)
+                             {
+                                 foreach(var u in users.Take(5)) Console.WriteLine($" - DB User: '{u.Name}' / '{u.Email}'");
+                             }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading user context: {ex.Message}");
+            }
+
             _articles = (await Catalog.GetArticlesAsync()).ToList();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
@@ -60,6 +134,18 @@ namespace BonDeCommande.Web.Pages
 
         private bool MatchesFilter(ArticleDto article)
         {
+            if (!string.IsNullOrEmpty(_currentUserWorkPostCharge))
+            {
+                if (string.IsNullOrWhiteSpace(article.Pdc))
+                {
+                    return false;
+                }
+
+                if (!article.Pdc.Contains(_currentUserWorkPostCharge.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    return false;
+                }
+            }
 
             if (_onlyAvailable && !IsAvailable(article, _today))  // Vérification de la disponibilité
             {

@@ -49,7 +49,7 @@ public class Program
 
         builder.Services.AddApiAuthorization();
         builder.Services.AddAuthorizationCore();
-        builder.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
+        builder.Services.AddScoped<AuthenticationStateProvider, TestAuthenticationStateProvider>();
 
 
 
