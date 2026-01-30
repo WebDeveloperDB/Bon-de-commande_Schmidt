@@ -1,0 +1,125 @@
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@using BonDeCommande.Web.Pages.Admin.Components
+@using Radzen
+@using Radzen.Blazor
+@inject OrderService OrderService
+@inject DialogService DialogService
+@inject NotificationService NotificationService
+
+<div style="display: flex; flex-direction: column; height: 100%; max-height: 70vh;">
+    <div style="flex: 1 1 auto; overflow-y: auto; min-height: 0;">
+        @if (_isLoading)
+        {
+            <div class="d-flex justify-content-center p-3">
+                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+            </div>
+        }
+        else if (blockedOrders == null || !blockedOrders.Any())
+        {
+            <div class="alert alert-success">Aucune commande bloquée pour le moment.</div>
+        }
+        else
+        {
+            @foreach (var order in blockedOrders)
+            {
+                <div class="card mb-3 border-danger">
+                    <div class="card-header bg-danger text-white d-flex justify-content-between">
+                        <strong>@order.OrderNumber</strong>
+                        <small>@order.CreatedAt.ToShortDateString()</small>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
+                        <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
+                        <p class="mb-1"><strong>Sites:</strong></p>
+                        <div class="mb-2 d-flex flex-wrap gap-1">
+                            @if (order.Sites != null && order.Sites.Any())
+                            {
+                                @foreach (var site in order.Sites)
+                                {
+                                    <span class="badge bg-light text-dark border">@site</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Aucun site détecté</span>
+                            }
+                        </div>
+                        <p class="mb-1"><strong>Magasins:</strong></p>
+                        <div class="mb-2 d-flex flex-wrap gap-1">
+                            @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                            {
+                                @foreach (var post in order.ProductionPosts)
+                                {
+                                    <span class="badge bg-light text-dark border">@post</span>
+                                }
+                            }
+                            else
+                            {
+                                <span class="text-muted small">Aucun assigné</span>
+                            }
+                        </div>
+                        <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
+
+                        <button class="btn btn-warning w-100" @onclick="() => UnblockOrder(order.OrderNumber)">
+                            <span class="material-icons align-middle" style="font-size:16px;">lock_open</span>
+                            Débloquer & Repasser en attente
+                        </button>
+                    </div>
+                </div>
+            }
+        }
+    </div>
+
+    <div style="flex: 0 0 auto; padding: 15px 0 0 0; background: white; border-top: 1px solid #dee2e6; margin-top: auto;">
+        <div class="row">
+            <div class="col-12 text-end">
+                <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
+                    Click="@((args) => DialogService.Close(true))" />
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    List<OrderSummaryDto> blockedOrders = new();
+    bool _isLoading = true;
+
+    [Parameter]
+    public EventCallback OnOrderUnblocked { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadBlockedOrders();
+    }
+
+    async Task LoadBlockedOrders()
+    {
+        _isLoading = true;
+        try
+        {
+            blockedOrders = await OrderService.GetBlockedOrdersAsync();
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement : {ex.Message}");
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    async Task UnblockOrder(string orderNumber)
+    {
+        var result = await DialogService.OpenAsync<CorrectionCommandeDialog>($"Débloquer Commande {orderNumber}",
+            new Dictionary<string, object> { { "OrderNumber", orderNumber } },
+            new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = true });
+
+        if (result == true)
+        {
+            await LoadBlockedOrders();
+            await OnOrderUnblocked.InvokeAsync();
+        }
+    }
+}

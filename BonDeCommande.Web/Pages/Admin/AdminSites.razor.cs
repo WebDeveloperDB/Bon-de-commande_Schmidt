@@ -14,6 +14,8 @@ namespace BonDeCommande.Web.Pages.Admin
         private List<Site> _sites = new();
         private string _searchText = "";
         private bool _isImporting = false;
+        private int _mobileCurrentPage = 1;
+        private const int _mobilePageSize = 10;
 
         protected override async Task OnInitializedAsync()
         {
@@ -47,6 +49,12 @@ namespace BonDeCommande.Web.Pages.Admin
                 return query;
             }
         }
+
+        private int MobileTotalPages => (int)Math.Ceiling((double)FilteredSites.Count() / _mobilePageSize);
+
+        private IEnumerable<Site> PaginatedSites => FilteredSites
+            .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+            .Take(_mobilePageSize);
 
         void OpenAddSite()
         {

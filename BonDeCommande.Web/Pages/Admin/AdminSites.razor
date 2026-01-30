@@ -29,43 +29,103 @@
                         Placeholder="Rechercher nom ou code" Style="width: 320px" />
         </div>
 
-        <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="true" PageSize="10"
-                        AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                        ColumnWidth="150px">
-             <EmptyTemplate>
+        <div class="desktop-view">
+            <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="true" PageSize="10"
+                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            ColumnWidth="150px">
+                 <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucun site trouvé</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="Site" Property="Name" Title="Nom" Width="200px" />
+                    <RadzenDataGridColumn TItem="Site" Property="Code" Title="Code" Width="100px" />
+                    <RadzenDataGridColumn TItem="Site" Property="Location" Title="Emplacement" Width="200px" />
+                    <RadzenDataGridColumn TItem="Site" Property="IsActive" Title="Statut" Width="100px">
+                        <Template Context="site">
+                            @if (site.IsActive)
+                            {
+                                <span class="badge bg-success">Actif</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactif</span>
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                        <Template Context="site">
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditSite(site)">
+                                <span class="material-icons">edit</span>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteSite(site.Id)">
+                                <span class="material-icons">delete</span>
+                            </button>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </div>
+
+        <div class="mobile-view">
+            @if (!FilteredSites.Any())
+            {
                 <div style="text-align: center; padding: 2rem;">
                     <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
                     <div style="color: var(--rz-text-disabled-color);">Aucun site trouvé</div>
                 </div>
-            </EmptyTemplate>
-            <Columns>
-                <RadzenDataGridColumn TItem="Site" Property="Name" Title="Nom" Width="200px" />
-                <RadzenDataGridColumn TItem="Site" Property="Code" Title="Code" Width="100px" />
-                <RadzenDataGridColumn TItem="Site" Property="Location" Title="Emplacement" Width="200px" />
-                <RadzenDataGridColumn TItem="Site" Property="IsActive" Title="Statut" Width="100px">
-                    <Template Context="site">
-                        @if (site.IsActive)
-                        {
-                            <span class="badge bg-success">Actif</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Inactif</span>
-                        }
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false" Sortable="false">
-                    <Template Context="site">
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditSite(site)">
-                            <span class="material-icons">edit</span>
-                        </button>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteSite(site.Id)">
-                            <span class="material-icons">delete</span>
-                        </button>
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
+            }
+            else
+            {
+                @foreach (var site in PaginatedSites)
+                {
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="user-avatar">
+                                @(site.Name.Length > 1 ? site.Name.Substring(0, 2).ToUpper() : site.Name.ToUpper())
+                            </div>
+                            <div class="user-info">
+                                <div class="user-name">@site.Name</div>
+                                <div class="user-email">@site.Code</div>
+                            </div>
+                            <div>
+                                @if (site.IsActive)
+                                {
+                                    <span class="badge bg-success">Actif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactif</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="user-details">
+                            <div class="detail-row">
+                                <span class="detail-label">Emplacement:</span>
+                                <span>@(site.Location ?? "-")</span>
+                            </div>
+                        </div>
+
+                        <div class="user-actions">
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => OpenEditSite(site))" Style="flex: 1" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => DeleteSite(site.Id))" Style="flex: 1" />
+                        </div>
+                    </div>
+                }
+
+                <!-- Mobile Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                    <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
+                </div>
+            }
+        </div>
     </section>
 </div>
 
