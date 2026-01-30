@@ -31,7 +31,6 @@ namespace BonDeCommande.Web.Pages
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
-        private bool _showCartPanel = false;
 
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
@@ -39,11 +38,13 @@ namespace BonDeCommande.Web.Pages
 
         protected override async Task OnInitializedAsync()
         {
+            _isLoading = true;
             await Cart.InitializeAsync();
             _articles = (await Catalog.GetArticlesAsync()).ToList();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
+            _isLoading = false;
         }
 
         private void OnCartChanged()
@@ -58,6 +59,12 @@ namespace BonDeCommande.Web.Pages
         }
 
         private IEnumerable<ArticleDto> FilteredArticles => _filteredArticles;
+
+        private int MobileTotalPages => (int)Math.Ceiling((double)_filteredArticles.Count / _mobilePageSize);
+
+        private IEnumerable<ArticleDto> PaginatedArticles => _filteredArticles
+            .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+            .Take(_mobilePageSize);
 
         private bool MatchesFilter(ArticleDto article)
         {
@@ -114,6 +121,7 @@ namespace BonDeCommande.Web.Pages
         {
             _searchText = string.Empty;
             _onlyAvailable = true;
+            _mobileCurrentPage = 1;
 
             _isLoading = true;
             _filteredArticles = new List<ArticleDto>(); // Hide data during load
@@ -140,6 +148,19 @@ namespace BonDeCommande.Web.Pages
         private void GoToCatalogueSection()
         {
             Navigation.NavigateTo("/catalogue#catalogue");
+        }
+
+        public async Task OnPageSizeChanged(int pageSize)
+        {
+            _isLoading = true;
+            _filteredArticles = new List<ArticleDto>();
+            StateHasChanged();
+            await Task.Delay(20);
+
+            await Task.Delay(500);
+
+            RefreshFilteredArticles();
+            _isLoading = false;
         }
 
         private async Task OrderNow()
