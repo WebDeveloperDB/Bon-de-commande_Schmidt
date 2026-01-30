@@ -111,21 +111,10 @@ public class ArticlesController : ControllerBase
             
             var missingColumns = new List<string>();
 
-            // Fonction pour vérifier si une colonne existe avec plusieurs variantes possibles
-            bool hasRef = keys.Any(k => 
-            {
-                var normalized = k.Replace("\n", " ").Replace("\r", "").Trim();
-                return new[] { "Article", "Reference", "Référence", "Ref" }
-                    .Any(variant => string.Equals(normalized, variant, StringComparison.OrdinalIgnoreCase));
-            });
+            bool hasRef = keys.Any(k => new[] { "Article", "Reference", "Référence", "Ref" }.Contains(k, StringComparer.OrdinalIgnoreCase));
             if (!hasRef) missingColumns.Add("'Référence' (ou 'Article', 'Ref')");
 
-            bool hasDesignation = keys.Any(k => 
-            {
-                var normalized = k.Replace("\n", " ").Replace("\r", "").Trim();
-                return new[] { "Designation", "Désignation" }
-                    .Any(variant => string.Equals(normalized, variant, StringComparison.OrdinalIgnoreCase));
-            });
+            bool hasDesignation = keys.Any(k => new[] { "Designation", "Désignation" }.Contains(k, StringComparer.OrdinalIgnoreCase));
             if (!hasDesignation) missingColumns.Add("'Désignation'");
 
             if (missingColumns.Any())
@@ -139,16 +128,9 @@ public class ArticlesController : ControllerBase
             {
                 foreach (var key in keys)
                 {
-                    // Recherche avec normalisation des sauts de ligne et espaces
-                    var match = r.Keys.FirstOrDefault(k => 
+                    if (r.ContainsKey(key) && r[key] != null)
                     {
-                        var normalized = k.Replace("\n", " ").Replace("\r", "").Trim();
-                        return string.Equals(normalized, key, StringComparison.OrdinalIgnoreCase);
-                    });
-                    
-                    if (match != null && r[match] != null)
-                    {
-                        var val = r[match].ToString();
+                        var val = r[key].ToString();
                         if (!string.IsNullOrWhiteSpace(val)) return val;
                     }
                 }
@@ -317,21 +299,10 @@ public class ArticlesController : ControllerBase
             
             var missingColumns = new List<string>();
 
-            // Fonction pour vérifier si une colonne existe avec plusieurs variantes possibles
-            bool hasRef = keys.Any(k => 
-            {
-                var normalized = k.Replace("\n", " ").Replace("\r", "").Trim();
-                return new[] { "Article", "Reference", "Référence", "Ref" }
-                    .Any(variant => string.Equals(normalized, variant, StringComparison.OrdinalIgnoreCase));
-            });
+            bool hasRef = keys.Any(k => new[] { "Article", "Reference", "Référence", "Ref" }.Contains(k, StringComparer.OrdinalIgnoreCase));
             if (!hasRef) missingColumns.Add("'Référence' (ou 'Article', 'Ref')");
 
-            bool hasDesignation = keys.Any(k => 
-            {
-                var normalized = k.Replace("\n", " ").Replace("\r", "").Trim();
-                return new[] { "Designation", "Désignation" }
-                    .Any(variant => string.Equals(normalized, variant, StringComparison.OrdinalIgnoreCase));
-            });
+            bool hasDesignation = keys.Any(k => new[] { "Designation", "Désignation" }.Contains(k, StringComparer.OrdinalIgnoreCase));
             if (!hasDesignation) missingColumns.Add("'Désignation'");
 
             if (missingColumns.Any())
@@ -347,16 +318,9 @@ public class ArticlesController : ControllerBase
             {
                 foreach (var key in keys)
                 {
-                    // Recherche avec normalisation des sauts de ligne et espaces
-                    var match = r.Keys.FirstOrDefault(k => 
+                    if (r.ContainsKey(key) && r[key] != null)
                     {
-                        var normalized = k.Replace("\n", " ").Replace("\r", "").Trim();
-                        return string.Equals(normalized, key, StringComparison.OrdinalIgnoreCase);
-                    });
-                    
-                    if (match != null && r[match] != null)
-                    {
-                        var val = r[match].ToString();
+                        var val = r[key].ToString();
                         if (!string.IsNullOrWhiteSpace(val)) return val;
                     }
                 }
