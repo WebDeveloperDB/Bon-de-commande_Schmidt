@@ -321,6 +321,8 @@ namespace BonDeCommande.API.Controllers
                 foreach(var art in articles) Console.WriteLine($"[DEBUG] Art: {art.Reference}, Post: {art.PreparationPost?.Designation ?? "NULL"} (ID: {art.PreparationPostId})");
                 Console.WriteLine($"[DEBUG] CreatePdf: {groups.Count} groupes de préparation détectés.");
 
+                var userAttachments = new Dictionary<string, byte[]>();
+
                 foreach (var group in groups)
                 {
                     var post = group.First().PreparationPost;
@@ -335,30 +337,55 @@ namespace BonDeCommande.API.Controllers
 
                     if (!groupLines.Any()) continue;
 
-                    await SendSplitOrderEmail(
-                        order.OrderNumber, 
-                        order.CreatedDate, 
-                        post, 
-                        groupLines, 
-                        dto, 
-                        "Nouveau BDC", 
-                        $"Veuillez trouver ci-joint le bon de commande pour le poste {post.Designation}.");
+                    var postName = post.Designation ?? "Inconnu";
+                    var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+                    
+                    var splitDto = new CartPdfDto
+                    {
+                        Site = post.Site?.Name ?? dto.Site,
+                        Workstation = dto.Workstation,
+                        RequestedBy = dto.RequestedBy,
+                        PreparationPost = postName,
+                        Comment = dto.Comment,
+                        CreatedAt = order.CreatedDate,
+                        Lines = groupLines
+                    };
+
+                    var doc = new BonDeCommandeDocument(splitDto);
+                    var splitPdf = doc.GeneratePdf();
+                    var splitFileName = $"commande_{order.OrderNumber}_{postName.Replace(" ", "_")}.pdf";
+
+                    if (!userAttachments.ContainsKey(splitFileName))
+                        userAttachments.Add(splitFileName, splitPdf);
+
+                    await _emailService.SendEmailWithAttachmentAsync(
+                        recipientEmail, 
+                         $"Nouveau BDC {order.OrderNumber} - {postName} - {DateTime.Now:dd/MM/yyyy}",
+                         $"Veuillez trouver ci-joint le bon de commande pour le poste {post.Designation}.",
+                         splitPdf,
+                         splitFileName
+                    );
+                    
+                    Console.WriteLine($"[INFO] Email envoyé au poste {postName} ({recipientEmail})");
                 }
 
                 var fullDocument = new BonDeCommandeDocument(dto);
                 var fullPdf = fullDocument.GeneratePdf();
+                
+                var fullFileName = $"commande_{order.OrderNumber}_Complet.pdf";
+                if (!userAttachments.ContainsKey(fullFileName))
+                    userAttachments.Add(fullFileName, fullPdf);
 
                 if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
                 {
                     try 
                     {
-                        Console.WriteLine($"[INFO] Sending user copy to {user.Email}");
-                        await _emailService.SendEmailWithAttachmentAsync(
+                        Console.WriteLine($"[INFO] Sending user copy (with {userAttachments.Count} files) to {user.Email}");
+                        await _emailService.SendEmailWithAttachmentsAsync(
                             user.Email,
                             $"Confirmation de votre commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
-                            $"<p>Bonjour {user.Name},</p><p>Votre commande <strong>{order.OrderNumber}</strong> a bien été enregistrée.</p><p>Vous trouverez le récapitulatif complet en pièce jointe.</p>",
-                            fullPdf,
-                            $"commande_{order.OrderNumber}_client.pdf"
+                            $"<p>Bonjour {user.Name},</p><p>Votre commande <strong>{order.OrderNumber}</strong> a bien été enregistrée.</p><p>Vous trouverez ci-joint le récapitulatif complet ainsi que les bons de commande transmis aux différents postes.</p>",
+                            userAttachments
                         );
                     }
                     catch (Exception ex)
