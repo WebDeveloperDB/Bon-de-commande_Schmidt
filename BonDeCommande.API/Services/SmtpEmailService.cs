@@ -19,6 +19,12 @@ namespace BonDeCommande.API.Services
 
         public async Task SendEmailWithAttachmentAsync(string toEmail, string subject, string body, byte[] attachment, string fileName)
         {
+            var attachments = new Dictionary<string, byte[]> { { fileName, attachment } };
+            await SendEmailWithAttachmentsAsync(toEmail, subject, body, attachments);
+        }
+
+        public async Task SendEmailWithAttachmentsAsync(string toEmail, string subject, string body, Dictionary<string, byte[]> attachments)
+        {
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
             message.To.Add(new MailboxAddress("", toEmail));
@@ -29,7 +35,11 @@ namespace BonDeCommande.API.Services
                 HtmlBody = body
             };
 
-            builder.Attachments.Add(fileName, attachment);
+            foreach (var kvp in attachments)
+            {
+                builder.Attachments.Add(kvp.Key, kvp.Value);
+            }
+
             message.Body = builder.ToMessageBody();
 
             using var client = new SmtpClient();
@@ -45,7 +55,7 @@ namespace BonDeCommande.API.Services
                 await client.SendAsync(message);
                 await client.DisconnectAsync(true);
                 
-                _logger.LogInformation("Email envoyé avec succès à {toEmail}", toEmail);
+                _logger.LogInformation("Email avec {Count} pièce(s) jointe(s) envoyé avec succès à {toEmail}", attachments.Count, toEmail);
             }
             catch (Exception ex)
             {

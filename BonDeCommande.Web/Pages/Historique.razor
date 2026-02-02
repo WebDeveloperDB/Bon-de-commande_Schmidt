@@ -247,14 +247,31 @@
     private List<OrderSummaryDto> _filteredOrdersCache = new();
     private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
 
+@using Microsoft.AspNetCore.Components.Authorization
+    [Inject]
+    public required AuthenticationStateProvider AuthProvider { get; set; }
+
+    private string _currentUserName = string.Empty;
+
     protected override async Task OnInitializedAsync()
     {
         _isLoading = true;
+        
+        var authState = await AuthProvider.GetAuthenticationStateAsync();
+        if (authState.User.Identity?.IsAuthenticated == true)
+        {
+            _currentUserName = authState.User.Identity.Name ?? string.Empty;
+        }
+
         _statusOptions = new List<StatusOption>
         {
             new StatusOption { Label = "Tous", Value = -1 },
             new StatusOption { Label = "Livre", Value = (int)OrderStatus.Delivered },
-            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled }
+            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled },
+            new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
+            new StatusOption { Label = "En preparation", Value = (int)OrderStatus.Preparing },
+            new StatusOption { Label = "Pret", Value = (int)OrderStatus.Ready },
+            new StatusOption { Label = "Bloque", Value = (int)OrderStatus.Blocked }
         };
 
         try
@@ -291,10 +308,10 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
-        // Base filter: Only Completed orders (Delivered, Canceled)
-        if (order.Status != OrderStatus.Delivered && order.Status != OrderStatus.Canceled)
+        if (!string.IsNullOrEmpty(_currentUserName) && 
+            !string.Equals(order.RequestedBy, _currentUserName, StringComparison.OrdinalIgnoreCase))
         {
-            return false;
+             return false;
         }
 
         // Status filter
@@ -309,8 +326,7 @@
             return true;
         }
 
-        return order.OrderNumber.Contains(_searchText, StringComparison.OrdinalIgnoreCase)
-            || order.RequestedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
+        return order.OrderNumber.Contains(_searchText, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task ResetFilters()

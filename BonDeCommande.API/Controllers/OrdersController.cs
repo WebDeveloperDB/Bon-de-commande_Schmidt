@@ -250,6 +250,29 @@ namespace BonDeCommande.API.Controllers
 
                     await _emailService.SendEmailAsync(adminEmail, subject, body);
 
+                    if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
+                    {
+                        try 
+                        {
+                            var subjectUser = $"ALERTE : Votre commande {blockedOrder.OrderNumber} est bloquée";
+                            var bodyUser = $@"
+                                <h3>Votre commande a été bloquée</h3>
+                                <p>Bonjour {user.Name},</p>
+                                <p>Votre commande <strong>{blockedOrder.OrderNumber}</strong> ne peut pas être traitée automatiquement car certains articles n'ont pas de poste de préparation configuré :</p>
+                                <ul>
+                                    {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
+                                </ul>
+                                <p>Un administrateur a été notifié et traitera votre commande manuellement ou vous recontactera.</p>
+                            ";
+
+                            await _emailService.SendEmailAsync(user.Email, subjectUser, bodyUser);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[WARNING] Failed to send user blocked alert: {ex.Message}");
+                        }
+                    }
+
                     // Et on renvoie une erreur au client pour qu'il sache pourquoi ça ne passe pas.
                     return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
                 }
@@ -298,6 +321,8 @@ namespace BonDeCommande.API.Controllers
                 foreach(var art in articles) Console.WriteLine($"[DEBUG] Art: {art.Reference}, Post: {art.PreparationPost?.Designation ?? "NULL"} (ID: {art.PreparationPostId})");
                 Console.WriteLine($"[DEBUG] CreatePdf: {groups.Count} groupes de préparation détectés.");
 
+                var userAttachments = new Dictionary<string, byte[]>();
+
                 foreach (var group in groups)
                 {
                     var post = group.First().PreparationPost;
@@ -312,18 +337,66 @@ namespace BonDeCommande.API.Controllers
 
                     if (!groupLines.Any()) continue;
 
-                    await SendSplitOrderEmail(
-                        order.OrderNumber, 
-                        order.CreatedDate, 
-                        post, 
-                        groupLines, 
-                        dto, 
-                        "Nouveau BDC", 
-                        $"Veuillez trouver ci-joint le bon de commande pour le poste {post.Designation}.");
+                    var postName = post.Designation ?? "Inconnu";
+                    var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+                    
+                    var splitDto = new CartPdfDto
+                    {
+                        Site = post.Site?.Name ?? dto.Site,
+                        Workstation = dto.Workstation,
+                        RequestedBy = dto.RequestedBy,
+                        PreparationPost = postName,
+                        Comment = dto.Comment,
+                        CreatedAt = order.CreatedDate,
+                        Lines = groupLines
+                    };
+
+                    var doc = new BonDeCommandeDocument(splitDto);
+                    var splitPdf = doc.GeneratePdf();
+                    var splitFileName = $"commande_{order.OrderNumber}_{postName.Replace(" ", "_")}.pdf";
+
+                    if (!userAttachments.ContainsKey(splitFileName))
+                        userAttachments.Add(splitFileName, splitPdf);
+
+                    await _emailService.SendEmailWithAttachmentAsync(
+                        recipientEmail, 
+                         $"Nouveau BDC {order.OrderNumber} - {postName} - {DateTime.Now:dd/MM/yyyy}",
+                         $"Veuillez trouver ci-joint le bon de commande pour le poste {post.Designation}.",
+                         splitPdf,
+                         splitFileName
+                    );
+                    
+                    Console.WriteLine($"[INFO] Email envoyé au poste {postName} ({recipientEmail})");
                 }
 
                 var fullDocument = new BonDeCommandeDocument(dto);
                 var fullPdf = fullDocument.GeneratePdf();
+                
+                var fullFileName = $"commande_{order.OrderNumber}_Complet.pdf";
+                if (!userAttachments.ContainsKey(fullFileName))
+                    userAttachments.Add(fullFileName, fullPdf);
+
+                if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
+                {
+                    try 
+                    {
+                        Console.WriteLine($"[INFO] Sending user copy (with {userAttachments.Count} files) to {user.Email}");
+                        await _emailService.SendEmailWithAttachmentsAsync(
+                            user.Email,
+                            $"Confirmation de votre commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
+                            $"<p>Bonjour {user.Name},</p><p>Votre commande <strong>{order.OrderNumber}</strong> a bien été enregistrée.</p><p>Vous trouverez ci-joint le récapitulatif complet ainsi que les bons de commande transmis aux différents postes.</p>",
+                            userAttachments
+                        );
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[WARNING] Failed to send user copy: {ex.Message}");
+                    }
+                }
+                else
+                {
+                    Response.Headers.Append("X-Warning", "Aucun email configurer sur votre compte. Vous ne recevrez pas de copie.");
+                }
 
                 Response.Headers.Append("X-Email-Sent-To", "MultipleSites");
 
@@ -502,6 +575,23 @@ namespace BonDeCommande.API.Controllers
                         dto, 
                         "Déblocage BDC", 
                         $"La commande {order.OrderNumber} a été débloquée.");
+                }
+            }
+
+            if (!string.IsNullOrEmpty(order.User?.Email) && order.User.Email.Contains("@"))
+            {
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        order.User.Email,
+                        $"Commande débloquée {order.OrderNumber}",
+                        $"<p>Bonjour {order.User.Name},</p><p>Votre commande <strong>{order.OrderNumber}</strong> a été débloquée par un administrateur et est maintenant en cours de traitement.</p>"
+                    );
+                    Console.WriteLine($"[INFO] Notification de déblocage envoyée à l'utilisateur {order.User.Email}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[WARNING] Failed to send user unblock notification: {ex.Message}");
                 }
             }
 
