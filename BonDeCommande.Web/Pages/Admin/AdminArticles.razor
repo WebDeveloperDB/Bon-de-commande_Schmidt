@@ -81,6 +81,29 @@
                             </div>
                         </EmptyTemplate>
                         <Columns>
+                            <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
+                                Sortable="false">
+                                <Template Context="article">
+                                    <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
+                                        Size="ButtonSize.Medium" Click="@(() => OpenEditArticle(article))" />
+
+                                    @if (article.IsArchived)
+                                    {
+                                        <RadzenButton Icon="unarchive" ButtonStyle="ButtonStyle.Success" Variant="Variant.Text"
+                                            Size="ButtonSize.Medium" Click="@(() => UnarchiveArticle(article))"
+                                            Tooltip="Désarchiver" />
+                                    }
+                                    else
+                                    {
+                                        <RadzenButton Icon="archive" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Text"
+                                            Size="ButtonSize.Medium" Click="@(() => ArchiveArticle(article))"
+                                            Tooltip="Archiver" />
+                                    }
+
+                                    <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                        Size="ButtonSize.Medium" Click="@(() => DeleteArticle(article.Id))" />
+                                </Template>
+                            </RadzenDataGridColumn>
                             <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
                             <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
                                 Width="250px" />
@@ -134,35 +157,7 @@
 
                             <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
                                 Width="150px" />
-                            <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
-                                Sortable="false">
-                                <Template Context="article">
-                                    <button class="btn btn-sm btn-outline-secondary"
-                                        @onclick="() => OpenEditArticle(article)">
-                                        <span class="material-icons" style="font-size: 18px;">edit</span>
-                                    </button>
 
-                                    @if (article.IsArchived)
-                                    {
-                                        <button class="btn btn-sm btn-outline-success"
-                                            @onclick="() => UnarchiveArticle(article)" title="Désarchiver">
-                                            <span class="material-icons" style="font-size: 18px;">unarchive</span>
-                                        </button>
-                                    }
-                                    else
-                                    {
-                                        <button class="btn btn-sm btn-outline-warning"
-                                            @onclick="() => ArchiveArticle(article)" title="Archiver">
-                                            <span class="material-icons" style="font-size: 18px;">archive</span>
-                                        </button>
-                                    }
-
-                                    <button class="btn btn-sm btn-outline-danger"
-                                        @onclick="() => DeleteArticle(article.Id)">
-                                        <span class="material-icons" style="font-size: 18px;">delete</span>
-                                    </button>
-                                </Template>
-                            </RadzenDataGridColumn>
                         </Columns>
                     </RadzenDataGrid>
                 </div>

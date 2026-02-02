@@ -57,6 +57,15 @@
                     </div>
                 </EmptyTemplate>
                 <Columns>
+                    <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false"
+                        Sortable="false">
+                        <Template Context="post">
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => OpenEditPosts(post))" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => DeleteWorkPost(post))" />
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="WorkPost" Property="PostCharge" Title="Poste de charge"
                         Width="150px" />
                     <RadzenDataGridColumn TItem="WorkPost" Property="Designation" Title="Désignation" />
@@ -74,15 +83,7 @@
                             }
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false"
-                        Sortable="false">
-                        <Template Context="post">
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditPosts(post)"><span
-                                    class="material-icons" style="font-size: 18px;">edit</span></button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteWorkPost(post))"><span
-                                    class="material-icons" style="font-size: 18px;">delete</span></button>
-                        </Template>
-                    </RadzenDataGridColumn>
+
                 </Columns>
             </RadzenDataGrid>
         </div>

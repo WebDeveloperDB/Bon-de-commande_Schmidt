@@ -44,6 +44,15 @@
                     </div>
                 </EmptyTemplate>
                 <Columns>
+                    <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false"
+                        Sortable="false">
+                        <Template Context="site">
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => OpenEditSite(site))" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => DeleteSite(site.Id))" />
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="Site" Property="Name" Title="Nom" Width="200px" />
                     <RadzenDataGridColumn TItem="Site" Property="Code" Title="Code" Width="100px" />
                     <RadzenDataGridColumn TItem="Site" Property="Location" Title="Emplacement" Width="200px" />
@@ -59,17 +68,7 @@
                             }
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false"
-                        Sortable="false">
-                        <Template Context="site">
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditSite(site)">
-                                <span class="material-icons">edit</span>
-                            </button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteSite(site.Id)">
-                                <span class="material-icons">delete</span>
-                            </button>
-                        </Template>
-                    </RadzenDataGridColumn>
+
                 </Columns>
             </RadzenDataGrid>
         </div>

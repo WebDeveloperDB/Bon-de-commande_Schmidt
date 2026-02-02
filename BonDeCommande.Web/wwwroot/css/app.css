@@ -785,3 +785,101 @@ code {
     margin-top: auto;
     text-align: right;
 }
+
+/* Sidebar Styling to match screenshot */
+.rz-sidebar {
+    background-color: var(--rz-primary) !important;
+    /* Ensure purple background */
+}
+
+.rz-panel-menu {
+    background-color: transparent !important;
+}
+
+/* Menu Items */
+.rz-panel-menu-item {
+    /* Indent separator line to 1rem (16px) to match content padding */
+    background: linear-gradient(to right, transparent 1rem, rgba(255, 255, 255, 0.2) 1rem) bottom no-repeat;
+    background-size: 100% 1px;
+    border-bottom: none !important;
+}
+
+.rz-panel-menu-item-content {
+    justify-content: flex-start !important;
+    padding-left: 1rem !important;
+    /* Force exact 1rem padding to match gradient */
+    padding-right: 1rem !important;
+    padding-top: 1rem !important;
+    /* Match top/bottom padding */
+    padding-bottom: 1rem !important;
+    color: white !important;
+}
+
+.rz-panel-menu-item-icon {
+    /* Ensure icon has no extra margin affecting alignment relative to padding */
+    margin-right: 1rem !important;
+    color: white !important;
+    width: 24px;
+    /* Fix width */
+    text-align: left;
+}
+
+.rz-panel-menu-item-text {
+    flex-grow: 1;
+    text-align: left;
+    color: white !important;
+    font-weight: 500;
+}
+
+/* Hover effect */
+.rz-panel-menu-item:hover .rz-panel-menu-item-content {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Remove default backgrounds/borders if necessary */
+.rz-panel-menu-item-wrapper {
+    background-color: transparent !important;
+}
+
+/* --- ADJUSTMENTS FOR GROUP HEADERS --- */
+
+/* Hide the content of the top-level items (The empty headers) */
+.rz-panel-menu>.rz-panel-menu-item>.rz-panel-menu-item-content {
+    display: none !important;
+}
+
+/* Add spacing between the top-level groups and remove their specific backgrounds */
+.rz-panel-menu>.rz-panel-menu-item {
+    background: none !important;
+    /* Remove the separator line from the group container */
+    margin-bottom: 1.5rem !important;
+    /* Gap between groups */
+}
+
+/* --- FLATTEN NESTED ITEMS (Level 1) --- */
+
+/* Reset indentation for the nested group container */
+.rz-panel-menu .rz-panel-menu-item .rz-navigation-menu,
+.rz-panel-menu .rz-panel-menu-item ul,
+.rz-panel-menu .rz-panel-menu-group {
+    padding-left: 0 !important;
+    margin-left: 0 !important;
+}
+
+/* Ensure Level 1 items (the actual links) behave like top-level items */
+.rz-panel-menu .rz-navigation-item .rz-navigation-item-wrapper,
+.rz-panel-menu .rz-panel-menu-item .rz-panel-menu-item {
+    /* Re-apply the separator gradient */
+    background: linear-gradient(to right, transparent 1rem, rgba(255, 255, 255, 0.2) 1rem) bottom no-repeat !important;
+    background-size: 100% 1px !important;
+    border-bottom: none !important;
+    margin: 0 !important;
+}
+
+/* Force content alignment for Level 1 */
+.rz-panel-menu .rz-navigation-item .rz-navigation-item-link,
+.rz-panel-menu .rz-panel-menu-item .rz-panel-menu-item-content {
+    padding-left: 1rem !important;
+    /* Reset any indentation added by Radzen */
+    padding-right: 1rem !important;
+}

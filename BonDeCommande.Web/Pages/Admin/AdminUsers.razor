@@ -58,6 +58,15 @@
                     </div>
                 </EmptyTemplate>
                 <Columns>
+                    <RadzenDataGridColumn TItem="User" Title="Actions" Width="100px" Filterable="false"
+                        Sortable="false">
+                        <Template Context="user">
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => EditUser(user))" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => DeleteUser(user))" />
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="User" Property="Name" Title="Nom" Width="250px">
                         <Template Context="user">
                             <div class="d-flex align-items-center">
@@ -85,15 +94,7 @@
                             }
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="User" Title="Actions" Width="100px" Filterable="false"
-                        Sortable="false">
-                        <Template Context="user">
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUser(user)"><span
-                                    class="material-icons" style="font-size: 18px;">edit</span></button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span
-                                    class="material-icons" style="font-size: 18px;">delete</span></button>
-                        </Template>
-                    </RadzenDataGridColumn>
+
                 </Columns>
             </RadzenDataGrid>
         </div>
