@@ -49,7 +49,7 @@ public class Program
 
         builder.Services.AddApiAuthorization();
         builder.Services.AddAuthorizationCore();
-        builder.Services.AddScoped<AuthenticationStateProvider, ServerAuthenticationStateProvider>();
+        builder.Services.AddScoped<AuthenticationStateProvider, TestAuthenticationStateProvider>();
 
 
 
@@ -57,6 +57,14 @@ public class Program
 
         builder.Services.AddScoped<MesClient>(x =>
             {
+                var js = (IJSInProcessRuntime)x.GetRequiredService<IJSRuntime>();
+                string? role = js.Invoke<string>("localStorage.getItem", "SimulatedRole");
+
+                if (string.IsNullOrEmpty(role))
+                {
+                    role = "Administrateur";
+                }
+
                 Guid appGuid = Guid.Parse(appId);
                 int appIdInt = 1;
                 MesClient mc = new MesClient(new WebStorage(x.GetRequiredService<IJSRuntime>(), "JWT"), authUri, appId, mock: true);
@@ -67,11 +75,15 @@ public class Program
                 subMenus.Add(new SubMenu() { Id = 1, Order = 1, Description = "Catalogue", Link = "/catalogue", Icon = "inventory_2" });
                 // BDC-120: Route "Panier" supprimée (panier intégré dans le catalogue)
                 subMenus.Add(new SubMenu() { Id = 3, Order = 3, Description = "Historique", Link = "/historique", Icon = "history" });
-                subMenus.Add(new SubMenu() { Id = 4, Order = 4, Description = "Gestionnaire", Link = "/manager/orders", Icon = "view_list" });
+                
+                if (role == "Gestionnaire" || role == "Administrateur")
+                {
+                    subMenus.Add(new SubMenu() { Id = 4, Order = 4, Description = "Gestionnaire", Link = "/manager/orders", Icon = "view_list" });
+                }
 
                 mc.AddMockMenus(new Menu() { ApplicationId = appIdInt, Order = 1, Description = "Commandes", SubMenus = subMenus });
 
-                mc.AddMockRole("Administrateur");
+                mc.AddMockRole(role);
                 return mc;
             }
         );

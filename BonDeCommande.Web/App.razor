@@ -3,7 +3,10 @@
         <Found Context="routeData">
             <AuthorizeRouteView RouteData="@routeData" DefaultLayout="@typeof(MesFilledSimpleLayout)">
                 <NotAuthorized>
-                    <p role="alert">Not Authorized</p>
+                    <div style="padding: 2rem; text-align: center;">
+                        <h3 class="text-danger">Accès refusé</h3>
+                        <p>Vous n'avez pas les permissions nécessaires pour accéder à cette page.</p>
+                    </div>
                 </NotAuthorized>
             </AuthorizeRouteView>
             <FocusOnNavigate RouteData="@routeData" Selector="h1" />

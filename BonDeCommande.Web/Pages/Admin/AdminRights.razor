@@ -1,4 +1,5 @@
 @page "/admin/rights"
+@attribute [Authorize(Roles = "Administrateur")]
 @inherits MESPage
 @using BonDeCommande.Shared.Models
 @using BonDeCommande.Web.Services

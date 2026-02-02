@@ -1,0 +1,78 @@
+@page "/dev/roles"
+@using Microsoft.JSInterop
+@using BonDeCommande.Web.Services
+@using BonDeCommande.Shared.Models
+@inject IJSRuntime JSRuntime
+@inject NavigationManager Navigation
+@inject UserService UserService
+
+<h3>Sélecteur d'Utilisateur (Dev)</h3>
+
+<div class="row">
+    <div class="col-md-6">
+        <RadzenCard>
+            <div class="mb-3">
+                <RadzenLabel Text="Choisir l'utilisateur simulé :" Component="UserSelect" />
+                @if (users == null)
+                {
+                    <p>Chargement des utilisateurs...</p>
+                }
+                else
+                {
+                    <RadzenDropDown @bind-Value="selectedUser" Data="@users" Name="UserSelect" Style="width: 100%;" 
+                                    TextProperty="Name" TValue="User"
+                                    AllowClear="false" Placeholder="Sélectionner un utilisateur">
+                        <Template Context="u">
+                            @((u as User)?.Name) <span style="font-size: 0.8em; color: gray;">(@((u as User)?.Role?.Name ?? "Aucun rôle"))</span>
+                        </Template>
+                    </RadzenDropDown>
+                }
+            </div>
+            
+            <div class="alert alert-info">
+                @if (selectedUser != null)
+                {
+                   <span>Rôle qui sera appliqué : <strong>@selectedUser.Role?.Name</strong></span> 
+                }
+                else
+                {
+                    <span>Veuillez sélectionner un utilisateur.</span>
+                }
+            </div>
+
+            <RadzenButton Text="Appliquer et Recharger" Click="@ApplyRole" ButtonStyle="ButtonStyle.Primary" Disabled="@(selectedUser == null)" />
+        </RadzenCard>
+    </div>
+</div>
+
+<div class="mt-3">
+    <p>Rôle simulé actuel : <strong>@currentRoleName</strong></p>
+</div>
+
+@code {
+    User? selectedUser;
+    List<User>? users;
+    string currentRoleName = "Inconnu";
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Fetch current role
+        currentRoleName = await JSRuntime.InvokeAsync<string>("localStorage.getItem", "SimulatedRole");
+        if (string.IsNullOrEmpty(currentRoleName)) currentRoleName = "Administrateur (Défaut)";
+
+        // Fetch users from API
+        users = await UserService.GetUsersAsync();
+    }
+
+    async Task ApplyRole()
+    {
+        if (selectedUser != null && selectedUser.Role != null)
+        {
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "SimulatedRole", selectedUser.Role.Name);
+            // We also save the user name for potential future use or display
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "SimulatedUserName", selectedUser.Name);
+            
+            Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+        }
+    }
+}

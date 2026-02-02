@@ -1,4 +1,5 @@
 @page "/admin/sites"
+@attribute [Authorize(Roles = "Administrateur")]
 @inherits MESPage
 @using BonDeCommande.Shared.Models
 @using BonDeCommande.Web.Services
@@ -19,23 +20,26 @@
             </div>
             <div class="bdc-cart-summary d-flex gap-2 align-items-center">
                 <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAddSite" />
-                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary" Click="ImportExcel" />
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
+                    Click="ImportExcel" />
                 <InputFile OnChange="@UploadFiles" id="fileInput" style="display:none;" accept=".xlsx, .xls" />
             </div>
         </div>
 
         <div class="bdc-toolbar mb-3">
-             <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                        Placeholder="Rechercher nom ou code" Style="width: 320px" />
+            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                Placeholder="Rechercher nom ou code" Style="width: 320px" />
         </div>
 
         <div class="desktop-view">
-            <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="true" PageSize="10"
-                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                            ColumnWidth="150px">
-                 <EmptyTemplate>
+            <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="@FilteredSites.Any()" PageSize="10"
+                PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
+                PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading" AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px">
+                <EmptyTemplate>
                     <div style="text-align: center; padding: 2rem;">
-                        <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
                         <div style="color: var(--rz-text-disabled-color);">Aucun site trouvé</div>
                     </div>
                 </EmptyTemplate>
@@ -55,7 +59,8 @@
                             }
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                    <RadzenDataGridColumn TItem="Site" Title="Actions" Width="100px" Filterable="false"
+                        Sortable="false">
                         <Template Context="site">
                             <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditSite(site)">
                                 <span class="material-icons">edit</span>
@@ -73,7 +78,8 @@
             @if (!FilteredSites.Any())
             {
                 <div style="text-align: center; padding: 2rem;">
-                    <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                    <RadzenIcon Icon="search_off"
+                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
                     <div style="color: var(--rz-text-disabled-color);">Aucun site trouvé</div>
                 </div>
             }
@@ -110,23 +116,23 @@
                         </div>
 
                         <div class="user-actions">
-                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => OpenEditSite(site))" Style="flex: 1" />
-                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => DeleteSite(site.Id))" Style="flex: 1" />
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined"
+                                Size="ButtonSize.Medium" Click="@(() => OpenEditSite(site))" Style="flex: 1" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined"
+                                Size="ButtonSize.Medium" Click="@(() => DeleteSite(site.Id))" Style="flex: 1" />
                         </div>
                     </div>
                 }
 
                 <!-- Mobile Pagination -->
                 <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
-                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                         Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
                     <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
-                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                         Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
                 </div>
             }
         </div>
     </section>
 </div>
-
-
