@@ -308,6 +308,7 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
+        if (!string.IsNullOrEmpty(_currentUserName) && 
             !string.Equals(order.RequestedBy, _currentUserName, StringComparison.OrdinalIgnoreCase))
         {
              return false;
