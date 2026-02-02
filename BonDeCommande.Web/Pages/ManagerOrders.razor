@@ -1,6 +1,7 @@
 @page "/manager/orders"
 @using Radzen
 @using Radzen.Blazor
+@attribute [Authorize(Roles = "Gestionnaire, Administrateur")]
 @using BonDeCommande.Shared.Models
 @using BonDeCommande.Web.Services
 @inherits MESPage
