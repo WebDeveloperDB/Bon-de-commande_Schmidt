@@ -393,6 +393,10 @@ namespace BonDeCommande.API.Controllers
                         Console.WriteLine($"[WARNING] Failed to send user copy: {ex.Message}");
                     }
                 }
+                else
+                {
+                    Response.Headers.Append("X-Warning", "Aucun email configurer sur votre compte. Vous ne recevrez pas de copie.");
+                }
 
                 Response.Headers.Append("X-Email-Sent-To", "MultipleSites");
 
@@ -571,6 +575,23 @@ namespace BonDeCommande.API.Controllers
                         dto, 
                         "Déblocage BDC", 
                         $"La commande {order.OrderNumber} a été débloquée.");
+                }
+            }
+
+            if (!string.IsNullOrEmpty(order.User?.Email) && order.User.Email.Contains("@"))
+            {
+                try
+                {
+                    await _emailService.SendEmailAsync(
+                        order.User.Email,
+                        $"Commande débloquée {order.OrderNumber}",
+                        $"<p>Bonjour {order.User.Name},</p><p>Votre commande <strong>{order.OrderNumber}</strong> a été débloquée par un administrateur et est maintenant en cours de traitement.</p>"
+                    );
+                    Console.WriteLine($"[INFO] Notification de déblocage envoyée à l'utilisateur {order.User.Email}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[WARNING] Failed to send user unblock notification: {ex.Message}");
                 }
             }
 

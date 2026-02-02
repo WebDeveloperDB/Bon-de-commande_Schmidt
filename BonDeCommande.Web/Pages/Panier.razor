@@ -237,14 +237,35 @@
             }
             else
             {
-                var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
-                var summary = severity == NotificationSeverity.Success ? "Succès" : "Attention";
-                _message = result.ErrorMessage ?? "Commande envoyée avec succès ! Redirection vers le catalogue...";
+                Notification.Notify(new NotificationMessage 
+                { 
+                    Severity = NotificationSeverity.Success, 
+                    Summary = "Succès", 
+                    Detail = "Commande envoyée avec succès !", 
+                    Duration = 4000 
+                });
 
-                Notification.Notify(new NotificationMessage { Severity = severity, Summary = summary, Detail = _message, Duration = 6000 });
+                if (!string.IsNullOrEmpty(result.ErrorMessage))
+                {
+                     Notification.Notify(new NotificationMessage 
+                     { 
+                        Severity = NotificationSeverity.Warning, 
+                        Summary = "Attention", 
+                        Detail = result.ErrorMessage, 
+                        Duration = 8000
+                     });
+                     
+                     _message = $"Commande validée avec avertissement : {result.ErrorMessage}";
+                     _isError = false; 
+                }
+                else
+                {
+                    _message = "Commande envoyée avec succès ! Redirection vers le catalogue...";
+                    _isError = false;
+                }
 
                 Cart.Clear();
-                _isError = !string.IsNullOrEmpty(result.ErrorMessage);
+                Cart.LastOrderMessage = _message;
                 _isLoading = false;
                 StateHasChanged();
 

@@ -29,6 +29,7 @@ public sealed class CartState
     public string PreparationPost { get; set; } = "Préparation";
     public string RequestedBy { get; set; } = "Utilisateur";
     public string? Comment { get; set; }
+    public string? LastOrderMessage { get; set; }
 
     public int TotalLines => _lines.Count;
     public decimal TotalQuantity => _lines.Sum(l => l.Quantity);

@@ -109,7 +109,7 @@ builder.Services.AddCors(options =>
         builder.WithOrigins("https://localhost:7080", "http://localhost:5288")
         .AllowAnyHeader()
         .AllowAnyMethod()
-        .WithExposedHeaders("X-Email-Sent-To", "Content-Disposition");
+        .WithExposedHeaders("X-Email-Sent-To", "Content-Disposition", "X-Warning");
     });
 });
 
