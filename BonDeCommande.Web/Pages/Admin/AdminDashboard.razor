@@ -5,48 +5,51 @@
 
 <PageTitle>Administration</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Administration</h1>
-</div>
+<div class="bdc-page">
+    <section class="bdc-section">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h1>Administration</h1>
+        </div>
 
+        <!-- Overview Cards -->
+        <div class="row g-3">
+            <!-- Articles Card -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card h-100 shadow-sm text-center p-4">
+                    <span class="material-icons mb-3" style="font-size: 48px; color: #6200ea;">inventory_2</span>
+                    <h3>Articles</h3>
+                    <p>Gérer le catalogue articles.</p>
+                    <a href="admin/articles" class="btn btn-outline-primary mt-auto">Gérer</a>
+                </div>
+            </div>
+            <!-- Users Card -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card h-100 shadow-sm text-center p-4">
+                    <span class="material-icons mb-3" style="font-size: 48px; color: #03a9f4;">group</span>
+                    <h3>Utilisateurs</h3>
+                    <p>Gérer les comptes utilisateurs.</p>
+                    <a href="admin/users" class="btn btn-outline-primary mt-auto">Gérer</a>
+                </div>
+            </div>
 
-<!-- Overview Cards -->
-<div class="row">
-    <!-- Articles Card -->
-    <div class="col-md-3 mb-4">
-        <div class="card h-100 shadow-sm text-center p-4">
-            <span class="material-icons mb-3" style="font-size: 48px; color: #6200ea;">inventory_2</span>
-            <h3>Articles</h3>
-            <p>Gérer le catalogue articles.</p>
-            <a href="admin/articles" class="btn btn-outline-primary mt-auto">Gérer</a>
+             <!-- Posts Card -->
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card h-100 shadow-sm text-center p-4">
+                    <span class="material-icons mb-3" style="font-size: 48px; color: #ff9800;">store</span>
+                    <h3>Postes</h3>
+                    <p>Gérer les lieux.</p>
+                    <a href="admin/posts" class="btn btn-outline-primary mt-auto">Gérer</a>
+                </div>
+            </div>
+            
+            <div class="col-12 col-sm-6 col-xl-3">
+                <div class="card h-100 shadow-sm text-center p-4">
+                    <span class="material-icons mb-3" style="font-size: 48px; color: #e91e63;">location_on</span>
+                    <h3>Sites</h3>
+                    <p>Gérer les sites.</p>
+                    <a href="admin/sites" class="btn btn-outline-primary mt-auto">Gérer</a>
+                </div>
+            </div>
         </div>
-    </div>
-    <!-- Users Card -->
-    <div class="col-md-3 mb-4">
-        <div class="card h-100 shadow-sm text-center p-4">
-            <span class="material-icons mb-3" style="font-size: 48px; color: #03a9f4;">group</span>
-            <h3>Utilisateurs</h3>
-            <p>Gérer les comptes utilisateurs.</p>
-            <a href="admin/users" class="btn btn-outline-primary mt-auto">Gérer</a>
-        </div>
-    </div>
-
-     <!-- Posts Card -->
-    <div class="col-md-3 mb-4">
-        <div class="card h-100 shadow-sm text-center p-4">
-            <span class="material-icons mb-3" style="font-size: 48px; color: #ff9800;">store</span>
-            <h3>Postes</h3>
-            <p>Gérer les lieux.</p>
-            <a href="admin/posts" class="btn btn-outline-primary mt-auto">Gérer</a>
-        </div>
-    </div>
-    
-    <div class="col-md-3 mb-4">
-        <div class="card h-100 shadow-sm text-center p-4">
-            <span class="material-icons mb-3" style="font-size: 48px; color: #e91e63;">location_on</span>
-            <h3>Sites</h3>
-            <p>Gérer les sites.</p>
-            <a href="admin/sites" class="btn btn-outline-primary mt-auto">Gérer</a>
-        </div>
-    </div>
+    </section>
 </div>

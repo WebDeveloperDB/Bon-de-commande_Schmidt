@@ -88,45 +88,127 @@
                 Click="ResetFilters" />
         </div>
 
-        <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
-            IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
-            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
-            ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
-            EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
-            ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou"
-            LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
-            GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
-            IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
-            <EmptyTemplate>
+        <div class="desktop-view">
+            <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto"
+                AllowPaging="@FilteredArticles.Any()" IsLoading="@_isLoading" PageSize="10"
+                PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
+                PageSizeChanged="@(args => OnPageSizeChanged(args))" AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
+                ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
+                EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
+                ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou"
+                LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
+                GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
+                IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucun articles trouvés</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
+                        Filterable="false" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
+                        Filterable="false" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
+                        Width="190px">
+                        <Template Context="item">
+                            <div>@AvailabilityLabel(item)</div>
+                            <div class="bdc-muted">@AvailabilityRange(item)</div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site de prod" Width="180px" />
+                    <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
+                        <Template Context="item">
+                            <RadzenButton Text="Ajouter" Icon="add_shopping_cart" Size="ButtonSize.Small"
+                                ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
+                                Click="@(() => AddToCart(item))" />
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </div>
+
+        <div class="mobile-view">
+            @if (_isLoading)
+            {
+                <div class="d-flex justify-content-center p-3">
+                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+                </div>
+            }
+            else if (!FilteredArticles.Any())
+            {
                 <div style="text-align: center; padding: 2rem;">
                     <RadzenIcon Icon="search_off"
                         Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
                     <div style="color: var(--rz-text-disabled-color);">Aucun articles trouvés</div>
                 </div>
-            </EmptyTemplate>
-            <Columns>
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
-                    Filterable="false" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
-                    Filterable="false" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
-                    Width="190px">
-                    <Template Context="item">
-                        <div>@AvailabilityLabel(item)</div>
-                        <div class="bdc-muted">@AvailabilityRange(item)</div>
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site de prod" Width="180px" />
-                <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
-                    <Template Context="item">
-                        <RadzenButton Text="Ajouter" Icon="add_shopping_cart" Size="ButtonSize.Small"
-                            ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
-                            Click="@(() => AddToCart(item))" />
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
+            }
+            else
+            {
+                @foreach (var article in PaginatedArticles)
+                {
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="user-avatar">
+                                @(article.Reference?.Length >= 2 ? article.Reference.Substring(0, 2).ToUpper() : article.Reference ?? "?")
+                            </div>
+                            <div class="user-info">
+                                <div class="user-name">@article.Reference</div>
+                                <div class="user-email">@article.Designation</div>
+                            </div>
+                            <div>
+                                @if (IsAvailable(article, _today))
+                                {
+                                    <span class="badge bg-success">Dispo</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Indispo</span>
+                                }
+                            </div>
+                        </div>
+
+                        <div class="user-details">
+                            <div class="detail-row">
+                                <span class="detail-label">Unité:</span>
+                                <span>@(article.Unit ?? "-")</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Période:</span>
+                                <span>@AvailabilityRange(article)</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Poste prép:</span>
+                                <span>@(article.PreparationPost ?? "-")</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Site prod:</span>
+                                <span>@(article.ProductionSite ?? "-")</span>
+                            </div>
+                        </div>
+
+                        <div class="user-actions">
+                            <RadzenButton Text="Ajouter" Icon="add_shopping_cart" ButtonStyle="ButtonStyle.Primary" 
+                                Variant="Variant.Outlined" Size="ButtonSize.Medium" Style="flex: 1"
+                                Disabled="@(!IsAvailable(article, _today))" Click="@(() => AddToCart(article))" />
+                        </div>
+                    </div>
+                }
+
+                <!-- Mobile Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                    <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
+                </div>
+            }
+        </div>
     </section>
 </div>

@@ -30,66 +30,143 @@
             <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
                 Placeholder="Rechercher nom ou email" Style="width: 320px" />
 
-            <RadzenCheckBox @bind-Value="_onlyActive" />
-            <span>Actifs uniquement</span>
+            <div class="d-flex align-items-center gap-2">
+                <RadzenCheckBox @bind-Value="_onlyActive" Name="cbActive" />
+                <RadzenLabel Component="cbActive" Text="Actifs uniquement" Style="margin: 0" />
+            </div>
 
             <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                 Click="ResetFilters" />
         </div>
 
-        <RadzenDataGrid Data="@FilteredUsers" TItem="User" AllowPaging="true" PageSize="10" IsLoading="@_isLoading"
-            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
-            FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
-            StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
-            NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
-            OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
-            GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
-            IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
-            <EmptyTemplate>
+<div class="desktop-view">
+            <RadzenDataGrid Data="@FilteredUsers" TItem="User" AllowPaging="true" PageSize="10" IsLoading="@_isLoading"
+                AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
+                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                <EmptyTemplate>
+                    <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucun utilisateur trouvé</div>
+                    </div>
+                </EmptyTemplate>
+                <Columns>
+                    <RadzenDataGridColumn TItem="User" Property="Name" Title="Nom" Width="250px">
+                        <Template Context="user">
+                            <div class="d-flex align-items-center">
+                                <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2"
+                                    style="width: 32px; height: 32px;">
+                                    @(user.Name.Length > 1 ? user.Name.Substring(0, 2).ToUpper() : user.Name.ToUpper())
+                                </div>
+                                <div>@user.Name</div>
+                            </div>
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="250px" />
+                    <RadzenDataGridColumn TItem="User" Property="Role.Name" Title="Rôle" Width="150px" />
+                    <RadzenDataGridColumn TItem="User" Property="WorkPost.Designation" Title="Poste" Width="200px" />
+                    <RadzenDataGridColumn TItem="User" Property="Site.Name" Title="Localisation" Width="150px" />
+                    <RadzenDataGridColumn TItem="User" Property="IsActive" Title="Statut" Width="120px">
+                        <Template Context="user">
+                            @if (user.IsActive)
+                            {
+                                <span class="badge bg-success">Actif</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactif</span>
+                            }
+                        </Template>
+                    </RadzenDataGridColumn>
+                    <RadzenDataGridColumn TItem="User" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                        <Template Context="user">
+                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUser(user)"><span
+                                    class="material-icons" style="font-size: 18px;">edit</span></button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span
+                                    class="material-icons" style="font-size: 18px;">delete</span></button>
+                        </Template>
+                    </RadzenDataGridColumn>
+                </Columns>
+            </RadzenDataGrid>
+        </div>
+
+        <div class="mobile-view">
+            @if (_isLoading)
+            {
+                <div class="d-flex justify-content-center p-3">
+                    <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+                </div>
+            }
+            else if (!FilteredUsers.Any())
+            {
                 <div style="text-align: center; padding: 2rem;">
                     <RadzenIcon Icon="search_off"
                         Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
                     <div style="color: var(--rz-text-disabled-color);">Aucun utilisateur trouvé</div>
                 </div>
-            </EmptyTemplate>
-            <Columns>
-                <RadzenDataGridColumn TItem="User" Property="Name" Title="Nom" Width="250px">
-                    <Template Context="user">
-                        <div class="d-flex align-items-center">
-                            <div class="bg-primary text-white rounded-circle d-flex justify-content-center align-items-center me-2"
-                                style="width: 32px; height: 32px;">
+            }
+            else
+            {
+                @foreach (var user in PaginatedUsers)
+                {
+                    <div class="user-card">
+                        <div class="user-card-header">
+                            <div class="user-avatar">
                                 @(user.Name.Length > 1 ? user.Name.Substring(0, 2).ToUpper() : user.Name.ToUpper())
                             </div>
-                            <div>@user.Name</div>
+                            <div class="user-info">
+                                <div class="user-name">@user.Name</div>
+                                <div class="user-email">@user.Email</div>
+                            </div>
+                            <div>
+                                @if (user.IsActive)
+                                {
+                                    <span class="badge bg-success">Actif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactif</span>
+                                }
+                            </div>
                         </div>
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="User" Property="Email" Title="Email" Width="250px" />
-                <RadzenDataGridColumn TItem="User" Property="Role.Name" Title="Rôle" Width="150px" />
-                <RadzenDataGridColumn TItem="User" Property="WorkPost.Designation" Title="Poste" Width="200px" />
-                <RadzenDataGridColumn TItem="User" Property="Site.Name" Title="Localisation" Width="150px" />
-                <RadzenDataGridColumn TItem="User" Property="IsActive" Title="Statut" Width="120px">
-                    <Template Context="user">
-                        @if (user.IsActive)
-                        {
-                            <span class="badge bg-success">Actif</span>
-                        }
-                        else
-                        {
-                            <span class="badge bg-secondary">Inactif</span>
-                        }
-                    </Template>
-                </RadzenDataGridColumn>
-                <RadzenDataGridColumn TItem="User" Title="Actions" Width="100px" Filterable="false" Sortable="false">
-                    <Template Context="user">
-                        <button class="btn btn-sm btn-outline-secondary" @onclick="() => EditUser(user)"><span
-                                class="material-icons" style="font-size: 18px;">edit</span></button>
-                        <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteUser(user))"><span
-                                class="material-icons" style="font-size: 18px;">delete</span></button>
-                    </Template>
-                </RadzenDataGridColumn>
-            </Columns>
-        </RadzenDataGrid>
+
+                        <div class="user-details">
+                            <div class="detail-row">
+                                <span class="detail-label">Rôle:</span>
+                                <span>@if(user.Role != null) { @user.Role.Name } else { <span class="text-muted fst-italic">-</span> }</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Poste:</span>
+                                <span>@if(user.WorkPost != null) { @user.WorkPost.Designation } else { <span class="text-muted fst-italic">-</span> }</span>
+                            </div>
+                            <div class="detail-row">
+                                <span class="detail-label">Localisation:</span>
+                                <span>@if(user.Site != null) { @user.Site.Name } else { <span class="text-muted fst-italic">-</span> }</span>
+                            </div>
+                        </div>
+
+                        <div class="user-actions">
+                             <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => EditUser(user))" Style="flex: 1" />
+                             <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => DeleteUser(user))" Style="flex: 1" />
+                        </div>
+                    </div>
+                }
+
+                <!-- Mobile Pagination -->
+                <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                    <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
+                </div>
+            }
+        </div>
     </section>
 </div>
 
@@ -98,6 +175,8 @@
     private bool _isLoading = false;
     private string _searchText = "";
     private bool _onlyActive = false;
+    private int _mobileCurrentPage = 1;
+    private const int _mobilePageSize = 10;
 
     protected override async Task OnInitializedAsync()
     {
@@ -156,10 +235,17 @@
         }
     }
 
+    private int MobileTotalPages => (int)Math.Ceiling((double)FilteredUsers.Count() / _mobilePageSize);
+
+    private IEnumerable<User> PaginatedUsers => FilteredUsers
+        .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+        .Take(_mobilePageSize);
+
     private async Task ResetFilters()
     {
         _searchText = "";
         _onlyActive = false;
+        _mobileCurrentPage = 1;
         await LoadUsers(true);
         StateHasChanged();
     }
