@@ -325,6 +325,25 @@ namespace BonDeCommande.API.Controllers
                 var fullDocument = new BonDeCommandeDocument(dto);
                 var fullPdf = fullDocument.GeneratePdf();
 
+                if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
+                {
+                    try 
+                    {
+                        Console.WriteLine($"[INFO] Sending user copy to {user.Email}");
+                        await _emailService.SendEmailWithAttachmentAsync(
+                            user.Email,
+                            $"Confirmation de votre commande {order.OrderNumber} - {DateTime.Now:dd/MM/yyyy}",
+                            $"<p>Bonjour {user.Name},</p><p>Votre commande <strong>{order.OrderNumber}</strong> a bien été enregistrée.</p><p>Vous trouverez le récapitulatif complet en pièce jointe.</p>",
+                            fullPdf,
+                            $"commande_{order.OrderNumber}_client.pdf"
+                        );
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[WARNING] Failed to send user copy: {ex.Message}");
+                    }
+                }
+
                 Response.Headers.Append("X-Email-Sent-To", "MultipleSites");
 
                 return File(
