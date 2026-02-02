@@ -37,9 +37,9 @@ namespace BonDeCommande.Web.Pages
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
-        private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
+        private bool _showCartPanel = false;
+        private int _mobilePageSize = 10;
         private int _mobileCurrentPage = 1;
-        private const int _mobilePageSize = 10;
 
         private string? _currentUserWorkPostCharge;
 
@@ -223,14 +223,15 @@ namespace BonDeCommande.Web.Pages
             _isLoading = false;
         }
 
-        private void GoToCart()
-        {
-            Navigation.NavigateTo("/panier");
-        }
-
         private void GoToHistory()
         {
             Navigation.NavigateTo("/historique");
+        }
+
+        
+        private void ToggleCartPanel()
+        {
+            _showCartPanel = !_showCartPanel;
         }
 
         private void GoToCatalogueSection()

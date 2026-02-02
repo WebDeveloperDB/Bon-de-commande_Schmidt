@@ -73,7 +73,7 @@ public class Program
 
                 List<SubMenu> subMenus = new List<SubMenu>();
                 subMenus.Add(new SubMenu() { Id = 1, Order = 1, Description = "Catalogue", Link = "/catalogue", Icon = "inventory_2" });
-                subMenus.Add(new SubMenu() { Id = 2, Order = 2, Description = "Panier", Link = "/panier", Icon = "shopping_cart" });
+                // BDC-120: Route "Panier" supprimée (panier intégré dans le catalogue)
                 subMenus.Add(new SubMenu() { Id = 3, Order = 3, Description = "Historique", Link = "/historique", Icon = "history" });
                 
                 if (role == "Gestionnaire" || role == "Administrateur")
@@ -107,7 +107,6 @@ public class Program
         builder.Services.AddScoped<SitesService>();
 
         MESPage.SetPageInfos(typeof(Home), new PageInfos[] { new PageInfos("inventory_2", "Catalogue") });
-        MESPage.SetPageInfos(typeof(Panier), new PageInfos[] { new PageInfos("shopping_cart", "Panier") }, typeof(Home));
         MESPage.SetPageInfos(typeof(Historique), new PageInfos[] { new PageInfos("history", "Historique") }, typeof(Home));
         MESPage.SetPageInfos(typeof(AdminDashboard), new PageInfos[] { new PageInfos("settings", "Administration") });
         MESPage.SetPageInfos(typeof(AdminArticles), new PageInfos[] { new PageInfos("inventory_2", "Articles") }, typeof(AdminDashboard));
