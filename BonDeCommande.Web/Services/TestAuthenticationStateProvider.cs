@@ -41,7 +41,7 @@ namespace BonDeCommande.Web.Services
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, "Impossible de lire les données utilisateur depuis le localStorage");
+                Console.WriteLine($"Erreur lors de la récupération de l'utilisateur simulé : {ex.Message}");
             }
 
             var identity = new ClaimsIdentity(new[]
