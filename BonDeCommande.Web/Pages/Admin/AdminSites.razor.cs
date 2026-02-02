@@ -14,12 +14,17 @@ namespace BonDeCommande.Web.Pages.Admin
         private List<Site> _sites = new();
         private string _searchText = "";
         private bool _isImporting = false;
+        private bool _isLoading = false;
         private int _mobileCurrentPage = 1;
         private const int _mobilePageSize = 10;
+        private List<Site> _filteredSitesCache = new();
+        private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
 
         protected override async Task OnInitializedAsync()
         {
+            _isLoading = true;
             await LoadSites();
+            _isLoading = false;
         }
 
         private async Task LoadSites()
@@ -38,6 +43,9 @@ namespace BonDeCommande.Web.Pages.Admin
         {
             get
             {
+                if (_isLoading)
+                    return _filteredSitesCache;
+
                 var query = _sites.AsEnumerable();
 
                 if (!string.IsNullOrWhiteSpace(_searchText))
@@ -46,7 +54,8 @@ namespace BonDeCommande.Web.Pages.Admin
                     (s.Name != null && s.Name.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
                     (s.Code != null && s.Code.Contains(_searchText, StringComparison.OrdinalIgnoreCase)));
                 }
-                return query;
+                _filteredSitesCache = query.ToList();
+                return _filteredSitesCache;
             }
         }
 
@@ -191,6 +200,17 @@ namespace BonDeCommande.Web.Pages.Admin
             {
                 _isImporting = false;
             }
+        }
+
+        public async Task OnPageSizeChanged(int pageSize)
+        {
+            _isLoading = true;
+            _filteredSitesCache = new List<Site>();
+            StateHasChanged();
+            await Task.Delay(20);
+            await Task.Delay(500);
+            _filteredSitesCache = FilteredSites.ToList();
+            _isLoading = false;
         }
     }
 }

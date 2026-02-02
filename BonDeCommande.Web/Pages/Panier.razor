@@ -20,8 +20,8 @@
     }
     else
     {
-        <RadzenDataGrid @ref="_grid" Data="@_lines" TItem="CartLineDto" AllowPaging="true" PageSize="10"
-            AllowSorting="true">
+        <RadzenDataGrid @ref="_grid" Data="@PaginatedLines" TItem="CartLineDto" AllowPaging="false"
+            IsLoading="@_isLoadingPagination" AllowSorting="true">
             <Columns>
                 <RadzenDataGridColumn TItem="CartLineDto" Property="Reference" Title="Ref" Width="120px" />
                 <RadzenDataGridColumn TItem="CartLineDto" Property="Designation" Title="Designation" />
@@ -83,6 +83,25 @@
         {
             <div class="bdc-message @(_isError ? "error" : "success")">@_message</div>
         }
+
+        @* Pagination personnalisée en bas *@
+        @if (_lines.Any())
+        {
+            <div class="d-flex justify-content-end align-items-center gap-3 mt-3 p-3 bg-light rounded">
+                <div class="d-flex align-items-center gap-2">
+                    <span>Éléments par page:</span>
+                    <RadzenDropDown @bind-Value="_currentPageSize" Data="@_pageSizeOptions" 
+                        Change="@(args => OnPageSizeChanged(_currentPageSize))" Style="width: 80px;" TValue="int" />
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_currentPage <= 1)" Click="@(() => { _currentPage--; StateHasChanged(); })" />
+                    <span class="text-muted">Page @_currentPage / @TotalPages</span>
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                        Disabled="@(_currentPage >= TotalPages)" Click="@(() => { _currentPage++; StateHasChanged(); })" />
+                </div>
+            </div>
+        }
     }
 </div>
 
@@ -106,8 +125,19 @@
     private string? _message;
     private bool _isError;
     private bool _isLoading;
+    private bool _isLoadingPagination;
     private List<CartLineDto> _lines = new();
+    private List<CartLineDto> _linesCache = new();
     private RadzenDataGrid<CartLineDto>? _grid;
+    private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
+    private int _currentPage = 1;
+    private int _currentPageSize = 10;
+
+    private int TotalPages => (int)Math.Ceiling((double)_lines.Count / _currentPageSize);
+    
+    private IEnumerable<CartLineDto> PaginatedLines => _lines
+        .Skip((_currentPage - 1) * _currentPageSize)
+        .Take(_currentPageSize);
 
     protected override async Task OnInitializedAsync()
     {
@@ -126,6 +156,11 @@
     private void RefreshLines()
     {
         _lines = Cart.Lines.ToList();
+        // Reset à la page 1 si on dépasse le nombre total de pages
+        if (_currentPage > TotalPages && TotalPages > 0)
+        {
+            _currentPage = 1;
+        }
     }
 
     private void OnQuantityChanged(int articleId, decimal value)
@@ -233,6 +268,16 @@
     private void GoToHistory()
     {
         Navigation.NavigateTo("/historique");
+    }
+
+    public async Task OnPageSizeChanged(int pageSize)
+    {
+        _isLoadingPagination = true;
+        _currentPage = 1; // Reset to page 1 when changing page size
+        StateHasChanged();
+        await Task.Delay(20);
+        await Task.Delay(500);
+        _isLoadingPagination = false;
     }
 
     public void Dispose()

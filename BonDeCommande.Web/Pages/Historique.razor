@@ -25,8 +25,11 @@
 
 
         <div class="desktop-view">
-            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" IsLoading="@_isLoading" 
-                AllowSorting="true" AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
+            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="@FilteredOrders.Any()"
+                PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false"
+                PageSizeText="" PagerAlwaysVisible="false" PageSizeChanged="@OnPageSizeChanged"
+                IsLoading="@_isLoading" AllowSorting="true" AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                 FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
                 StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
                 NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
@@ -241,6 +244,8 @@
     private const int _mobilePageSize = 10;
 
     private bool _isLoading = true;
+    private List<OrderSummaryDto> _filteredOrdersCache = new();
+    private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
 
     protected override async Task OnInitializedAsync()
     {
@@ -269,7 +274,12 @@
     {
         get
         {
-            return History.Orders.Where(MatchesFilter).OrderByDescending(o => o.CreatedAt);
+            if (_isLoading)
+                return _filteredOrdersCache;
+
+            var filtered = History.Orders.Where(MatchesFilter).OrderByDescending(o => o.CreatedAt);
+            _filteredOrdersCache = filtered.ToList();
+            return _filteredOrdersCache;
         }
     }
 
@@ -360,5 +370,16 @@
     {
         public string Label { get; set; } = string.Empty;
         public int Value { get; set; }
+    }
+
+    public async Task OnPageSizeChanged(int pageSize)
+    {
+        _isLoading = true;
+        _filteredOrdersCache = new List<OrderSummaryDto>();
+        StateHasChanged();
+        await Task.Delay(20);
+        await Task.Delay(500);
+        _filteredOrdersCache = FilteredOrders.ToList();
+        _isLoading = false;
     }
 }
