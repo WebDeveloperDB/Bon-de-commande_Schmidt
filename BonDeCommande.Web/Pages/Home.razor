@@ -6,64 +6,6 @@
 <PageTitle>Catalogue</PageTitle>
 
 <div class="bdc-page bdc-home">
-    <section class="bdc-hero">
-        <div class="bdc-hero-left">
-            <div class="bdc-kicker">Bon de commande interne</div>
-            <h1>Commandes claires, suivi simple, zero Excel.</h1>
-            <p class="bdc-hero-lead">
-                Creez une demande en quelques clics, envoyez automatiquement le PDF au magasin,
-                et suivez l'avancement sans email manuel.
-            </p>
-            <div class="bdc-hero-actions">
-                <RadzenButton Text="Commander maintenant" Icon="inventory_2" ButtonStyle="ButtonStyle.Primary"
-                    Click="OrderNow" Disabled="@_isLoading" />
-                
-                <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Light" Click="GoToHistory"
-                    Disabled="@_isLoading" />
-            </div>
-
-        </div>
-        <div class="bdc-hero-right">
-            <div class="bdc-stat-grid">
-                <div class="bdc-stat">
-                    <div class="bdc-stat-value">@AvailableArticlesCount</div>
-                    <div class="bdc-muted">Articles disponibles</div>
-                </div>
-                <div class="bdc-stat">
-                    <div class="bdc-stat-value">@PreparationPostCount</div>
-                    <div class="bdc-muted">Postes de preparation</div>
-                </div>
-                <div class="bdc-stat">
-                    <div class="bdc-stat-value">@SoonExpiringCount</div>
-                    <div class="bdc-muted">Fin de periode &lt; 7j</div>
-                </div>
-            </div>
-            <div class="bdc-steps">
-                <div class="bdc-step">
-                    <span class="bdc-step-index">1</span>
-                    <div>
-                        <div class="bdc-step-title">Choisir</div>
-                        <div class="bdc-muted">Articles autorises, periode active</div>
-                    </div>
-                </div>
-                <div class="bdc-step">
-                    <span class="bdc-step-index">2</span>
-                    <div>
-                        <div class="bdc-step-title">Valider</div>
-                        <div class="bdc-muted">PDF genere, email automatique</div>
-                    </div>
-                </div>
-                <div class="bdc-step">
-                    <span class="bdc-step-index">3</span>
-                    <div>
-                        <div class="bdc-step-title">Suivre</div>
-                        <div class="bdc-muted">Historique par poste et statut</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
     <section id="catalogue" class="bdc-section">
         <div class="bdc-header">
             <div>
@@ -74,6 +16,13 @@
             <div class="bdc-cart-summary d-flex gap-2 align-items-center">
                 <span class="bdc-muted">Lignes: @Cart.TotalLines</span>
                 <span class="bdc-muted">Quantite: @Cart.TotalQuantity</span>
+                
+                <RadzenButton Text="Commander maintenant" Icon="inventory_2" ButtonStyle="ButtonStyle.Primary"
+                    Click="OrderNow" Disabled="@_isLoading" />
+                
+                <RadzenButton Text="Historique" Icon="history" ButtonStyle="ButtonStyle.Secondary"
+                    Click="GoToHistory" Disabled="@_isLoading" />
+                
                 <RadzenButton Text="@(_showCartPanel ? "Masquer le panier" : "Afficher le panier")" 
                     Icon="shopping_cart" 
                     ButtonStyle="ButtonStyle.Primary"
