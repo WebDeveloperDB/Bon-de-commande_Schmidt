@@ -118,7 +118,7 @@ namespace BonDeCommande.Web.Layout
 
 
                 // [AJOUT] Menu Administrateur (Simulé)
-                // TODO: Ajouter une vérification de droits réelle ici (ex: if user.IsAdmin)
+                if (ClaimsIdentity != null && ClaimsIdentity.Claims.Any(c => c.Value == "Administrateur"))
                 {
                     SideBarMenu adminMenu = new SideBarMenu("settings", "Administration", ""); 
                     var adminPages = new List<PageInfos>
@@ -254,9 +254,9 @@ namespace BonDeCommande.Web.Layout
         //TODO:swap call between Asyns & Sync depending needs
         protected override async Task OnInitializedAsync()
         {
+            await GetIdentity();
             await GetApplication();
             await GetAndUpdateMenu();
-            await GetIdentity();
             await base.OnInitializedAsync();
             await Logger.SendDebug("Initialized Async OK");
             _initialized = true;
