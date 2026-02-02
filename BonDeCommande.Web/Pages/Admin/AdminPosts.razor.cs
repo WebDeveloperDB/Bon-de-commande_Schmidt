@@ -24,10 +24,14 @@ namespace BonDeCommande.Web.Pages.Admin
         private bool _onlyActive = false;
         private int _mobileCurrentPage = 1;
         private const int _mobilePageSize = 10;
+        private List<WorkPost> _filteredPostsCache = new();
+        private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
 
         protected override async Task OnInitializedAsync()
         {
+            _isLoading = true;
             await LoadWorkPosts();
+            _isLoading = false;
             await base.OnInitializedAsync();
         }
 
@@ -60,6 +64,9 @@ namespace BonDeCommande.Web.Pages.Admin
         {
             get
             {
+                if (_isLoading)
+                    return _filteredPostsCache;
+
                 var query = _workPosts.AsEnumerable();
 
                 if (_onlyActive)
@@ -76,7 +83,8 @@ namespace BonDeCommande.Web.Pages.Admin
                    );
                 }
 
-                return query;
+                _filteredPostsCache = query.ToList();
+                return _filteredPostsCache;
             }
         }
 
@@ -206,6 +214,17 @@ namespace BonDeCommande.Web.Pages.Admin
             {
                 _isImporting = false;
             }
+        }
+
+        public async Task OnPageSizeChanged(int pageSize)
+        {
+            _isLoading = true;
+            _filteredPostsCache = new List<WorkPost>();
+            StateHasChanged();
+            await Task.Delay(20);
+            await Task.Delay(500);
+            _filteredPostsCache = FilteredPosts.ToList();
+            _isLoading = false;
         }
     }
 }

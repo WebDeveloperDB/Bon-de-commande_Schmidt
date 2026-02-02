@@ -39,14 +39,16 @@
         </div>
 
         <div class="desktop-view">
-            <RadzenDataGrid Data="@FilteredPosts" TItem="WorkPost" AllowPaging="true" PageSize="10" IsLoading="@_isLoading"
-                AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px"
-                FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
-                StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
-                NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
-                OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
-                GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
-                IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+            <RadzenDataGrid Data="@FilteredPosts" TItem="WorkPost" AllowPaging="@FilteredPosts.Any()" PageSize="10"
+                PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
+                PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading" AllowFiltering="true"
+                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
+                ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
+                EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
+                ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou"
+                LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
+                GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
+                IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
                 <EmptyTemplate>
                     <div style="text-align: center; padding: 2rem;">
                         <RadzenIcon Icon="search_off"
@@ -55,7 +57,8 @@
                     </div>
                 </EmptyTemplate>
                 <Columns>
-                    <RadzenDataGridColumn TItem="WorkPost" Property="PostCharge" Title="Poste de charge" Width="150px" />
+                    <RadzenDataGridColumn TItem="WorkPost" Property="PostCharge" Title="Poste de charge"
+                        Width="150px" />
                     <RadzenDataGridColumn TItem="WorkPost" Property="Designation" Title="Désignation" />
                     <RadzenDataGridColumn TItem="WorkPost" Property="Site.Name" Title="Localisation" Width="180px" />
                     <RadzenDataGridColumn TItem="WorkPost" Property="Phone" Title="Téléphone" Width="150px" />
@@ -106,7 +109,8 @@
                     <div class="user-card">
                         <div class="user-card-header">
                             <div class="user-avatar">
-                                @(post.Designation?.Length > 1 ? post.Designation.Substring(0, 2).ToUpper() : post.Designation?.ToUpper() ?? "?")
+                                @(post.Designation?.Length > 1 ? post.Designation.Substring(0, 2).ToUpper() :
+                                                        post.Designation?.ToUpper() ?? "?")
                             </div>
                             <div class="user-info">
                                 <div class="user-name">@post.Designation</div>
@@ -136,18 +140,20 @@
                         </div>
 
                         <div class="user-actions">
-                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => OpenEditPosts(post))" Style="flex: 1" />
-                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined" Size="ButtonSize.Medium" Click="@(() => DeleteWorkPost(post))" Style="flex: 1" />
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined"
+                                Size="ButtonSize.Medium" Click="@(() => OpenEditPosts(post))" Style="flex: 1" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined"
+                                Size="ButtonSize.Medium" Click="@(() => DeleteWorkPost(post))" Style="flex: 1" />
                         </div>
                     </div>
                 }
 
                 <!-- Mobile Pagination -->
                 <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
-                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                    <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                         Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
                     <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
-                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small" 
+                    <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
                         Disabled="@(_mobileCurrentPage >= MobileTotalPages)" Click="@(() => _mobileCurrentPage++)" />
                 </div>
             }

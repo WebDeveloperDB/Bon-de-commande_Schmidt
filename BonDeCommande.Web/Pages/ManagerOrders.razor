@@ -28,8 +28,10 @@
 
 
         <div class="desktop-view">
-            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="true" PageSize="10" IsLoading="@_isLoading" 
-                    AllowSorting="true" AllowFiltering="true"
+            <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="@FilteredOrders.Any()"
+                    PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false"
+                    PageSizeText="" PagerAlwaysVisible="false" PageSizeChanged="@OnPageSizeChanged"
+                    IsLoading="@_isLoading" AllowSorting="true" AllowFiltering="true"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                     FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
                     StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
@@ -244,12 +246,14 @@
     public required IJSRuntime JSRuntime { get; set; }
 
     private bool _isLoading = true;
-    private IEnumerable<OrderSummaryDto> _filteredOrders = new List<OrderSummaryDto>(); // Kept for backward compat layout if needed but property access preferred
+    private IEnumerable<OrderSummaryDto> _filteredOrders = new List<OrderSummaryDto>();
+    private List<OrderSummaryDto> _filteredOrdersCache = new();
     private string _searchText = "";
     private int _statusFilter = -1;
     private List<StatusOption> _statusOptions = new();
     private int _mobileCurrentPage = 1;
     private const int _mobilePageSize = 10;
+    private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
 
     protected override async Task OnInitializedAsync()
     {
@@ -280,7 +284,12 @@
     {
         get
         {
-            return History.Orders.Where(MatchesFilter);
+            if (_isLoading)
+                return _filteredOrdersCache;
+
+            var filtered = History.Orders.Where(MatchesFilter);
+            _filteredOrdersCache = filtered.ToList();
+            return _filteredOrdersCache;
         }
     }
 
@@ -374,5 +383,16 @@
     {
         public string Label { get; set; } = string.Empty;
         public int Value { get; set; }
+    }
+
+    public async Task OnPageSizeChanged(int pageSize)
+    {
+        _isLoading = true;
+        _filteredOrdersCache = new List<OrderSummaryDto>();
+        StateHasChanged();
+        await Task.Delay(20);
+        await Task.Delay(500);
+        _filteredOrdersCache = FilteredOrders.ToList();
+        _isLoading = false;
     }
 }
