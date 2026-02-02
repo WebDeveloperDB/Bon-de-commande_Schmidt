@@ -250,6 +250,29 @@ namespace BonDeCommande.API.Controllers
 
                     await _emailService.SendEmailAsync(adminEmail, subject, body);
 
+                    if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
+                    {
+                        try 
+                        {
+                            var subjectUser = $"ALERTE : Votre commande {blockedOrder.OrderNumber} est bloquée";
+                            var bodyUser = $@"
+                                <h3>Votre commande a été bloquée</h3>
+                                <p>Bonjour {user.Name},</p>
+                                <p>Votre commande <strong>{blockedOrder.OrderNumber}</strong> ne peut pas être traitée automatiquement car certains articles n'ont pas de poste de préparation configuré :</p>
+                                <ul>
+                                    {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
+                                </ul>
+                                <p>Un administrateur a été notifié et traitera votre commande manuellement ou vous recontactera.</p>
+                            ";
+
+                            await _emailService.SendEmailAsync(user.Email, subjectUser, bodyUser);
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[WARNING] Failed to send user blocked alert: {ex.Message}");
+                        }
+                    }
+
                     // Et on renvoie une erreur au client pour qu'il sache pourquoi ça ne passe pas.
                     return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
                 }
