@@ -19,10 +19,10 @@
                 <div class="bdc-muted">Administration des sites géographiques.</div>
             </div>
             <div class="bdc-cart-summary d-flex gap-2 align-items-center">
-                <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAddSite" />
-                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Success"
                     Click="ImportExcel" />
                 <InputFile OnChange="@UploadFiles" id="fileInput" style="display:none;" accept=".xlsx, .xls" />
+                <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAddSite" />
             </div>
         </div>
 

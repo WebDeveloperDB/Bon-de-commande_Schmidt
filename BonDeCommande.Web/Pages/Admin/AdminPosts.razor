@@ -17,9 +17,9 @@
                 <h2>Gestion des Postes</h2>
                 <div class="bdc-muted">Administration des postes de préparation.</div>
             </div>
-            <div class="bdc-cart-summary">
-                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
-                    Click="@ImportExcel" Style="margin-right: 10px;" Disabled="@_isImporting" IsBusy="@_isImporting"
+            <div class="bdc-cart-summary d-flex gap-2 align-items-center">
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Success"
+                    Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting"
                     BusyText="Import..." />
                 <InputFile id="fileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
                 <RadzenButton Text="Nouveau Poste" Icon="add" ButtonStyle="ButtonStyle.Primary"
