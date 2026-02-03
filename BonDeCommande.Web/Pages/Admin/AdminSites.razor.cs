@@ -13,6 +13,7 @@ namespace BonDeCommande.Web.Pages.Admin
     {
         private List<Site> _sites = new();
         private string _searchText = "";
+        private bool _onlyActive = false;
         private bool _isImporting = false;
         private bool _isLoading = false;
         private int _mobileCurrentPage = 1;
@@ -48,6 +49,11 @@ namespace BonDeCommande.Web.Pages.Admin
 
                 var query = _sites.AsEnumerable();
 
+                if (_onlyActive)
+                {
+                    query = query.Where(s => s.IsActive);
+                }
+
                 if (!string.IsNullOrWhiteSpace(_searchText))
                 {
                     query = query.Where(s =>
@@ -57,6 +63,21 @@ namespace BonDeCommande.Web.Pages.Admin
                 _filteredSitesCache = query.ToList();
                 return _filteredSitesCache;
             }
+        }
+
+        protected async Task ResetFilters()
+        {
+            _isLoading = true;
+            _filteredSitesCache = new List<Site>();
+            StateHasChanged();
+            await Task.Delay(500);
+
+            _searchText = "";
+            _onlyActive = false;
+            _mobileCurrentPage = 1;
+            await LoadSites();
+            _isLoading = false;
+            StateHasChanged();
         }
 
         private int MobileTotalPages => (int)Math.Ceiling((double)FilteredSites.Count() / _mobilePageSize);
@@ -166,7 +187,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     var preview = previewResult.Preview;
 
                     var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import des sites",
-                        new Dictionary<string, object> { { "Preview", preview } },
+                        new Dictionary<string, object> { { "Preview", preview ?? new ImportPreviewDto() } },
                         new Radzen.DialogOptions { Width = "800px", Height = "auto" });
 
                     if (confirmed == true)
