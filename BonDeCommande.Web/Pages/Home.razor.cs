@@ -51,6 +51,29 @@ namespace BonDeCommande.Web.Pages
         {
             _isLoading = true;
             await Cart.InitializeAsync();
+
+            if (!string.IsNullOrEmpty(Cart.LastOrderMessage))
+            {
+               var msg = Cart.LastOrderMessage;
+               Cart.LastOrderMessage = null;
+
+               var severity = NotificationSeverity.Success;
+               var summary = "Succès";
+               if (msg.Contains("Attention", StringComparison.OrdinalIgnoreCase) || msg.Contains("avertissement", StringComparison.OrdinalIgnoreCase))
+               {
+                   severity = NotificationSeverity.Warning;
+                   summary = "Attention";
+               }
+
+               Notification.Notify(new NotificationMessage 
+               { 
+                   Severity = severity, 
+                   Summary = summary, 
+                   Detail = msg, 
+                   Duration = 6000 
+               }); 
+            }
+
             try
             {
                 var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
@@ -266,10 +289,24 @@ namespace BonDeCommande.Web.Pages
                 var result = await Order.CreateOrderAndDownloadPdfAsync();
                 if (result.Success)
                 {
-                    var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
-                    var detail = result.ErrorMessage ?? "Commande créée et PDF envoyé.";
+                    Notification.Notify(new NotificationMessage 
+                    { 
+                        Severity = NotificationSeverity.Success, 
+                        Summary = "Succès", 
+                        Detail = "Commande créée avec succès !", 
+                        Duration = 6000 
+                    });
 
-                    Notification.Notify(new NotificationMessage { Severity = severity, Summary = severity == NotificationSeverity.Success ? "Succès" : "Attention", Detail = detail, Duration = 6000 });
+                    if (!string.IsNullOrEmpty(result.ErrorMessage))
+                    {
+                        Notification.Notify(new NotificationMessage 
+                        { 
+                            Severity = NotificationSeverity.Warning, 
+                            Summary = "Attention", 
+                            Detail = result.ErrorMessage, 
+                            Duration = 8000 
+                        });
+                    }
 
                     _isLoading = false;
                     StateHasChanged();

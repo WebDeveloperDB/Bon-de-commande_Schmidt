@@ -97,6 +97,12 @@ public class OrderService
                 return (false, error);
             }
 
+            if (response.Headers.Contains("X-Warning"))
+            {
+                 var warning = response.Headers.GetValues("X-Warning").FirstOrDefault();
+                 return (true, warning ?? "Attention : Vérifiez vos emails.");
+            }
+
             bool emailSent = response.Headers.Contains("X-Email-Sent-To");
 
             if (!emailSent)
