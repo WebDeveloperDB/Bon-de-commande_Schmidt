@@ -207,8 +207,9 @@ namespace BonDeCommande.Web.Pages.Admin
             _isLoading = true;
             _filteredSitesCache = new List<Site>();
             StateHasChanged();
-            await Task.Delay(20);
+
             await Task.Delay(500);
+
             _filteredSitesCache = FilteredSites.ToList();
             _isLoading = false;
         }

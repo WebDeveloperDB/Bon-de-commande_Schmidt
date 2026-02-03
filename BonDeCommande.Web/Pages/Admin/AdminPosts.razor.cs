@@ -96,10 +96,16 @@ namespace BonDeCommande.Web.Pages.Admin
 
         private async Task ResetFilters()
         {
+            _isLoading = true;
+            _filteredPostsCache = new List<WorkPost>();
+            StateHasChanged();
+            await Task.Delay(500);
+
             _searchText = "";
             _onlyActive = false;
             _mobileCurrentPage = 1;
             await LoadWorkPosts(true);
+            _isLoading = false;
             StateHasChanged();
         }
 
@@ -221,8 +227,9 @@ namespace BonDeCommande.Web.Pages.Admin
             _isLoading = true;
             _filteredPostsCache = new List<WorkPost>();
             StateHasChanged();
-            await Task.Delay(20);
+
             await Task.Delay(500);
+
             _filteredPostsCache = FilteredPosts.ToList();
             _isLoading = false;
         }

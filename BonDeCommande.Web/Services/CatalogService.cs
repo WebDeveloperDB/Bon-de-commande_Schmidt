@@ -13,18 +13,22 @@ public sealed class CatalogService
         _http = httpClient;
     }
 
-    public async Task<List<ArticleDto>> GetArticlesAsync(bool forceReload = false)
+    public async Task<List<ArticleDto>> GetArticlesAsync(bool forceReload = false, bool includeArchived = false)
     {
         try
         {
-            if (!forceReload && _cachedArticles != null)
+            if (forceReload || _cachedArticles == null)
+            {
+                var articles = await _http.GetFromJsonAsync<List<ArticleDto>>("api/articles?includeArchived=true");
+                _cachedArticles = articles ?? new List<ArticleDto>();
+            }
+
+            if (includeArchived)
             {
                 return _cachedArticles;
             }
 
-            var articles = await _http.GetFromJsonAsync<List<ArticleDto>>("api/articles");
-            _cachedArticles = articles ?? new List<ArticleDto>();
-            return _cachedArticles;
+            return _cachedArticles.Where(a => !a.IsArchived).ToList();
         }
         catch (Exception ex)
         {
