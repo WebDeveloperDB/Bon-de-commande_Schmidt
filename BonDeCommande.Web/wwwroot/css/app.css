@@ -883,3 +883,83 @@ code {
     /* Reset any indentation added by Radzen */
     padding-right: 1rem !important;
 }
+
+/* Global DataGrid Styling */
+.rz-grid-table thead th {
+    background-color: transparent !important;
+    color: var(--rz-primary) !important;
+    text-transform: uppercase;
+    font-weight: 700 !important;
+    border-bottom: 2px solid var(--rz-primary) !important;
+    padding: 1rem 0.5rem !important;
+}
+
+.rz-grid-table tbody tr td {
+    padding: 1rem 0.5rem !important;
+    border-bottom: 1px solid #eee !important;
+    vertical-align: middle;
+}
+
+.rz-grid-table {
+    border-collapse: collapse !important;
+}
+
+/* Row Hover */
+.rz-grid-table tbody tr:hover>td {
+    background-color: #f9f9f9 !important;
+}
+
+/* Badges (Status) */
+.rz-badge {
+    border-radius: 9999px !important;
+    /* Pill shape */
+    padding: 0.25rem 0.75rem !important;
+    font-weight: 600 !important;
+    text-transform: uppercase;
+    font-size: 0.75rem !important;
+}
+
+/* Pagination */
+.rz-paginator {
+    background-color: transparent !important;
+    border: none !important;
+}
+
+/* Responsive Visibility Utilities */
+@media (max-width: 767.98px) {
+    .desktop-view {
+        display: none !important;
+    }
+
+    .mobile-view {
+        display: block !important;
+    }
+}
+
+@media (min-width: 768px) {
+    .mobile-view {
+        display: none !important;
+    }
+
+    .desktop-view {
+        display: block !important;
+    }
+}
+
+:root {
+    /* Color override to match "WorkItems" reference screenshot */
+    --rz-danger: #dc3545;
+    /* Strong Red */
+    --rz-danger-dark: #bd2130;
+    --rz-danger-light: #f8d7da;
+
+    /* Primary Purple/Indigo Override */
+    --rz-primary: #4527a0;
+    /* Deep Purple */
+    --rz-primary-light: #7953d2;
+    --rz-primary-dark: #000070;
+
+    /* Ensure Bootstrap matches if used */
+    --bs-danger: #dc3545;
+    --bs-primary: #4527a0;
+}

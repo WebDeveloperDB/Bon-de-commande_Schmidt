@@ -35,7 +35,7 @@
    
         <div class="d-flex position-relative" style="overflow-x: hidden;">
            
-            <div class="flex-grow-1 transition-width" style="@(_showCartPanel ? "width: 65%;" : "width: 100%;")">
+            <div class="flex-grow-1 transition-width @(_showCartPanel ? "width-reduced" : "width-full")">
                 <div class="bdc-toolbar">
                     <RadzenTextBox Value="@_searchText"
                         ValueChanged="@(value => { _searchText = value; RefreshFilteredArticles(); })"
@@ -47,6 +47,7 @@
                         Click="ResetFilters" />
                 </div>
 
+            <div class="desktop-view">
                 <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
                     IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
@@ -64,6 +65,13 @@
                         </div>
                     </EmptyTemplate>
                     <Columns>
+                        <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
+                            <Template Context="item">
+                                <RadzenButton Icon="add_shopping_cart" Size="ButtonSize.Medium" Variant="Variant.Text"
+                                    ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
+                                    Click="@(() => AddToCart(item))" Tooltip="Ajouter au panier" />
+                            </Template>
+                        </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
                             Filterable="false" />
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
@@ -78,15 +86,45 @@
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
                         <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site de prod" Width="180px" />
-                        <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
-                            <Template Context="item">
-                                <RadzenButton Text="Ajouter" Icon="add_shopping_cart" Size="ButtonSize.Small"
-                                    ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
-                                    Click="@(() => AddToCart(item))" />
-                            </Template>
-                        </RadzenDataGridColumn>
                     </Columns>
                 </RadzenDataGrid>
+            </div>
+
+            <div class="mobile-view">
+                @if (!FilteredArticles.Any())
+                {
+                     <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off"
+                            Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucun articles trouvés</div>
+                    </div>
+                }
+                else
+                {
+                     <RadzenDataGrid @key="@("catalogueGridMobile")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
+                        IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
+                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
+                        ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
+                        EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
+                        ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou"
+                        LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
+                        GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
+                        IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                        <Columns>
+                            <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="70px" Filterable="false">
+                                <Template Context="item">
+                                    <RadzenButton Icon="add_shopping_cart" Size="ButtonSize.Medium" Variant="Variant.Text"
+                                        ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
+                                        Click="@(() => AddToCart(item))" />
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="100px" Filterable="false" />
+                             <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
+                            Filterable="false" />
+                        </Columns>
+                    </RadzenDataGrid>
+                }
+            </div>
             </div>
 
             
@@ -114,6 +152,9 @@
         transition: width 0.3s ease;
     }
 
+    .width-full { width: 100%; }
+    .width-reduced { width: 65%; }
+
     .cart-panel-container {
         width: 35%;
         min-width: 400px;
@@ -123,5 +164,15 @@
         height: 100vh;
         overflow: hidden;
         z-index: 1000;
+    }
+
+    @@media (max-width: 768px) {
+        .width-reduced {
+            display: none;
+        }
+        .cart-panel-container {
+            width: 100% !important;
+            min-width: 0 !important;
+        }
     }
 </style>

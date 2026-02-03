@@ -25,19 +25,19 @@
                 <!-- Desktop: Toggle panel -->
                 <div class="desktop-view">
                     <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                        Click="ToggleBlockedPanel" Class="me-2" />
+                        Click="ToggleBlockedPanel" />
                 </div>
                 <!-- Mobile: Open dialog -->
                 <div class="mobile-view">
                     <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                        Click="OpenBlockedOrdersDialog" Class="me-2" />
+                        Click="OpenBlockedOrdersDialog" />
                 </div>
 
                 <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
-                    Click="OpenFamilleManager" Class="me-2" />
+                    Click="OpenFamilleManager" />
 
                 <RadzenButton Text="Gestion des unites" Icon="category" ButtonStyle="ButtonStyle.Secondary"
-                    Click="OpenUnitesManager" Class="me-2" />
+                    Click="OpenUnitesManager" />
 
                 <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
                     Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
