@@ -374,7 +374,9 @@
 
     private async Task DownloadExcelTemplate()
     {
-        await ArticleService.DownloadTemplateAsync();
+        await DialogService.OpenAsync<ExportTemplateDialog>("Télécharger le modèle",
+            new Dictionary<string, object>(),
+            new Radzen.DialogOptions { Width = "400px", Height = "auto", Resizable = false, Draggable = false });
     }
 
     [Inject]
@@ -709,6 +711,11 @@
 }
 
 <style>
+    /* Force no horizontal scroll on this page */
+    :global(html), :global(body) {
+        overflow-x: hidden !important;
+    }
+    
     .bdc-grid-container.loading-state .rz-paginator {
         display: none !important;
     }

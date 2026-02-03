@@ -95,7 +95,7 @@ public class ArticlesController : ControllerBase
 
 
     [HttpGet("template")]
-    public async Task<IActionResult> GenerateTemplate()
+    public async Task<IActionResult> GenerateTemplate([FromQuery] bool includeArticles = false)
     {
         try
         {
@@ -155,6 +155,57 @@ public class ArticlesController : ControllerBase
             headerRange.Style.Font.Bold = true;
             headerRange.Style.Fill.BackgroundColor = XLColor.LightGray;
 
+            // Si includeArticles, ajouter tous les articles existants
+            if (includeArticles)
+            {
+                var articles = await _context.Articles.Where(a => !a.IsArchived).ToListAsync();
+                int row = 2;
+                foreach (var a in articles)
+                {
+                    sheet.Cell(row, 1).Value = a.Reference;
+                    sheet.Cell(row, 2).Value = a.Designation;
+                    sheet.Cell(row, 3).Value = a.Famille;
+                    sheet.Cell(row, 4).Value = a.Quantite;
+                    sheet.Cell(row, 5).Value = a.Unit;
+                    sheet.Cell(row, 6).Value = a.Pdc;
+                    sheet.Cell(row, 7).Value = a.DepotPourU2;
+                    sheet.Cell(row, 8).Value = a.UnitePourU2;
+                    sheet.Cell(row, 9).Value = a.DepotPourLvr;
+                    sheet.Cell(row, 10).Value = a.UnitePourLvr;
+                    sheet.Cell(row, 11).Value = a.DepotPourU1;
+                    sheet.Cell(row, 12).Value = a.UnitePourU1;
+                    sheet.Cell(row, 13).Value = a.DepotPourU3;
+                    sheet.Cell(row, 14).Value = a.UnitePourU3;
+                    sheet.Cell(row, 15).Value = a.DepotPourCls;
+                    sheet.Cell(row, 16).Value = a.UnitePourCls;
+                    sheet.Cell(row, 17).Value = a.DepotOrigine;
+                    sheet.Cell(row, 18).Value = a.UniteDepotOrigine;
+                    sheet.Cell(row, 19).Value = a.LieuStockageU2;
+                    sheet.Cell(row, 20).Value = a.LieuStockageLvr;
+                    sheet.Cell(row, 21).Value = a.LieuStockageLvrQuinc;
+                    sheet.Cell(row, 22).Value = a.LieuStockageU1;
+                    sheet.Cell(row, 23).Value = a.LieuStockageU3;
+                    sheet.Cell(row, 24).Value = a.LieuStockageCls;
+                    sheet.Cell(row, 25).Value = a.LieuStockageDepotOrigine;
+                    sheet.Cell(row, 26).Value = a.StatutArticle1;
+                    sheet.Cell(row, 27).Value = a.DebutValidite1;
+                    sheet.Cell(row, 28).Value = a.StartDate?.ToString("dd/MM/yyyy");
+                    sheet.Cell(row, 29).Value = a.EndDate?.ToString("dd/MM/yyyy");
+                    sheet.Cell(row, 30).Value = a.Commentaires;
+                    sheet.Cell(row, 31).Value = a.ColVide1;
+                    sheet.Cell(row, 32).Value = a.Concept;
+                    sheet.Cell(row, 33).Value = a.Date1;
+                    sheet.Cell(row, 34).Value = a.Config;
+                    sheet.Cell(row, 35).Value = a.Date2;
+                    sheet.Cell(row, 36).Value = a.ColVide2;
+                    sheet.Cell(row, 37).Value = a.MajCodePeremption101214;
+                    sheet.Cell(row, 38).Value = a.Statut041029042021;
+                    sheet.Cell(row, 39).Value = a.StatutArticle2;
+                    sheet.Cell(row, 40).Value = a.DebutValidite2;
+                    row++;
+                }
+            }
+
             // Validation des données pour la colonne Famille (index 3, Colonne C)
             var validation = sheet.Range(2, 3, 5000, 3).CreateDataValidation();
             validation.List(dataSheet.Range(1, 1, Math.Max(1, familles.Count), 1));
@@ -197,7 +248,8 @@ public class ArticlesController : ControllerBase
             workbook.SaveAs(stream);
             var content = stream.ToArray();
 
-            return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "Modele_Import_Articles.xlsx");
+            var fileName = includeArticles ? "Export_Articles.xlsx" : "Modele_Import_Articles.xlsx";
+            return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
         catch (Exception ex)
         {

@@ -59,17 +59,19 @@ namespace BonDeCommande.Web.Services
             }
         }
 
-        public async Task DownloadTemplateAsync()
+        public async Task DownloadTemplateAsync(bool includeArticles = false)
         {
             try
             {
-                var response = await _httpClient.GetAsync("api/Articles/template");
+                var url = includeArticles ? "api/Articles/template?includeArticles=true" : "api/Articles/template";
+                var response = await _httpClient.GetAsync(url);
                 if (response.IsSuccessStatusCode)
                 {
                     var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                    var fileName = includeArticles ? "Export_Articles.xlsx" : "Modele_Import_Articles.xlsx";
                     await _js.InvokeVoidAsync(
                         "downloadFile",
-                        "Modele_Import_Articles.xlsx",
+                        fileName,
                         Convert.ToBase64String(fileBytes)
                     );
                 }
