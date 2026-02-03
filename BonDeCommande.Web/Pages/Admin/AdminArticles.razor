@@ -420,8 +420,6 @@
         var query = _allArticlesSource.AsEnumerable();
 
         // 1. Filter out Incomplete articles (they go to quarantine sidebar)
-        // Note: Archived articles are also in quarantine sidebar, but they might also be in main list if showArchived is true?
-        // Let's decide: Incomplete articles should NOT be in main active list.
         query = query.Where(a => !IsIncomplete(a));
 
         // 2. Filter Archived
