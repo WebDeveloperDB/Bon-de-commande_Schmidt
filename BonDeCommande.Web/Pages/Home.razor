@@ -47,9 +47,11 @@
                         Click="ResetFilters" />
                 </div>
 
-            <div class="desktop-view">
-                <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
+            <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
+                <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
                     IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
+                    PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
+                    PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
                     ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
                     EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
@@ -174,5 +176,15 @@
             width: 100% !important;
             min-width: 0 !important;
         }
+    }
+
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        border: none !important;
     }
 </style>

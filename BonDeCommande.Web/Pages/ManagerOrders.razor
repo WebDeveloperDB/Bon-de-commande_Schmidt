@@ -42,10 +42,10 @@
 
         <div class="d-flex position-relative" style="overflow-x: hidden;">
             <div class="flex-grow-1 transition-all" style="@(showBlockedPanel ? "width: 65%;" : "width: 100%;")">
-                <div class="desktop-view">
+                <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="@FilteredOrders.Any()"
                     PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false"
-                    PageSizeText="" PagerAlwaysVisible="false" PageSizeChanged="@OnPageSizeChanged"
+                    PageSizeText="" PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged"
                     IsLoading="@_isLoading" AllowSorting="true" AllowFiltering="true"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px"
                     FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
@@ -544,3 +544,9 @@
         }
     }
 }
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+</style>
