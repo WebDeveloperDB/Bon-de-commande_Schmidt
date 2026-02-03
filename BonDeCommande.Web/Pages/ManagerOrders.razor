@@ -444,9 +444,10 @@
         _mobileCurrentPage = 1;
         
         _isLoading = true;
+        _filteredOrdersCache = new List<OrderSummaryDto>();
         History.SetOrders(new List<OrderSummaryDto>()); // Hide data during load
         StateHasChanged();
-        await Task.Delay(1);
+        await Task.Delay(500);
 
         await OrderService.GetOrdersAsync(true); // Force reload
         _isLoading = false;
@@ -502,8 +503,9 @@
         _isLoading = true;
         _filteredOrdersCache = new List<OrderSummaryDto>();
         StateHasChanged();
-        await Task.Delay(20);
+        
         await Task.Delay(500);
+        
         _filteredOrdersCache = FilteredOrders.ToList();
         _isLoading = false;
     }
@@ -548,5 +550,11 @@
 <style>
     .bdc-grid-container.loading-state .rz-paginator {
         display: none !important;
+    }
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important; 
     }
 </style>
