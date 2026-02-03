@@ -15,7 +15,6 @@
 <PageTitle>Administration - Articles</PageTitle>
 
 
-
 <div class="admin-articles-layout @(_showQuarantinePanel ? "sidebar-active" : "")">
     <div class="bdc-page">
         <section class="bdc-section">
@@ -24,27 +23,15 @@
                     <h2>Gestion des Articles</h2>
                     <div class="bdc-muted">Administration des articles du catalogue.</div>
                 </div>
-                <div class="bdc-cart-summary d-flex gap-2 align-items-center">
 
-                    @if (!_showQuarantinePanel)
-                    {
-                        <RadzenButton Text="Quarantaine" 
-                            Icon="inventory_2" 
-                            ButtonStyle="ButtonStyle.Warning" 
-                            Variant="Variant.Outlined"
-                            Click="ToggleQuarantineSidebar" 
-                            Class="me-2" 
-                            Badge="@QuarantinedCount" 
-                            BadgeStyle="BadgeStyle.Danger" />
-                    }
-
+                <div class="bdc-actions">
                     <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
-                        Click="OpenFamilleManager" Class="me-2" />
+                        Click="OpenFamilleManager" />
 
                     <RadzenButton Text="Gestion des unites" Icon="category" ButtonStyle="ButtonStyle.Secondary"
-                        Click="OpenUnitesManager" Class="me-2" />
+                        Click="OpenUnitesManager" />
 
-                    <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
+                    <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Success"
                         Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
                     <InputFile id="articleFileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
 
@@ -63,8 +50,24 @@
 
                         <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                             Click="ResetFilters" />
-                    </div>
 
+                        @if (!_showQuarantinePanel)
+                        {
+                            <RadzenButton Text="Quarantaine" 
+                                Icon="inventory_2" 
+                                ButtonStyle="ButtonStyle.Warning" 
+                                Variant="Variant.Outlined"
+                                Click="ToggleQuarantineSidebar" 
+                                Class="ms-2" 
+                                Badge="@QuarantinedCount" 
+                                BadgeStyle="BadgeStyle.Danger" />
+                        }
+                    </div>
+                </div>
+            </div>
+
+            <div style="position: relative;">
+                <div style="width: 100%;">
                     <div class="desktop-view">
                         <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
                             PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
@@ -345,6 +348,7 @@
     </div>
 </div>
 
+
 @code {
     private List<ArticleDto> _allArticlesSource = new();
     private List<ArticleDto> _articles = new();
@@ -391,6 +395,8 @@
     {
         _showQuarantinePanel = !_showQuarantinePanel;
     }
+
+
 
     private async Task LoadArticles(bool forceReload = false)
     {
@@ -470,10 +476,16 @@
 
     private async Task ResetFilters()
     {
+        _isLoading = true;
+        _filteredArticlesCache = new List<ArticleDto>();
+        StateHasChanged();
+        await Task.Delay(500);
+
         _searchText = "";
         _showArchived = false;
         _mobileCurrentPage = 1;
         await LoadArticles(true);
+        _isLoading = false; // LoadArticles might set it, but safe to ensure
         StateHasChanged();
     }
 
@@ -689,9 +701,24 @@
         _isLoading = true;
         _filteredArticlesCache = new List<ArticleDto>();
         StateHasChanged();
-        await Task.Delay(20);
+
         await Task.Delay(500);
+
         _filteredArticlesCache = FilteredArticles.ToList();
         _isLoading = false;
     }
 }
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important;
+    }
+</style>

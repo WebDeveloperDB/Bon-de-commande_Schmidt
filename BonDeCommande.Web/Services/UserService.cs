@@ -128,7 +128,25 @@ namespace BonDeCommande.Web.Services
         {
             try
             {
-                var response = await _httpClient.PostAsJsonAsync("api/Users", user);
+                // Sanitize user object to avoid sending navigation properties that might cause conflicts or circular references
+                var userToSend = new User
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email,
+                    RoleId = user.RoleId,
+                    WorkPostId = user.WorkPostId,
+                    SiteId = user.SiteId,
+                    IsActive = user.IsActive,
+                    CreatedAt = user.CreatedAt,
+                    UpdatedAt = user.UpdatedAt,
+                    // Ensure navigation properties are null
+                    Role = null,
+                    WorkPost = null,
+                    Site = null
+                };
+
+                var response = await _httpClient.PostAsJsonAsync("api/Users", userToSend);
                 if (response.IsSuccessStatusCode) _cachedUsers = null;
                 return response.IsSuccessStatusCode;
             }
@@ -143,7 +161,25 @@ namespace BonDeCommande.Web.Services
         {
             try
             {
-                var response = await _httpClient.PutAsJsonAsync($"api/Users/{user.Id}", user);
+                // Sanitize user object to avoid sending navigation properties
+                var userToSend = new User
+                {
+                    Id = user.Id,
+                    Name = user.Name,
+                    Email = user.Email,
+                    RoleId = user.RoleId,
+                    WorkPostId = user.WorkPostId,
+                    SiteId = user.SiteId,
+                    IsActive = user.IsActive,
+                    CreatedAt = user.CreatedAt,
+                    UpdatedAt = user.UpdatedAt,
+                    // Ensure navigation properties are null
+                    Role = null,
+                    WorkPost = null,
+                    Site = null
+                };
+
+                var response = await _httpClient.PutAsJsonAsync($"api/Users/{user.Id}", userToSend);
                 if (response.IsSuccessStatusCode) _cachedUsers = null;
                 return response.IsSuccessStatusCode;
             }

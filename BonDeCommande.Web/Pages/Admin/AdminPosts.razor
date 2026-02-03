@@ -17,10 +17,9 @@
                 <h2>Gestion des Postes</h2>
                 <div class="bdc-muted">Administration des postes de préparation.</div>
             </div>
-            <div class="bdc-cart-summary">
-                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Secondary"
-                    Click="@ImportExcel" Style="margin-right: 10px;" Disabled="@_isImporting" IsBusy="@_isImporting"
-                    BusyText="Import..." />
+            <div class="bdc-cart-summary d-flex gap-2 align-items-center">
+                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Success"
+                    Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
                 <InputFile id="fileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
                 <RadzenButton Text="Nouveau Poste" Icon="add" ButtonStyle="ButtonStyle.Primary"
                     Click="OpenAjoutPosts" />
@@ -38,7 +37,7 @@
                 Click="ResetFilters" />
         </div>
 
-        <div class="desktop-view">
+        <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredPosts" TItem="WorkPost" AllowPaging="@FilteredPosts.Any()" PageSize="10"
                 PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
                 PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading" AllowFiltering="true"
@@ -57,6 +56,15 @@
                     </div>
                 </EmptyTemplate>
                 <Columns>
+                    <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false"
+                        Sortable="false">
+                        <Template Context="post">
+                            <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => OpenEditPosts(post))" />
+                            <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                Size="ButtonSize.Medium" Click="@(() => DeleteWorkPost(post))" />
+                        </Template>
+                    </RadzenDataGridColumn>
                     <RadzenDataGridColumn TItem="WorkPost" Property="PostCharge" Title="Poste de charge"
                         Width="150px" />
                     <RadzenDataGridColumn TItem="WorkPost" Property="Designation" Title="Désignation" />
@@ -74,15 +82,7 @@
                             }
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="WorkPost" Title="Actions" Width="100px" Filterable="false"
-                        Sortable="false">
-                        <Template Context="post">
-                            <button class="btn btn-sm btn-outline-secondary" @onclick="() => OpenEditPosts(post)"><span
-                                    class="material-icons" style="font-size: 18px;">edit</span></button>
-                            <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteWorkPost(post))"><span
-                                    class="material-icons" style="font-size: 18px;">delete</span></button>
-                        </Template>
-                    </RadzenDataGridColumn>
+
                 </Columns>
             </RadzenDataGrid>
         </div>
@@ -160,3 +160,17 @@
         </div>
     </section>
 </div>
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important;
+    }
+</style>
