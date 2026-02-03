@@ -1,5 +1,6 @@
 using BonDeCommande.Shared.Models;
 using System.Net.Http.Json;
+using Microsoft.JSInterop;
 
 namespace BonDeCommande.Web.Services
 {
@@ -7,9 +8,12 @@ namespace BonDeCommande.Web.Services
     {
         private readonly HttpClient _httpClient;
 
-        public ArticleService(HttpClient httpClient)
+        private readonly IJSRuntime _js;
+
+        public ArticleService(HttpClient httpClient, IJSRuntime js)
         {
             _httpClient = httpClient;
+            _js = js;
         }
 
         public async Task<List<ArticleDto>> GetArticlesAsync(bool includeArchived = false)
@@ -52,6 +56,27 @@ namespace BonDeCommande.Web.Services
             {
                 Console.WriteLine($"Error unarchiving article: {ex.Message}");
                 return false;
+            }
+        }
+
+        public async Task DownloadTemplateAsync()
+        {
+            try
+            {
+                var response = await _httpClient.GetAsync("api/Articles/template");
+                if (response.IsSuccessStatusCode)
+                {
+                    var fileBytes = await response.Content.ReadAsByteArrayAsync();
+                    await _js.InvokeVoidAsync(
+                        "downloadFile",
+                        "Modele_Import_Articles.xlsx",
+                        Convert.ToBase64String(fileBytes)
+                    );
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error downloading template: {ex.Message}");
             }
         }
     }

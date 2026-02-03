@@ -1,0 +1,18 @@
+  Identification des projets à restaurer...
+  Tous les projets sont à jour pour la restauration.
+  BonDeCommande.Shared -> C:\Users\mmarc\source\repos\BonDeCommande.Shared\bin\Debug\net8.0\BonDeCommande.Shared.dll
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\TestConnectionController.cs(76,40): warning CS8602: Déréférencement d'une éventuelle référence null. [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\OrdersController.cs(44,51): warning CS8602: Déréférencement d'une éventuelle référence null. [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\ArticlesController.cs(148,44): error CS1061: 'IXLColumn' ne contient pas de définition pour 'Range' et aucune méthode d'extension accessible 'Range' acceptant un premier argument de type 'IXLColumn' n'a été trouvée (une directive using ou une référence d'assembly est-elle manquante ?) [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\OrdersController.cs(434,47): warning CS8602: Déréférencement d'une éventuelle référence null. [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+
+ÉCHEC de la build.
+
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\TestConnectionController.cs(76,40): warning CS8602: Déréférencement d'une éventuelle référence null. [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\OrdersController.cs(44,51): warning CS8602: Déréférencement d'une éventuelle référence null. [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\OrdersController.cs(434,47): warning CS8602: Déréférencement d'une éventuelle référence null. [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+C:\Users\mmarc\source\repos\BonDeCommande.API\Controllers\ArticlesController.cs(148,44): error CS1061: 'IXLColumn' ne contient pas de définition pour 'Range' et aucune méthode d'extension accessible 'Range' acceptant un premier argument de type 'IXLColumn' n'a été trouvée (une directive using ou une référence d'assembly est-elle manquante ?) [C:\Users\mmarc\source\repos\BonDeCommande.API\BonDeCommande.API.csproj]
+    3 Avertissement(s)
+    1 Erreur(s)
+
+Temps écoulé 00:00:02.56
