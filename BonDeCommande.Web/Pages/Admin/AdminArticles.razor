@@ -14,7 +14,6 @@
 
 <PageTitle>Administration - Articles</PageTitle>
 
-
 <div class="admin-articles-layout @(_showQuarantinePanel ? "sidebar-active" : "")">
     <div class="bdc-page">
         <section class="bdc-section">
@@ -23,8 +22,7 @@
                     <h2>Gestion des Articles</h2>
                     <div class="bdc-muted">Administration des articles du catalogue.</div>
                 </div>
-
-                <div class="bdc-actions">
+                <div class="bdc-cart-summary d-flex gap-2 align-items-center">
                     <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
                         Click="OpenFamilleManager" />
 
@@ -63,15 +61,11 @@
                                 BadgeStyle="BadgeStyle.Danger" />
                         }
                     </div>
-                </div>
-            </div>
 
-            <div style="position: relative;">
-                <div style="width: 100%;">
-                    <div class="desktop-view">
+                    <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
                         <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
                             PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
-                            PagerAlwaysVisible="false" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
+                            PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
                             AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                             ColumnWidth="150px" FilterText="Filtrer" ContainsText="Contient"
                             DoesNotContainText="Ne contient pas" StartsWithText="Commence par" EndsWithText="Se termine par"
@@ -88,6 +82,29 @@
                                 </div>
                             </EmptyTemplate>
                             <Columns>
+                                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
+                                    Sortable="false">
+                                    <Template Context="article">
+                                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
+                                            Size="ButtonSize.Medium" Click="@(() => OpenEditArticle(article))" />
+
+                                        @if (article.IsArchived)
+                                        {
+                                            <RadzenButton Icon="unarchive" ButtonStyle="ButtonStyle.Success"
+                                                Variant="Variant.Text" Size="ButtonSize.Medium"
+                                                Click="@(() => UnarchiveArticle(article))" Tooltip="Désarchiver" />
+                                        }
+                                        else
+                                        {
+                                            <RadzenButton Icon="archive" ButtonStyle="ButtonStyle.Warning"
+                                                Variant="Variant.Text" Size="ButtonSize.Medium"
+                                                Click="@(() => ArchiveArticle(article))" Tooltip="Archiver" />
+                                        }
+
+                                        <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                            Size="ButtonSize.Medium" Click="@(() => DeleteArticle(article.Id))" />
+                                    </Template>
+                                </RadzenDataGridColumn>
                                 <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
                                 <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
                                     Width="250px" />
@@ -141,35 +158,7 @@
 
                                 <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
                                     Width="150px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
-                                    Sortable="false">
-                                    <Template Context="article">
-                                        <button class="btn btn-sm btn-outline-secondary"
-                                            @onclick="() => OpenEditArticle(article)">
-                                            <span class="material-icons" style="font-size: 18px;">edit</span>
-                                        </button>
-
-                                        @if (article.IsArchived)
-                                        {
-                                            <button class="btn btn-sm btn-outline-success"
-                                                @onclick="() => UnarchiveArticle(article)" title="Désarchiver">
-                                                <span class="material-icons" style="font-size: 18px;">unarchive</span>
-                                            </button>
-                                        }
-                                        else
-                                        {
-                                            <button class="btn btn-sm btn-outline-warning"
-                                                @onclick="() => ArchiveArticle(article)" title="Archiver">
-                                                <span class="material-icons" style="font-size: 18px;">archive</span>
-                                            </button>
-                                        }
-
-                                        <button class="btn btn-sm btn-outline-danger"
-                                            @onclick="() => DeleteArticle(article.Id)">
-                                            <span class="material-icons" style="font-size: 18px;">delete</span>
-                                        </button>
-                                    </Template>
-                                </RadzenDataGridColumn>
+                                
                             </Columns>
                         </RadzenDataGrid>
                     </div>
@@ -283,7 +272,7 @@
     </div>
 </div>
 
-<!-- Quarantine Sidebar - Now OUTSIDE the main layout wrapper to stay fixed correctly relative to viewport, but without overlay -->
+<!-- Quarantine Sidebar -->
 <div class="quarantine-sidebar @(_showQuarantinePanel ? "open" : "")">
     <div class="quarantine-header">
         <h3 class="quarantine-title">
@@ -348,7 +337,6 @@
     </div>
 </div>
 
-
 @code {
     private List<ArticleDto> _allArticlesSource = new();
     private List<ArticleDto> _articles = new();
@@ -362,13 +350,8 @@
     private List<ArticleDto> _filteredArticlesCache = new();
     private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
     
+    // Quarantine Props
     private bool _showQuarantinePanel = false;
-
-    [Inject]
-    public required CatalogService CatalogService { get; set; }
-
-    [Inject]
-    public required ArticleService ArticleService { get; set; }
 
     private bool IsIncomplete(ArticleDto a)
     {
@@ -379,8 +362,19 @@
     }
 
     private IEnumerable<ArticleDto> QuarantinedArticles => _allArticlesSource.Where(a => a.IsArchived || IsIncomplete(a));
-    
     private string QuarantinedCount => QuarantinedArticles.Count() > 0 ? QuarantinedArticles.Count().ToString() : "";
+
+    private void ToggleQuarantineSidebar()
+    {
+        _showQuarantinePanel = !_showQuarantinePanel;
+    }
+
+
+    [Inject]
+    public required CatalogService CatalogService { get; set; }
+
+    [Inject]
+    public required ArticleService ArticleService { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
@@ -390,13 +384,6 @@
         await LoadArticles();
         _isLoading = false;
     }
-
-    private void ToggleQuarantineSidebar()
-    {
-        _showQuarantinePanel = !_showQuarantinePanel;
-    }
-
-
 
     private async Task LoadArticles(bool forceReload = false)
     {
@@ -410,8 +397,9 @@
 
         try
         {
-            _allArticlesSource = (await CatalogService.GetArticlesAsync(forceReload, includeArchived: true)).ToList();
-
+            // Load ALL articles including archived, then filter client side
+            _allArticlesSource = (await CatalogService.GetArticlesAsync(forceReload)).ToList();
+            
             ApplyGridFilter();
         }
         catch (Exception ex)
@@ -428,16 +416,22 @@
 
     private void ApplyGridFilter()
     {
-        if (_showArchived)
-        {
-            _articles = _allArticlesSource.ToList();
-        }
-        else
-        {
-            _articles = _allArticlesSource.Where(a => !a.IsArchived && !IsIncomplete(a)).ToList();
-        }
-    }
+        // Start with all articles
+        var query = _allArticlesSource.AsEnumerable();
 
+        // 1. Filter out Incomplete articles (they go to quarantine sidebar)
+        // Note: Archived articles are also in quarantine sidebar, but they might also be in main list if showArchived is true?
+        // Let's decide: Incomplete articles should NOT be in main active list.
+        query = query.Where(a => !IsIncomplete(a));
+
+        // 2. Filter Archived
+        if (!_showArchived)
+        {
+            query = query.Where(a => !a.IsArchived);
+        }
+
+        _articles = query.ToList();
+    }
 
     private void OnShowArchivedChanged(bool value)
     {
