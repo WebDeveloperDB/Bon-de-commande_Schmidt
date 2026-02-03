@@ -51,10 +51,10 @@
                         Click="ResetFilters" />
                 </div>
 
-                <div class="desktop-view">
+                <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
                     <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
                         PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
-                        PagerAlwaysVisible="false" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
+                        PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
                         AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                         ColumnWidth="150px" FilterText="Filtrer" ContainsText="Contient"
                         DoesNotContainText="Ne contient pas" StartsWithText="Commence par" EndsWithText="Se termine par"
@@ -79,15 +79,15 @@
 
                                     @if (article.IsArchived)
                                     {
-                                        <RadzenButton Icon="unarchive" ButtonStyle="ButtonStyle.Success" Variant="Variant.Text"
-                                            Size="ButtonSize.Medium" Click="@(() => UnarchiveArticle(article))"
-                                            Tooltip="Désarchiver" />
+                                        <RadzenButton Icon="unarchive" ButtonStyle="ButtonStyle.Success"
+                                            Variant="Variant.Text" Size="ButtonSize.Medium"
+                                            Click="@(() => UnarchiveArticle(article))" Tooltip="Désarchiver" />
                                     }
                                     else
                                     {
-                                        <RadzenButton Icon="archive" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Text"
-                                            Size="ButtonSize.Medium" Click="@(() => ArchiveArticle(article))"
-                                            Tooltip="Archiver" />
+                                        <RadzenButton Icon="archive" ButtonStyle="ButtonStyle.Warning"
+                                            Variant="Variant.Text" Size="ButtonSize.Medium"
+                                            Click="@(() => ArchiveArticle(article))" Tooltip="Archiver" />
                                     }
 
                                     <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
@@ -362,10 +362,16 @@
 
     private async Task ResetFilters()
     {
+        _isLoading = true;
+        _filteredArticlesCache = new List<ArticleDto>();
+        StateHasChanged();
+        await Task.Delay(500);
+
         _searchText = "";
         _showArchived = false;
         _mobileCurrentPage = 1;
         await LoadArticles(true);
+        _isLoading = false; // LoadArticles might set it, but safe to ensure
         StateHasChanged();
     }
 
@@ -580,9 +586,24 @@
         _isLoading = true;
         _filteredArticlesCache = new List<ArticleDto>();
         StateHasChanged();
-        await Task.Delay(20);
+
         await Task.Delay(500);
+
         _filteredArticlesCache = FilteredArticles.ToList();
         _isLoading = false;
     }
 }
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important;
+    }
+</style>

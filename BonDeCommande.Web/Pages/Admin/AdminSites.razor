@@ -31,7 +31,7 @@
                 Placeholder="Rechercher nom ou code" Style="width: 320px" />
         </div>
 
-        <div class="desktop-view">
+        <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="@FilteredSites.Any()" PageSize="10"
                 PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
                 PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading" AllowFiltering="true"
@@ -135,3 +135,17 @@
         </div>
     </section>
 </div>
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important;
+    }
+</style>
