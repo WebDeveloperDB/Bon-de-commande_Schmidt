@@ -14,46 +14,6 @@
 
 <PageTitle>Administration - Articles</PageTitle>
 
-<<<<<<< HEAD
-<div class="bdc-page">
-    <section class="bdc-section">
-        <div class="bdc-header">
-            <div>
-                <h2>Gestion des Articles</h2>
-                <div class="bdc-muted">Administration des articles du catalogue.</div>
-            </div>
-            <div class="bdc-cart-summary d-flex gap-2 align-items-center">
-
-
-                <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
-                    Click="OpenFamilleManager" />
-
-                <RadzenButton Text="Gestion des unites" Icon="category" ButtonStyle="ButtonStyle.Secondary"
-                    Click="OpenUnitesManager" />
-
-                    <RadzenButton Text="Modèle Import" Icon="download" ButtonStyle="ButtonStyle.Info"
-                    Click="@DownloadExcelTemplate" />
-
-                <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Success"
-                        Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
-                    <InputFile id="articleFileInput" OnChange="@UploadFiles" hidden accept=".xlsx" />
-
-                <RadzenButton Text="Nouveau" Icon="add" ButtonStyle="ButtonStyle.Primary" Click="OpenAjoutArticles" />
-            </div>
-        </div>
-
-        <div style="position: relative;">
-            <div style="width: 100%;">
-                <div class="bdc-toolbar mb-3">
-                    <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                        Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
-
-                    <RadzenCheckBox TValue="bool" Value="@_showArchived" ValueChanged="@OnShowArchivedChanged" />
-                    <span>Afficher les articles archivés</span>
-
-                    <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
-                        Click="ResetFilters" />
-=======
 <div class="admin-articles-layout @(_showQuarantinePanel ? "sidebar-active" : "")">
     <div class="bdc-page">
         <section class="bdc-section">
@@ -61,7 +21,6 @@
                 <div>
                     <h2>Gestion des Articles</h2>
                     <div class="bdc-muted">Administration des articles du catalogue.</div>
->>>>>>> a7706a49552d3420dad5202f44b785499155bbeb
                 </div>
                 <div class="bdc-cart-summary d-flex gap-2 align-items-center">
                     <RadzenButton Text="Gestion des Familles" Icon="category" ButtonStyle="ButtonStyle.Secondary"
@@ -69,6 +28,9 @@
 
                     <RadzenButton Text="Gestion des unites" Icon="category" ButtonStyle="ButtonStyle.Secondary"
                         Click="OpenUnitesManager" />
+
+                    <RadzenButton Text="Modèle Import" Icon="download" ButtonStyle="ButtonStyle.Info"
+                        Click="@DownloadExcelTemplate" />
 
                     <RadzenButton Text="Importer Excel" Icon="upload_file" ButtonStyle="ButtonStyle.Success"
                         Click="@ImportExcel" Disabled="@_isImporting" IsBusy="@_isImporting" BusyText="Import..." />
@@ -410,6 +372,10 @@
         _showQuarantinePanel = !_showQuarantinePanel;
     }
 
+    private async Task DownloadExcelTemplate()
+    {
+        await ArticleService.DownloadTemplateAsync();
+    }
 
     [Inject]
     public required CatalogService CatalogService { get; set; }
@@ -461,8 +427,6 @@
         var query = _allArticlesSource.AsEnumerable();
 
         // 1. Filter out Incomplete articles (they go to quarantine sidebar)
-        // Note: Archived articles are also in quarantine sidebar, but they might also be in main list if showArchived is true?
-        // Let's decide: Incomplete articles should NOT be in main active list.
         query = query.Where(a => !IsIncomplete(a));
 
         // 2. Filter Archived
