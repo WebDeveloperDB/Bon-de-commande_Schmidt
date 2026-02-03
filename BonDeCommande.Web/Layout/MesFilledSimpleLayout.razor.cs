@@ -103,7 +103,7 @@ namespace BonDeCommande.Web.Layout
                 List<SideBarMenu> uiMenu = new List<SideBarMenu>();
                 foreach (Menu menu in menus)
                 {
-                    SideBarMenu sbm = new SideBarMenu(String.Empty, menu.Description, String.Empty);
+                    SideBarMenu sbm = new SideBarMenu(String.Empty, "", String.Empty);
                     if (menu.SubMenus != null && menu.SubMenus.Count > 0)
                     {
                         List<PageInfos> pis = new List<PageInfos>();
@@ -120,7 +120,7 @@ namespace BonDeCommande.Web.Layout
                 // [AJOUT] Menu Administrateur (Simulé)
                 if (ClaimsIdentity != null && ClaimsIdentity.Claims.Any(c => c.Value == "Administrateur"))
                 {
-                    SideBarMenu adminMenu = new SideBarMenu("settings", "Administration", ""); 
+                    SideBarMenu adminMenu = new SideBarMenu("settings", "", ""); 
                     var adminPages = new List<PageInfos>
                     {
                         new PageInfos("dashboard", "Vue d'ensemble", "admin"),

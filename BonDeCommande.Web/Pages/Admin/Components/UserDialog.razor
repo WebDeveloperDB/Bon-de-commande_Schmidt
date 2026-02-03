@@ -32,13 +32,13 @@
     <div class="row mb-3">
         <div class="col-md-12">
             <RadzenLabel Text="Poste de travail" Component="WorkPostId" />
-            <RadzenDropDown @bind-Value="user.WorkPostId" Data="@workPosts" TextProperty="Designation" ValueProperty="Id" Name="WorkPostId" style="width: 100%; display: block;" />
+            <RadzenDropDown @bind-Value="user.WorkPostId" Data="@workPosts" TextProperty="Designation" ValueProperty="Id" Name="WorkPostId" AllowClear="true" style="width: 100%; display: block;" />
         </div>
     </div>
     <div class="row mb-3">
         <div class="col-md-12">
             <RadzenLabel Text="Site" Component="SiteId" />
-            <RadzenDropDown @bind-Value="user.SiteId" Data="@sites" TextProperty="Name" ValueProperty="Id" Name="SiteId" style="width: 100%; display: block;" />
+            <RadzenDropDown @bind-Value="user.SiteId" Data="@sites" TextProperty="Name" ValueProperty="Id" Name="SiteId" AllowClear="true" style="width: 100%; display: block;" />
         </div>
     </div>
     <div class="row mb-3">

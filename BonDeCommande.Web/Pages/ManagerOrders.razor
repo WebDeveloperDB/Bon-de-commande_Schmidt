@@ -21,12 +21,12 @@
                 <!-- Desktop: Toggle panel -->
                 <div class="desktop-view">
                     <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                        Click="ToggleBlockedPanel" Class="me-2" />
+                        Click="ToggleBlockedPanel" />
                 </div>
                 <!-- Mobile: Open dialog -->
-                <div class="mobile-view">
+                <div class="mobile-view w-100">
                     <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                        Click="OpenBlockedOrdersDialog" Class="me-2" />
+                        Click="OpenBlockedOrdersDialog" />
                 </div>
 
                  <RadzenButton Icon="get_app" Text="Exporter Excel" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
@@ -62,6 +62,13 @@
                         </div>
                     </EmptyTemplate>
                     <Columns>
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
+                            <Template Context="order">
+                                <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Medium" 
+                                    Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" 
+                                    Tooltip="Télécharger PDF" />
+                            </Template>
+                        </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numéro" Width="140px" Sortable="true" FilterOperator="FilterOperator.Contains" />
                         <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="170px" Sortable="true">
                             <Template Context="order">
@@ -132,13 +139,7 @@
                             </Template>
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="150px" Sortable="true" FilterOperator="FilterOperator.Contains" />
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
-                            <Template Context="order">
-                                <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Size="ButtonSize.Small" 
-                                    Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" 
-                                    Tooltip="Télécharger PDF" />
-                            </Template>
-                        </RadzenDataGridColumn>
+
                     </Columns>
                 </RadzenDataGrid>
         </div>
