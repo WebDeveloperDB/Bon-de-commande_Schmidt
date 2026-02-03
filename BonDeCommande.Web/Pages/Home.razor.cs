@@ -198,6 +198,14 @@ namespace BonDeCommande.Web.Pages
                 || article.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase);    //contenue dans la designation
         }
 
+        private static bool IsIncomplete(ArticleDto a)
+        {
+            return string.IsNullOrWhiteSpace(a.Reference) ||
+                   string.IsNullOrWhiteSpace(a.Designation) ||
+                   string.IsNullOrWhiteSpace(a.PreparationPost) ||
+                   string.IsNullOrWhiteSpace(a.Unit);
+        }
+
         private static bool IsAvailable(ArticleDto article, DateTime date)
         {
             if (article.AvailableFrom.HasValue && article.AvailableFrom.Value.Date > date.Date)
