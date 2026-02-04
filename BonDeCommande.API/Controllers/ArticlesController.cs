@@ -82,6 +82,8 @@ public class ArticlesController : ControllerBase
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
                     PreparationPost=a.PreparationPost !=null ? a.PreparationPost.Designation : "",
+                    FamilleId = a.FamilleId,
+                    UniteId = a.UniteId,
                 })
                 .ToListAsync();
 

@@ -70,34 +70,39 @@ namespace BonDeCommande.Web.Pages.Admin
                 Model.Permanent = !ArticleToEdit.AvailableFrom.HasValue && !ArticleToEdit.AvailableTo.HasValue;
                 Model.PreparationPostId = ArticleToEdit.PreparationPostId;
 
+                // Helper local pour remplacer vide/null par "-"
+                string DefaultIfEmpty(string? val) => string.IsNullOrWhiteSpace(val) ? "-" : val;
+
                 // Données annexes - Dépôts
-                Model.Annexes.DepotPourU1 = ArticleToEdit.DepotPourU1 ?? string.Empty;
-                Model.Annexes.DepotPourU2 = ArticleToEdit.DepotPourU2 ?? string.Empty;
-                Model.Annexes.DepotPourU3 = ArticleToEdit.DepotPourU3 ?? string.Empty;
-                Model.Annexes.DepotPourLvr = ArticleToEdit.DepotPourLvr ?? string.Empty;
-                Model.Annexes.DepotPourCls = ArticleToEdit.DepotPourCls ?? string.Empty;
-                Model.Annexes.DepotOrigine = ArticleToEdit.DepotOrigine ?? string.Empty;
+                Model.Annexes.DepotPourU1 = DefaultIfEmpty(ArticleToEdit.DepotPourU1);
+                Model.Annexes.DepotPourU2 = DefaultIfEmpty(ArticleToEdit.DepotPourU2);
+                Model.Annexes.DepotPourU3 = DefaultIfEmpty(ArticleToEdit.DepotPourU3);
+                Model.Annexes.DepotPourLvr = DefaultIfEmpty(ArticleToEdit.DepotPourLvr);
+                Model.Annexes.DepotPourCls = DefaultIfEmpty(ArticleToEdit.DepotPourCls);
+                Model.Annexes.DepotOrigine = DefaultIfEmpty(ArticleToEdit.DepotOrigine);
 
                 // Données annexes - Unités
-                Model.Annexes.UnitePourU1 = ArticleToEdit.UnitePourU1 ?? string.Empty;
-                Model.Annexes.UnitePourU2 = ArticleToEdit.UnitePourU2 ?? string.Empty;
-                Model.Annexes.UnitePourU3 = ArticleToEdit.UnitePourU3 ?? string.Empty;
-                Model.Annexes.UnitePourCls = ArticleToEdit.UnitePourCls ?? string.Empty;
-                Model.Annexes.UniteDepotOrigine = ArticleToEdit.UniteDepotOrigine ?? string.Empty;
+                Model.Annexes.UnitePourU1 = DefaultIfEmpty(ArticleToEdit.UnitePourU1);
+                Model.Annexes.UnitePourU2 = DefaultIfEmpty(ArticleToEdit.UnitePourU2);
+                Model.Annexes.UnitePourU3 = DefaultIfEmpty(ArticleToEdit.UnitePourU3);
+                Model.Annexes.UnitePourCls = DefaultIfEmpty(ArticleToEdit.UnitePourCls);
+                Model.Annexes.UniteDepotOrigine = DefaultIfEmpty(ArticleToEdit.UniteDepotOrigine);
 
                 // Données annexes - Lieux de stockage
-                Model.Annexes.LieuStockageU1 = ArticleToEdit.LieuStockageU1 ?? string.Empty;
-                Model.Annexes.LieuStockageU2 = ArticleToEdit.LieuStockageU2 ?? string.Empty;
-                Model.Annexes.LieuStockageU3 = ArticleToEdit.LieuStockageU3 ?? string.Empty;
-                Model.Annexes.LieuStockageLvr = ArticleToEdit.LieuStockageLvr ?? string.Empty;
-                Model.Annexes.LieuStockageLvrQuinc = ArticleToEdit.LieuStockageLvrQuinc ?? string.Empty;
-                Model.Annexes.LieuStockageCls = ArticleToEdit.LieuStockageCls ?? string.Empty;
-                Model.Annexes.LieuStockageDepotOrigine = ArticleToEdit.LieuStockageDepotOrigine ?? string.Empty;
+                Model.Annexes.LieuStockageU1 = DefaultIfEmpty(ArticleToEdit.LieuStockageU1);
+                Model.Annexes.LieuStockageU2 = DefaultIfEmpty(ArticleToEdit.LieuStockageU2);
+                Model.Annexes.LieuStockageU3 = DefaultIfEmpty(ArticleToEdit.LieuStockageU3);
+                Model.Annexes.LieuStockageLvr = DefaultIfEmpty(ArticleToEdit.LieuStockageLvr);
+                Model.Annexes.LieuStockageLvrQuinc = DefaultIfEmpty(ArticleToEdit.LieuStockageLvrQuinc);
+                Model.Annexes.LieuStockageCls = DefaultIfEmpty(ArticleToEdit.LieuStockageCls);
+                Model.Annexes.LieuStockageDepotOrigine = DefaultIfEmpty(ArticleToEdit.LieuStockageDepotOrigine);
 
                 // Données annexes - Autres
-                Model.Annexes.StatutArticle1 = ArticleToEdit.StatutArticle1 ?? string.Empty;
-                Model.Annexes.DebutValidite1 = ArticleToEdit.DebutValidite1;
-                Model.Annexes.Commentaires = ArticleToEdit.Commentaires ?? string.Empty;
+                Model.Annexes.StatutArticle1 = DefaultIfEmpty(ArticleToEdit.StatutArticle1);
+                Model.Annexes.DebutValidite1 = ArticleToEdit.DebutValidite1; // Pas de modif pour celui-ci car string? mais sert de date/texte potentiellement, user demande "tous les autres champs". On peut le faire aussi si c'est null/empty.
+                if (string.IsNullOrWhiteSpace(Model.Annexes.DebutValidite1)) Model.Annexes.DebutValidite1 = "-";
+
+                Model.Annexes.Commentaires = DefaultIfEmpty(ArticleToEdit.Commentaires);
             }
         }
         protected void ApplyFilters()
