@@ -1,4 +1,4 @@
-﻿namespace BonDeCommande.Web.Pages.admin
+﻿namespace BonDeCommande.Web.Pages.Admin
 {
     using System;
     using System.ComponentModel.DataAnnotations;
@@ -63,6 +63,6 @@ public class AnnexesModel
 
                      // Random //
     public string StatutArticle1 { get; set; } = string.Empty;
-    public DateTime? DebutValidite1 { get; set; } = null;
+    public string? DebutValidite1 { get; set; }
     public string Commentaires { get; set; } = string.Empty;
 }

@@ -1,5 +1,5 @@
 ﻿using BonDeCommande.Shared.Models;
-using BonDeCommande.Web.Pages.admin;
+using BonDeCommande.Web.Pages.Admin;
 using BonDeCommande.Web.Services;
 using Microsoft.AspNetCore.Components;
 using Radzen;
@@ -70,29 +70,34 @@ namespace BonDeCommande.Web.Pages.Admin
                 Model.Permanent = !ArticleToEdit.AvailableFrom.HasValue && !ArticleToEdit.AvailableTo.HasValue;
                 Model.PreparationPostId = ArticleToEdit.PreparationPostId;
 
-                Model.Annexes.DepotPourU1 = ArticleToEdit.DepotPourU1;
-                Model.Annexes.DepotPourU2 = ArticleToEdit.DepotPourU2;
-                Model.Annexes.DepotPourU3 = ArticleToEdit.DepotPourU3;
-                Model.Annexes.DepotPourLvr = ArticleToEdit.DepotPourLvr;
-                Model.Annexes.DepotPourCls = ArticleToEdit.DepotPourCls;
-                Model.Annexes.DepotOrigine = ArticleToEdit.DepotOrigine;
+                // Données annexes - Dépôts
+                Model.Annexes.DepotPourU1 = ArticleToEdit.DepotPourU1 ?? string.Empty;
+                Model.Annexes.DepotPourU2 = ArticleToEdit.DepotPourU2 ?? string.Empty;
+                Model.Annexes.DepotPourU3 = ArticleToEdit.DepotPourU3 ?? string.Empty;
+                Model.Annexes.DepotPourLvr = ArticleToEdit.DepotPourLvr ?? string.Empty;
+                Model.Annexes.DepotPourCls = ArticleToEdit.DepotPourCls ?? string.Empty;
+                Model.Annexes.DepotOrigine = ArticleToEdit.DepotOrigine ?? string.Empty;
 
-                Model.Annexes.UnitePourU1 = ArticleToEdit.UnitePourU1;
-                Model.Annexes.UnitePourU2 = ArticleToEdit.UnitePourU2;
-                Model.Annexes.UnitePourU3 = ArticleToEdit.UnitePourU3;
-                Model.Annexes.UnitePourCls = ArticleToEdit.UnitePourCls;
-                Model.Annexes.UniteDepotOrigine = ArticleToEdit.UniteDepotOrigine;
+                // Données annexes - Unités
+                Model.Annexes.UnitePourU1 = ArticleToEdit.UnitePourU1 ?? string.Empty;
+                Model.Annexes.UnitePourU2 = ArticleToEdit.UnitePourU2 ?? string.Empty;
+                Model.Annexes.UnitePourU3 = ArticleToEdit.UnitePourU3 ?? string.Empty;
+                Model.Annexes.UnitePourCls = ArticleToEdit.UnitePourCls ?? string.Empty;
+                Model.Annexes.UniteDepotOrigine = ArticleToEdit.UniteDepotOrigine ?? string.Empty;
 
-                Model.Annexes.LieuStockageU1 = ArticleToEdit.LieuStockageU1;
-                Model.Annexes.LieuStockageU2 = ArticleToEdit.LieuStockageU2;
-                Model.Annexes.LieuStockageU3 = ArticleToEdit.LieuStockageU3;
-                Model.Annexes.LieuStockageLvr = ArticleToEdit.LieuStockageLvr;
-                Model.Annexes.LieuStockageLvrQuinc = ArticleToEdit.LieuStockageLvrQuinc;
-                Model.Annexes.LieuStockageCls = ArticleToEdit.LieuStockageCls;
-                Model.Annexes.LieuStockageDepotOrigine = ArticleToEdit.LieuStockageDepotOrigine;
+                // Données annexes - Lieux de stockage
+                Model.Annexes.LieuStockageU1 = ArticleToEdit.LieuStockageU1 ?? string.Empty;
+                Model.Annexes.LieuStockageU2 = ArticleToEdit.LieuStockageU2 ?? string.Empty;
+                Model.Annexes.LieuStockageU3 = ArticleToEdit.LieuStockageU3 ?? string.Empty;
+                Model.Annexes.LieuStockageLvr = ArticleToEdit.LieuStockageLvr ?? string.Empty;
+                Model.Annexes.LieuStockageLvrQuinc = ArticleToEdit.LieuStockageLvrQuinc ?? string.Empty;
+                Model.Annexes.LieuStockageCls = ArticleToEdit.LieuStockageCls ?? string.Empty;
+                Model.Annexes.LieuStockageDepotOrigine = ArticleToEdit.LieuStockageDepotOrigine ?? string.Empty;
 
-                Model.Annexes.StatutArticle1 = ArticleToEdit.StatutArticle1;
-                Model.Annexes.Commentaires = ArticleToEdit.Commentaires;
+                // Données annexes - Autres
+                Model.Annexes.StatutArticle1 = ArticleToEdit.StatutArticle1 ?? string.Empty;
+                Model.Annexes.DebutValidite1 = ArticleToEdit.DebutValidite1;
+                Model.Annexes.Commentaires = ArticleToEdit.Commentaires ?? string.Empty;
             }
         }
         protected void ApplyFilters()
@@ -126,58 +131,6 @@ namespace BonDeCommande.Web.Pages.Admin
         protected void Cancel() => OnClose.InvokeAsync();
         protected bool ShowExtraFields { get; set; } = false;
 
-        public enum FieldType
-        {
-            Text,
-            Date,
-            Number,
-            Boolean
-        }
-
-        public class ExtraField
-        {
-            public string Label { get; set; } = string.Empty;
-            public FieldType FieldType { get; set; } = FieldType.Text;
-
-            // Typage strict selon FieldType
-            public string? TextValue { get; set; } = string.Empty;
-            public DateTime? DateValue { get; set; }
-            public int? NumberValue { get; set; }
-            public bool BoolValue { get; set; }
-        }
-
-        protected List<ExtraField> ExtraFields = new()
-{
-                            // DEPOT //
-    new ExtraField { Label = "DepotPourU1", FieldType = FieldType.Text,  },
-    new ExtraField { Label = "DepotPourU2", FieldType = FieldType.Text,  },
-    new ExtraField { Label = "DepotPourU3", FieldType = FieldType.Text,  },
-    new ExtraField { Label = "DepotPourLvr", FieldType = FieldType.Text },
-    new ExtraField { Label = "DepotPourCls", FieldType = FieldType.Text },
-    new ExtraField { Label = "DepotOrigine", FieldType = FieldType.Text },
-
-                              // UNITE //
-    new ExtraField { Label = "UnitePourU1", FieldType = FieldType.Text },
-    new ExtraField { Label = "UnitePourU2", FieldType = FieldType.Text   },
-    new ExtraField { Label = "UnitePourU3", FieldType = FieldType.Text },
-    new ExtraField { Label = "UnitePourCls", FieldType = FieldType.Text },
-    new ExtraField { Label = "UniteDepotOrigine", FieldType = FieldType.Text },
-
-                              // LIEUSTOCKAGE //
-    new ExtraField { Label = "LieuStockageU1", FieldType = FieldType.Text },
-    new ExtraField { Label = "LieuStockageU2", FieldType = FieldType.Text },
-    new ExtraField { Label = "LieuStockageU3", FieldType = FieldType.Text },
-    new ExtraField { Label = "LieuStockageLvr", FieldType = FieldType.Text },
-    new ExtraField { Label = "LieuStockageLvrQuinc", FieldType = FieldType.Text },
-    new ExtraField { Label = "LieuStockageCls", FieldType = FieldType.Text },
-    new ExtraField { Label = "LieuStockageDepotOrigine", FieldType = FieldType.Text },
-
-                               // Random ?//
-    new ExtraField { Label = "StatutArticle1", FieldType = FieldType.Text },
-    new ExtraField { Label = "DebutValidite1", FieldType = FieldType.Date, },
-    new ExtraField { Label = "Commentaires", FieldType = FieldType.Text }
-};
-
 
 
         protected async Task Save()
@@ -195,27 +148,37 @@ namespace BonDeCommande.Web.Pages.Admin
                     UniteId = Model.UniteId,
                     PreparationPostId= Model.PreparationPostId,
                     AvailableFrom = Model.Permanent ? null : Model.AvailableFrom,
-                    AvailableTo = Model.Permanent ? null : Model.AvailableTo
+                    AvailableTo = Model.Permanent ? null : Model.AvailableTo,
              
+                    // Données annexes - Dépôts
+                    DepotPourU1 = Model.Annexes.DepotPourU1,
+                    DepotPourU2 = Model.Annexes.DepotPourU2,
+                    DepotPourU3 = Model.Annexes.DepotPourU3,
+                    DepotPourLvr = Model.Annexes.DepotPourLvr,
+                    DepotPourCls = Model.Annexes.DepotPourCls,
+                    DepotOrigine = Model.Annexes.DepotOrigine,
+                    
+                    // Données annexes - Unités
+                    UnitePourU1 = Model.Annexes.UnitePourU1,
+                    UnitePourU2 = Model.Annexes.UnitePourU2,
+                    UnitePourU3 = Model.Annexes.UnitePourU3,
+                    UnitePourCls = Model.Annexes.UnitePourCls,
+                    UniteDepotOrigine = Model.Annexes.UniteDepotOrigine,
+                    
+                    // Données annexes - Lieux de stockage
+                    LieuStockageU1 = Model.Annexes.LieuStockageU1,
+                    LieuStockageU2 = Model.Annexes.LieuStockageU2,
+                    LieuStockageU3 = Model.Annexes.LieuStockageU3,
+                    LieuStockageLvr = Model.Annexes.LieuStockageLvr,
+                    LieuStockageLvrQuinc = Model.Annexes.LieuStockageLvrQuinc,
+                    LieuStockageCls = Model.Annexes.LieuStockageCls,
+                    LieuStockageDepotOrigine = Model.Annexes.LieuStockageDepotOrigine,
+                    
+                    // Données annexes - Autres
+                    StatutArticle1 = Model.Annexes.StatutArticle1,
+                    DebutValidite1 = Model.Annexes.DebutValidite1,
+                    Commentaires = Model.Annexes.Commentaires
                 };
-                var dtoType = typeof(ArticleDto);
-                foreach (var field in ExtraFields)
-                {
-                    var prop = dtoType.GetProperty(field.Label);
-                    if (prop == null || !prop.CanWrite)
-                        continue;
-
-                    object? value = field.FieldType switch
-                    {
-                        FieldType.Text => string.IsNullOrWhiteSpace(field.TextValue) ? null : field.TextValue,
-                        FieldType.Date => field.DateValue,
-                        FieldType.Number => field.NumberValue,
-                        FieldType.Boolean => field.BoolValue,
-                        _ => null
-                    };
-
-                    prop.SetValue(article, value);
-                }
                 var result = ArticleToEdit != null
                     ? await CatalogService.UpdateArticleAsync(article)
                     : await CatalogService.CreateArticleAsync(article);
