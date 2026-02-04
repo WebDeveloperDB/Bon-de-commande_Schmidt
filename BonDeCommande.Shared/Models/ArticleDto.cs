@@ -44,8 +44,13 @@ public sealed class ArticleDto
     public string? StatutArticle2 { get; set; }
     public string? DebutValidite2 { get; set; }
     public bool IsArchived { get; set; }
+    public int? PreparationPostId { get; set; }
     public string PreparationPost { get; set; } = string.Empty;
     public string ProductionSite { get; set; } = string.Empty;
+
+    public int? FamilleId { get; set; }
+    public int? UniteId { get; set; }
+
 
     public string AvailabilityStatus
     {

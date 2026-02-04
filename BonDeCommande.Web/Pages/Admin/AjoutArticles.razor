@@ -1,9 +1,7 @@
 ﻿@using Microsoft.AspNetCore.Components
 @using BonDeCommande.Shared.Models
 @using BonDeCommande.Web.Services
-@inject UserService UserService
-@inject CatalogService CatalogService
-@inject NotificationService NotificationService
+@using BonDeCommande.Web.Pages.Admin
 
 <div class="bdc-page bdc-admin">
     <section class="bdc-section">
@@ -16,48 +14,141 @@
             <h3>Identification</h3>
             <div class="bdc-form-row">
                 <label>Référence *</label>
-                <RadzenTextBox @bind-Value="Reference" Style="width:100%" Placeholder="ex: 10509" />
+                <RadzenTextBox @bind-Value="Model.Reference"
+                Style="width:100%" 
+                Placeholder="ex: 10509" />
             </div>
             <div class="bdc-form-row">
-                <label>Désignation *</label>
-                <RadzenTextBox @bind-Value="Designation" Style="width:100%" Placeholder="ex: description et taille de l'objet" />
+                <label>Désignation*</label>
+                <RadzenTextBox @bind-Value="Model.Designation" 
+                Style="width:100%" 
+                Placeholder="ex: description et taille de l'objet" />
             </div>
         </div>
 
         <div class="bdc-form-group">
             <h3>Logistique</h3>
             <div class="bdc-form-row">
-                <label>Unité *</label>
-                <RadzenTextBox @bind-Value="Unite" Style="width:100%" Placeholder="ex: boîte, paire, pièce" />
+
+                <label>Famille</label>
+                <RadzenDropDown @bind-Value="Model.FamilleId"
+                                Data="@Familles"
+                                TextProperty="Nom"
+                                ValueProperty="Id"
+                                Filterable="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner une famille" />
             </div>
             <div class="bdc-form-row">
+
+                <label>Unité   </label>
+                <RadzenDropDown @bind-Value="Model.UniteId"
+                                Data="@Unites"
+                                TextProperty="Nom_unites"
+                                ValueProperty="Id"
+                                Filterable="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner une unité" />
+            </div>
+
+            <!-- ajouter PreparationPost et ProductionSite ?-->
+
+            <div class="bdc-form-row">
+                <label>Poste de Préparation</label>
+                <RadzenDropDown TValue="int?"
+                                @bind-Value="Model.PreparationPostId"
+                                Data="PreparationPosts"
+                                Filterable="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                TextProperty="Designation"
+                                ValueProperty="Id"
+                                Placeholder="-- Choisir un poste --" />
+
+            <div class="bdc-form-row">
                 <label>Quantité</label>
-                <RadzenNumeric TValue="int" @bind-Value="Quantite" Min="1" Step="1" Style="width:100%" />
+                <RadzenNumeric TValue="int" @bind-Value="Model.Quantite"
+                Min="1"
+                Step="1" 
+                Style="width:100%" />
             </div>
         </div>
+      </div>
+       
+
+
 
         <div class="bdc-form-group">
             <h3>Disponibilité</h3>
             <div class="bdc-form-row">
                 <label>Début</label>
-                <RadzenDatePicker TValue="DateTime ?" @bind-Value="Debut" Disabled="@Permanent" ShowTime="false" DateFormat="dd/MM/yyyy" Style="width:100%" />
+                <RadzenDatePicker 
+                    TValue="DateTime ?" 
+                    @bind-Value="Model.AvailableFrom"
+                    Disabled="@Model.Permanent"
+                    ShowTime="false" 
+                    DateFormat="dd/MM/yyyy" 
+                    Style="width:100%" />
             </div>
             <div class="bdc-form-row">
                 <label>Fin</label>
-                <RadzenDatePicker TValue="DateTime ?" @bind-Value="Fin" Disabled="@Permanent" ShowTime="false" Style="width:100%" />
+                <RadzenDatePicker 
+                    TValue="DateTime ?"
+                    @bind-Value="Model.AvailableTo"
+                    Disabled="@Model.Permanent" 
+                    ShowTime="false" 
+                    Style="width:100%" />
             </div>
-            <div class="bdc-form-row">
-                <RadzenCheckBox TValue="bool" @bind-Value="Permanent" Change="OnPermanentChanged" />
-                <label>Disponible en permanence</label>
-            </div>
-        </div>
 
-        <div class="bdc-form-actions">
-            <RadzenButton Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" Click="Save" />
-            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="Cancel" />
+            <div class="bdc-form-row">
+                <RadzenCheckBox TValue="bool" 
+                    @bind-Value="Model.Permanent" 
+                    Change="OnPermanentChanged" />
+                <label>Disponible en permanence</label>
+
+            </div>
+
+            <div class="bdc-form-row">
+                <RadzenButton Text="Afficher les champs supplémentaires"
+                              Click="@(() => ShowExtraFields = !ShowExtraFields)"
+                              Style="margin-bottom:10px;" />
+            </div>
         </div>
     </section>
-</div>
+  </div>
+        @if (ShowExtraFields)
+        {
+            @foreach (var field in ExtraFields)
+            {
+                <div class="mb-2">
+                    <label>@field.Label</label>
+
+                        @switch (field.FieldType)
+                        {
+                            case FieldType.Text:
+                                <InputText @bind-Value="field.TextValue" class="form-control" />
+                                break;
+                            case FieldType.Date:
+                                <InputDate TValue="DateTime?" @bind-Value="field.DateValue" class="form-control" />
+                                break;
+                            case FieldType.Number:
+                                <InputNumber TValue="int?" @bind-Value="field.NumberValue" class="form-control" />
+                                break;
+                            case FieldType.Boolean:
+                                <InputCheckbox @bind-Value="field.BoolValue" class="form-check-input" />
+                                break;
+                        }
+
+                </div>
+            }
+        }
+
+            <div class="bdc-form-actions">
+                <RadzenButton Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" Click="Save" />
+                <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="Cancel" />
+            </div>
 
 <style>
     .bdc-form-actions {
@@ -65,81 +156,3 @@
         margin-top: 30px;
     }
 </style>
-
-@code {
-    [Parameter] public ArticleDto? ArticleToEdit { get; set; }
-    [Parameter] public EventCallback OnClose { get; set; }
-
-    string Reference = "";
-    string Designation = "";
-    string Unite = "";
-    int Quantite = 1;
-    DateTime? Debut;
-    DateTime? Fin;
-    bool Permanent;
-
-    protected override void OnInitialized()
-    {
-        if (ArticleToEdit != null)
-        {
-            Reference = ArticleToEdit.Reference;
-            Designation = ArticleToEdit.Designation;
-            Unite = ArticleToEdit.Unit;
-            Quantite = int.TryParse(ArticleToEdit.Quantite, out var q) ? q : 1;
-            Debut = ArticleToEdit.AvailableFrom;
-            Fin = ArticleToEdit.AvailableTo;
-            Permanent = !Debut.HasValue && !Fin.HasValue;
-        }
-    }
-
-    void OnPermanentChanged(bool value)
-    {
-        Permanent = value;
-        if (Permanent)
-        {
-            Debut = null;
-            Fin = null;
-        }
-    }
-
-    void Cancel() => OnClose.InvokeAsync();
-
-    async Task Save()
-    {
-        try
-        {
-            var article = new ArticleDto
-            {
-                Id = ArticleToEdit?.Id ?? 0,
-                Reference = Reference,
-                Designation = Designation,
-                Unit = Unite,
-                Quantite = Quantite.ToString(),
-                AvailableFrom = Permanent ? null : Debut,
-                AvailableTo = Permanent ? null : Fin,
-            };
-
-            (bool Success, string Message) result;
-
-            if (ArticleToEdit != null)
-                result = await CatalogService.UpdateArticleAsync(article);
-            else
-                result = await CatalogService.CreateArticleAsync(article);
-
-            if (result.Success)
-            {
-                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article enregistré !");
-                await OnClose.InvokeAsync();
-            }
-            else
-            {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
-            }
-        }
-        catch (Exception ex)
-        {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'enregistrement : {ex.Message}");
-        }
-    }
-
-}

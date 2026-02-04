@@ -35,6 +35,7 @@ public class ArticlesController : ControllerBase
                 .ThenInclude(p => p!.Site)
                 .Where(a => includeArchived || !a.IsArchived)
                 .Select(a => new ArticleDto
+                
                 {
                     Id = a.Id,
                     Reference = a.Reference,
@@ -78,8 +79,8 @@ public class ArticlesController : ControllerBase
                     StatutArticle2 = a.StatutArticle2,
                     DebutValidite2 = a.DebutValidite2,
                     IsArchived = a.IsArchived,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : string.Empty,
-                    ProductionSite = (a.PreparationPost != null && a.PreparationPost.Site != null) ? a.PreparationPost.Site.Name : string.Empty
+                    PreparationPostId = a.PreparationPostId,
+                    PreparationPost=a.PreparationPost !=null ? a.PreparationPost.Designation : "",
                 })
                 .ToListAsync();
 
@@ -108,7 +109,7 @@ public class ArticlesController : ControllerBase
 
             var firstRow = rows.First();
             var keys = firstRow.Keys;
-            
+
             var missingColumns = new List<string>();
 
             bool hasRef = keys.Any(k => new[] { "Article", "Reference", "Référence", "Ref" }.Contains(k, StringComparer.OrdinalIgnoreCase));
@@ -123,7 +124,7 @@ public class ArticlesController : ControllerBase
             }
 
             var preview = new ImportPreviewDto();
-            
+
             string GetValue(IDictionary<string, object> r, params string[] keys)
             {
                 foreach (var key in keys)
@@ -174,7 +175,7 @@ public class ArticlesController : ControllerBase
                 if (string.IsNullOrWhiteSpace(reference)) continue;
 
                 string designation = Truncate(GetValue(row, "Designation", "Désignation"), 200) ?? string.Empty;
-                
+
                 var existingArticle = await _context.Articles
                     .FirstOrDefaultAsync(a => a.Reference == reference);
 
@@ -198,11 +199,11 @@ public class ArticlesController : ControllerBase
                     {
                         if (AreDifferent(dbValue, newValue))
                         {
-                            change.FieldChanges.Add(new FieldChangeDto 
-                            { 
-                                FieldName = fieldName, 
-                                OldValue = dbValue, 
-                                NewValue = newValue 
+                            change.FieldChanges.Add(new FieldChangeDto
+                            {
+                                FieldName = fieldName,
+                                OldValue = dbValue,
+                                NewValue = newValue
                             });
                             isUpdated = true;
                         }
@@ -212,11 +213,11 @@ public class ArticlesController : ControllerBase
                     {
                         if (AreDatesDifferent(dbValue, newValue))
                         {
-                            change.FieldChanges.Add(new FieldChangeDto 
-                            { 
-                                FieldName = fieldName, 
-                                OldValue = dbValue?.ToString("d"), 
-                                NewValue = newValue?.ToString("d") 
+                            change.FieldChanges.Add(new FieldChangeDto
+                            {
+                                FieldName = fieldName,
+                                OldValue = dbValue?.ToString("d"),
+                                NewValue = newValue?.ToString("d")
                             });
                             isUpdated = true;
                         }
@@ -296,7 +297,7 @@ public class ArticlesController : ControllerBase
 
             var firstRow = rows.First();
             var keys = firstRow.Keys;
-            
+
             var missingColumns = new List<string>();
 
             bool hasRef = keys.Any(k => new[] { "Article", "Reference", "Référence", "Ref" }.Contains(k, StringComparer.OrdinalIgnoreCase));
@@ -376,11 +377,13 @@ public class ArticlesController : ControllerBase
                 {
                     // Mise à jour de l'article existant
                     bool isModified = false;
-                    void UpdateIfChanged(Action<string?> setter, string? currentValue, string? newValue) {
-                         if (AreDifferent(currentValue, newValue)) { setter(newValue); isModified = true; }
+                    void UpdateIfChanged(Action<string?> setter, string? currentValue, string? newValue)
+                    {
+                        if (AreDifferent(currentValue, newValue)) { setter(newValue); isModified = true; }
                     }
-                    void UpdateDateIfChanged(Action<DateTime?> setter, DateTime? currentValue, DateTime? newValue) {
-                         if (AreDatesDifferent(currentValue, newValue)) { setter(newValue); isModified = true; }
+                    void UpdateDateIfChanged(Action<DateTime?> setter, DateTime? currentValue, DateTime? newValue)
+                    {
+                        if (AreDatesDifferent(currentValue, newValue)) { setter(newValue); isModified = true; }
                     }
 
                     UpdateIfChanged(v => existingArticle.Designation = v!, existingArticle.Designation, designation);
@@ -422,8 +425,9 @@ public class ArticlesController : ControllerBase
                     UpdateIfChanged(v => existingArticle.Statut041029042021 = v, existingArticle.Statut041029042021, GetValue(row, "STATUT 04 10 29/04/2021"));
                     UpdateIfChanged(v => existingArticle.StatutArticle2 = v, existingArticle.StatutArticle2, GetValue(row, "Statut article (2)"));
                     UpdateIfChanged(v => existingArticle.DebutValidite2 = v, existingArticle.DebutValidite2, GetValue(row, "Début de validité (2)"));
-                    
-                    if (isModified) {
+
+                    if (isModified)
+                    {
                         existingArticle.UpdatedAt = now;
                         updated++;
                     }
@@ -505,23 +509,64 @@ public class ArticlesController : ControllerBase
         if (existingArticle == null)
             return NotFound($"Article avec Id={id} non trouvé.");
 
-        // Mise à jour des champs simples (tu peux ajouter tous les champs dont tu as besoin)
         existingArticle.Reference = articleDto.Reference;
         existingArticle.Designation = articleDto.Designation;
-        existingArticle.Unit = articleDto.Unit;
+        existingArticle.Famille = articleDto.Famille;
         existingArticle.Quantite = articleDto.Quantite;
+        existingArticle.Pdc = articleDto.Pdc;
+        existingArticle.DepotPourU1 = articleDto.DepotPourU1;
+        existingArticle.DepotPourU2 = articleDto.DepotPourU2;
+        existingArticle.DepotPourU3 = articleDto.DepotPourU3;
+        existingArticle.DepotPourLvr = articleDto.DepotPourLvr;
+        existingArticle.DepotPourCls = articleDto.DepotPourCls;
+        existingArticle.UnitePourU1 = articleDto.UnitePourU1;
+        existingArticle.UnitePourU2 = articleDto.UnitePourU2;
+        existingArticle.UnitePourU3 = articleDto.UnitePourU3;
+        existingArticle.UnitePourLvr = articleDto.UnitePourLvr;
+        existingArticle.UnitePourCls = articleDto.UnitePourCls;
+        existingArticle.DepotOrigine = articleDto.DepotOrigine;
+        existingArticle.UniteDepotOrigine = articleDto.UniteDepotOrigine;
+        existingArticle.LieuStockageU1 = articleDto.LieuStockageU1;
+        existingArticle.LieuStockageU2 = articleDto.LieuStockageU2;
+        existingArticle.LieuStockageU3 = articleDto.LieuStockageU3;
+        existingArticle.LieuStockageLvr = articleDto.LieuStockageLvr;
+        existingArticle.LieuStockageLvrQuinc = articleDto.LieuStockageLvrQuinc;
+        existingArticle.LieuStockageCls = articleDto.LieuStockageCls;
+        existingArticle.LieuStockageDepotOrigine = articleDto.LieuStockageDepotOrigine;
+        existingArticle.StatutArticle1 = articleDto.StatutArticle1;
+        existingArticle.DebutValidite1 = articleDto.DebutValidite1;
         existingArticle.StartDate = articleDto.AvailableFrom;
         existingArticle.EndDate = articleDto.AvailableTo;
+        existingArticle.Commentaires = articleDto.Commentaires;
+        existingArticle.Unit = articleDto.Unit;
+        existingArticle.ColVide1 = articleDto.ColVide1;
+        existingArticle.Concept = articleDto.Concept;
+        existingArticle.Date1 = articleDto.Date1;
+        existingArticle.Config = articleDto.Config;
+        existingArticle.Date2 = articleDto.Date2;
+        existingArticle.ColVide2 = articleDto.ColVide2;
+        existingArticle.MajCodePeremption101214 = articleDto.MajCodePeremption101214;
+        existingArticle.Statut041029042021 = articleDto.Statut041029042021;
+        existingArticle.StatutArticle2 = articleDto.StatutArticle2;
+        existingArticle.DebutValidite2 = articleDto.DebutValidite2;
         existingArticle.UpdatedAt = DateTime.UtcNow;
+        existingArticle.PreparationPostId = articleDto.PreparationPostId;
 
-        if (!string.IsNullOrEmpty(articleDto.PreparationPost))
+
+
+        if (articleDto.PreparationPostId.HasValue)
         {
-            var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(p => p.Designation == articleDto.PreparationPost);
-            if (prepPost != null)
-            {
-                existingArticle.PreparationPostId = prepPost.Id;
-            }
+            var prepPost = await _context.WorkPosts
+                                .AnyAsync(p => p.Id == articleDto.PreparationPostId.Value);
+            if (!prepPost)
+                return BadRequest("Le WorkPost indiqué n'existe pas.");
+            existingArticle.PreparationPostId = articleDto.PreparationPostId.Value;
         }
+        else
+        {
+            existingArticle.PreparationPostId = null;
+        }
+
 
         try
         {
@@ -585,4 +630,63 @@ public class ArticlesController : ControllerBase
 
         return NoContent();
     }
+
+
+    [HttpPost]
+    public async Task<ActionResult> CreateArticle([FromBody] ArticleDto dto)
+    {
+        if (_context.Articles == null) return Problem("Table Articles introuvable dans le DbContext");
+
+        var article = new Article
+        {
+            Reference = dto.Reference,
+            Designation = dto.Designation,
+            Famille = dto.Famille,
+            Quantite = dto.Quantite,
+            Pdc = dto.Pdc,
+            DepotPourU1 = dto.DepotPourU1,
+            DepotPourU2 = dto.DepotPourU2,
+            DepotPourU3 = dto.DepotPourU3,
+            DepotPourLvr = dto.DepotPourLvr,
+            DepotPourCls = dto.DepotPourCls,
+            UnitePourU1 = dto.UnitePourU1,
+            UnitePourU2 = dto.UnitePourU2,
+            UnitePourU3 = dto.UnitePourU3,
+            UnitePourLvr = dto.UnitePourLvr,
+            UnitePourCls = dto.UnitePourCls,
+            DepotOrigine = dto.DepotOrigine,
+            UniteDepotOrigine = dto.UniteDepotOrigine,
+            LieuStockageU1 = dto.LieuStockageU1,
+            LieuStockageU2 = dto.LieuStockageU2,
+            LieuStockageU3 = dto.LieuStockageU3,
+            LieuStockageLvr = dto.LieuStockageLvr,
+            LieuStockageLvrQuinc = dto.LieuStockageLvrQuinc,
+            LieuStockageCls = dto.LieuStockageCls,
+            LieuStockageDepotOrigine = dto.LieuStockageDepotOrigine,
+            StatutArticle1 = dto.StatutArticle1,
+            DebutValidite1 = dto.DebutValidite1,
+            StartDate = dto.AvailableFrom,
+            EndDate = dto.AvailableTo,
+            Commentaires = dto.Commentaires,
+            Unit = dto.Unit,
+            ColVide1 = dto.ColVide1,
+            Concept = dto.Concept,
+            Date1 = dto.Date1,
+            Config = dto.Config,
+            Date2 = dto.Date2,
+            ColVide2 = dto.ColVide2,
+            MajCodePeremption101214 = dto.MajCodePeremption101214,
+            Statut041029042021 = dto.Statut041029042021,
+            StatutArticle2 = dto.StatutArticle2,
+            DebutValidite2 = dto.DebutValidite2,
+            IsArchived = dto.IsArchived,
+        };
+
+        _context.Articles.Add(article);
+        await _context.SaveChangesAsync();
+
+        return Ok("Article créé avec succès !");
+    }
+
 }
+
