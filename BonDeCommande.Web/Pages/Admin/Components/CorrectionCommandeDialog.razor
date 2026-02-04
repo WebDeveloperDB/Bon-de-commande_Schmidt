@@ -73,8 +73,8 @@
 
     private class MissingArticleItem
     {
-        public OrderLine Line { get; set; }
-        public string SelectedPost { get; set; }
+        public required OrderLine Line { get; set; }
+        public string SelectedPost { get; set; } = string.Empty;
     }
 
     protected override async Task OnInitializedAsync()

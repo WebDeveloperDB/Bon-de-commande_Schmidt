@@ -50,6 +50,7 @@ public sealed class ArticleDto
 
     public int? FamilleId { get; set; }
     public int? UniteId { get; set; }
+    public List<int> PreparationPostIds { get; set; } = new();
 
 
     public string AvailabilityStatus

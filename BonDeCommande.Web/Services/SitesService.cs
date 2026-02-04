@@ -14,7 +14,7 @@ namespace BonDeCommande.Web.Services
 
         public async Task<List<Site>> GetSitesAsync()
         {
-            return await _http.GetFromJsonAsync<List<Site>>("api/Sites");
+            return await _http.GetFromJsonAsync<List<Site>>("api/Sites") ?? new List<Site>();
         }
 
          public async Task<Site?> GetSiteAsync(int id)

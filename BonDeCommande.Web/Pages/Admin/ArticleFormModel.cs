@@ -25,6 +25,7 @@
         public bool Permanent { get; set; }
 
         public int? PreparationPostId    { get; set; }
+        public IEnumerable<int> PreparationPostIds { get; set; } = new List<int>();
 
 
         public AnnexesModel Annexes { get; set; } = new AnnexesModel();

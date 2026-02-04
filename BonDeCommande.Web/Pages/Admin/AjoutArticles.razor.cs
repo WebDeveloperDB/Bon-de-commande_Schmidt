@@ -12,11 +12,11 @@ namespace BonDeCommande.Web.Pages.Admin
 
         protected ArticleFormModel Model = new();
 
-        [Inject] UserService UserService { get; set; }
-        [Inject] CatalogService CatalogService { get; set; }
-        [Inject] NotificationService NotificationService { get; set; }
-        [Inject] FamillesService FamillesService { get; set; }
-        [Inject] UnitesService UnitesService { get; set; }
+        [Inject] UserService UserService { get; set; } = default!;
+        [Inject] CatalogService CatalogService { get; set; } = default!;
+        [Inject] NotificationService NotificationService { get; set; } = default!;
+        [Inject] FamillesService FamillesService { get; set; } = default!;
+        [Inject] UnitesService UnitesService { get; set; } = default!;
 
         protected string FamilleSearchText { get; set; } = string.Empty;
         protected string UniteSearchText { get; set; } = string.Empty;
@@ -68,7 +68,7 @@ namespace BonDeCommande.Web.Pages.Admin
                 Model.AvailableFrom = ArticleToEdit.AvailableFrom;
                 Model.AvailableTo = ArticleToEdit.AvailableTo;
                 Model.Permanent = !ArticleToEdit.AvailableFrom.HasValue && !ArticleToEdit.AvailableTo.HasValue;
-                Model.PreparationPostId = ArticleToEdit.PreparationPostId;
+                Model.PreparationPostIds = ArticleToEdit.PreparationPostIds ?? new List<int>();
 
                 // Helper local pour remplacer vide/null par "-"
                 string DefaultIfEmpty(string? val) => string.IsNullOrWhiteSpace(val) ? "-" : val;
@@ -151,7 +151,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     Quantite = Model.Quantite.ToString(),
                     FamilleId = Model.FamilleId,
                     UniteId = Model.UniteId,
-                    PreparationPostId= Model.PreparationPostId,
+                    PreparationPostIds = Model.PreparationPostIds?.ToList() ?? new List<int>(),
                     AvailableFrom = Model.Permanent ? null : Model.AvailableFrom,
                     AvailableTo = Model.Permanent ? null : Model.AvailableTo,
              

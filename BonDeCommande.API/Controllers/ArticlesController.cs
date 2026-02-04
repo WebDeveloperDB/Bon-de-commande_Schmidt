@@ -34,6 +34,7 @@ public class ArticlesController : ControllerBase
             var articles = await _context.Articles
                 .Include(a => a.PreparationPost)
                 .ThenInclude(p => p!.Site)
+                .Include(a => a.Authorizations)
                 .Where(a => includeArchived || !a.IsArchived)
                 .Select(a => new ArticleDto
                 
@@ -81,9 +82,11 @@ public class ArticlesController : ControllerBase
                     DebutValidite2 = a.DebutValidite2,
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
-                    PreparationPost=a.PreparationPost !=null ? a.PreparationPost.Designation : "",
+
+                    PreparationPost = a.Pdc,
                     FamilleId = a.FamilleId,
                     UniteId = a.UniteId,
+                    PreparationPostIds = a.Authorizations.Where(auth => auth.IsAuthorized).Select(auth => auth.WorkPostId).ToList()
                 })
                 .ToListAsync();
 
@@ -646,9 +649,15 @@ public class ArticlesController : ControllerBase
                         DebutValidite2 = GetValue(row, "Début de validité (2)"),
                         IsArchived = false,
                         CreatedAt = now,
-                        UpdatedAt = now
+                        UpdatedAt = now,
+                        // Gestion PreparationPostId par défaut (premier)
+                        PreparationPostId = null
                     };
                     _context.Articles.Add(newArticle);
+                    await _context.SaveChangesAsync(); // Sauvegarder pour avoir l'ID
+
+
+                    
                     added++;
                 }
             }
@@ -719,19 +728,71 @@ public class ArticlesController : ControllerBase
         existingArticle.UpdatedAt = DateTime.UtcNow;
         existingArticle.PreparationPostId = articleDto.PreparationPostId;
 
-
-
-        if (articleDto.PreparationPostId.HasValue)
+        // Lookup Famille name if ID is present
+        if (articleDto.FamilleId > 0)
         {
-            var prepPost = await _context.WorkPosts
-                                .AnyAsync(p => p.Id == articleDto.PreparationPostId.Value);
-            if (!prepPost)
-                return BadRequest("Le WorkPost indiqué n'existe pas.");
-            existingArticle.PreparationPostId = articleDto.PreparationPostId.Value;
+            var famille = await _context.Familles.FindAsync(articleDto.FamilleId);
+            if (famille != null) existingArticle.Famille = famille.Nom;
         }
-        else
+
+        // Lookup Unite name if ID is present
+        if (articleDto.UniteId > 0)
         {
-            existingArticle.PreparationPostId = null;
+             var unite = await _context.Unites.FindAsync(articleDto.UniteId);
+             if (unite != null) existingArticle.Unit = unite.Nom_unites;
+        }
+
+
+
+        if (articleDto.PreparationPostIds != null)
+        {
+            // 1. Gérer les autorisations (Many-to-Many)
+            var currentAuths = await _context.ArticleWorkPostAuthorizations
+                .Where(a => a.ArticleId == id)
+                .ToListAsync();
+
+            // Supprimer ceux qui ne sont plus présents
+            var toRemove = currentAuths.Where(a => !articleDto.PreparationPostIds.Contains(a.WorkPostId)).ToList();
+            _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove);
+
+            // Ajouter les nouveaux
+            var existingIds = currentAuths.Select(a => a.WorkPostId).ToList();
+            var newIds = articleDto.PreparationPostIds.Where(id => !existingIds.Contains(id)).ToList();
+            foreach (var newId in newIds)
+            {
+                 // Vérifier existence WorkPost
+                 if (await _context.WorkPosts.AnyAsync(w => w.Id == newId))
+                 {
+                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                    {
+                        ArticleId = id,
+                        WorkPostId = newId,
+                        IsAuthorized = true
+                    });
+                 }
+            }
+            
+            // 2. Mettre à jour la colonne texte PDC avec les noms des postes
+             await _context.SaveChangesAsync(); // Save first to insure auths are valid if needed, but here we need names.
+             
+             // Récupérer les noms des postes actuels
+             var postNames = await _context.WorkPosts
+                 .Where(p => articleDto.PreparationPostIds.Contains(p.Id))
+                 .OrderBy(p => p.PostCharge)
+                 .Select(p => p.PostCharge)
+                 .ToListAsync();
+                 
+             existingArticle.Pdc = string.Join("-", postNames) + "-";
+
+            // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
+            existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
+            if (existingArticle.PreparationPostId == 0) existingArticle.PreparationPostId = null;
+        }
+        else // Si null, on ne touche pas ou on vide ? Supposons que liste vide = suppression
+        {
+             // Si pas de liste fournie (null), on ne fait rien ? Ou on considère comme vide ? 
+             // Dans le DTO c'est init à new(), donc vide si pas de séléction.
+             // On assume que le frontend envoie toujours la liste.
         }
 
 
@@ -847,13 +908,55 @@ public class ArticlesController : ControllerBase
             StatutArticle2 = dto.StatutArticle2,
             DebutValidite2 = dto.DebutValidite2,
             IsArchived = dto.IsArchived,
+            FamilleId = dto.FamilleId,
+            UniteId = dto.UniteId,
+            PreparationPostId = dto.PreparationPostIds?.FirstOrDefault() == 0 ? null : dto.PreparationPostIds?.FirstOrDefault()
         };
+
+        // Lookup Famille name if ID is present but name is missing
+        if (dto.FamilleId > 0 && string.IsNullOrEmpty(article.Famille))
+        {
+            var famille = await _context.Familles.FindAsync(dto.FamilleId);
+            if (famille != null) article.Famille = famille.Nom;
+        }
+
+        // Lookup Unite name if ID is present but name is missing
+        if (dto.UniteId > 0 && string.IsNullOrEmpty(article.Unit))
+        {
+            var unite = await _context.Unites.FindAsync(dto.UniteId);
+            if (unite != null) article.Unit = unite.Nom_unites;
+        }
 
         _context.Articles.Add(article);
         await _context.SaveChangesAsync();
 
+         // Gestion des autorisations (Many-to-Many)
+        if (dto.PreparationPostIds != null && dto.PreparationPostIds.Any())
+        {
+            foreach (var pid in dto.PreparationPostIds)
+            {
+                if (await _context.WorkPosts.AnyAsync(w => w.Id == pid))
+                {
+                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                    {
+                        ArticleId = article.Id,
+                        WorkPostId = pid,
+                        IsAuthorized = true
+                    });
+                }
+            }
+             // Mise à jour PDC text
+             var postNames = await _context.WorkPosts
+                 .Where(p => dto.PreparationPostIds.Contains(p.Id))
+                 .OrderBy(p => p.PostCharge)
+                 .Select(p => p.PostCharge)
+                 .ToListAsync();
+             
+             article.Pdc = string.Join("-", postNames) + "-";
+             await _context.SaveChangesAsync();
+        }
+
         return Ok("Article créé avec succès !");
     }
-
 }
 

@@ -51,17 +51,19 @@
 
     <div class="row mb-3">
         <div class="col-md-6">
-            <RadzenLabel Text="Poste de Préparation" Component="PreparationPostId" />
-            <RadzenDropDown TValue="int?"
-                            @bind-Value="Model.PreparationPostId"
+            <RadzenLabel Text="Postes de Préparation" Component="PreparationPostId" />
+            <RadzenDropDown TValue="IEnumerable<int>"
+                            @bind-Value="Model.PreparationPostIds"
                             Data="PreparationPosts"
+                            Multiple="true"
+                            Chips="true"
                             AllowFiltering="true"
                             FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                             FilterOperator="StringFilterOperator.Contains"
                             TextProperty="Designation"
                             ValueProperty="Id"
-                            Placeholder="-- Choisir un poste --"
-                            Name="PreparationPostId"
+                            Placeholder="-- Choisir des postes --"
+                            Name="PreparationPostIds"
                             AllowClear="true"
                             style="width: 100%; display: block;" />
         </div>
