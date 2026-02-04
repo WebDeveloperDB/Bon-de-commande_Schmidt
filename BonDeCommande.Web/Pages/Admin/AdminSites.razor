@@ -27,11 +27,21 @@
         </div>
 
         <div class="bdc-toolbar mb-3">
-            <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
-                Placeholder="Rechercher nom ou code" Style="width: 320px" />
+            <div class="d-flex gap-3 align-items-center">
+                <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                    Placeholder="Rechercher nom ou code" Style="width: 320px" />
+
+                <div class="d-flex align-items-center gap-2">
+                    <RadzenCheckBox @bind-Value="_onlyActive" Name="cbActive" />
+                    <RadzenLabel Component="cbActive" Text="Actifs uniquement" Style="margin: 0; cursor: pointer;" />
+                </div>
+
+                <RadzenButton Icon="restart_alt" Text="Réinitialiser" ButtonStyle="ButtonStyle.Light"
+                    Click="ResetFilters" />
+            </div>
         </div>
 
-        <div class="desktop-view">
+        <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredSites" TItem="Site" AllowPaging="@FilteredSites.Any()" PageSize="10"
                 PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
                 PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading" AllowFiltering="true"
@@ -135,3 +145,17 @@
         </div>
     </section>
 </div>
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important;
+    }
+</style>

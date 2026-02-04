@@ -37,6 +37,7 @@ namespace BonDeCommande.Web.Pages
         private string _searchText = string.Empty;
         private bool _onlyAvailable = true;
         private bool _isLoading = false;
+        protected IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
         private bool _showCartPanel = false;
         private int _mobilePageSize = 10;
         private int _mobileCurrentPage = 1;
@@ -54,24 +55,24 @@ namespace BonDeCommande.Web.Pages
 
             if (!string.IsNullOrEmpty(Cart.LastOrderMessage))
             {
-               var msg = Cart.LastOrderMessage;
-               Cart.LastOrderMessage = null;
+                var msg = Cart.LastOrderMessage;
+                Cart.LastOrderMessage = null;
 
-               var severity = NotificationSeverity.Success;
-               var summary = "Succès";
-               if (msg.Contains("Attention", StringComparison.OrdinalIgnoreCase) || msg.Contains("avertissement", StringComparison.OrdinalIgnoreCase))
-               {
-                   severity = NotificationSeverity.Warning;
-                   summary = "Attention";
-               }
+                var severity = NotificationSeverity.Success;
+                var summary = "Succès";
+                if (msg.Contains("Attention", StringComparison.OrdinalIgnoreCase) || msg.Contains("avertissement", StringComparison.OrdinalIgnoreCase))
+                {
+                    severity = NotificationSeverity.Warning;
+                    summary = "Attention";
+                }
 
-               Notification.Notify(new NotificationMessage 
-               { 
-                   Severity = severity, 
-                   Summary = summary, 
-                   Detail = msg, 
-                   Duration = 6000 
-               }); 
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = severity,
+                    Summary = summary,
+                    Detail = msg,
+                    Duration = 6000
+                });
             }
 
             try
@@ -87,8 +88,8 @@ namespace BonDeCommande.Web.Pages
                     if (!string.IsNullOrEmpty(userName))
                     {
                         var users = await UserService.GetUsersAsync();
-                        var currentUser = users.FirstOrDefault(u => 
-                            (u.Email != null && u.Email.Equals(userName, StringComparison.OrdinalIgnoreCase)) || 
+                        var currentUser = users.FirstOrDefault(u =>
+                            (u.Email != null && u.Email.Equals(userName, StringComparison.OrdinalIgnoreCase)) ||
                             (u.Name != null && u.Name.Equals(userName, StringComparison.OrdinalIgnoreCase)));
 
                         if (currentUser != null)
@@ -119,18 +120,18 @@ namespace BonDeCommande.Web.Pages
                         }
                         else
                         {
-                             Notification.Notify(new NotificationMessage 
-                             { 
-                                 Severity = NotificationSeverity.Warning, 
-                                 Summary = "Debug", 
-                                 Detail = $"Utilisateur non trouvé en base. Auth: '{userName}'", 
-                                 Duration = 10000 
-                             });
-                             Console.WriteLine($"[Home USER] User '{userName}' NOT found in DB. Available users: {users?.Count ?? 0}");
-                             if (users != null)
-                             {
-                                 foreach(var u in users.Take(5)) Console.WriteLine($" - DB User: '{u.Name}' / '{u.Email}'");
-                             }
+                            Notification.Notify(new NotificationMessage
+                            {
+                                Severity = NotificationSeverity.Warning,
+                                Summary = "Debug",
+                                Detail = $"Utilisateur non trouvé en base. Auth: '{userName}'",
+                                Duration = 10000
+                            });
+                            Console.WriteLine($"[Home USER] User '{userName}' NOT found in DB. Available users: {users?.Count ?? 0}");
+                            if (users != null)
+                            {
+                                foreach (var u in users.Take(5)) Console.WriteLine($" - DB User: '{u.Name}' / '{u.Email}'");
+                            }
                         }
                     }
                 }
@@ -197,6 +198,14 @@ namespace BonDeCommande.Web.Pages
                 || article.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase);    //contenue dans la designation
         }
 
+        private static bool IsIncomplete(ArticleDto a)
+        {
+            return string.IsNullOrWhiteSpace(a.Reference) ||
+                   string.IsNullOrWhiteSpace(a.Designation) ||
+                   string.IsNullOrWhiteSpace(a.PreparationPost) ||
+                   string.IsNullOrWhiteSpace(a.Unit);
+        }
+
         private static bool IsAvailable(ArticleDto article, DateTime date)
         {
             if (article.AvailableFrom.HasValue && article.AvailableFrom.Value.Date > date.Date)
@@ -238,7 +247,7 @@ namespace BonDeCommande.Web.Pages
             _isLoading = true;
             _filteredArticles = new List<ArticleDto>(); // Hide data during load
             StateHasChanged();
-            await Task.Delay(1);
+            await Task.Delay(500);
 
             _articles = (await Catalog.GetArticlesAsync(true)).ToList();
             RefreshFilteredArticles();
@@ -251,7 +260,7 @@ namespace BonDeCommande.Web.Pages
             Navigation.NavigateTo("/historique");
         }
 
-        
+
         private void ToggleCartPanel()
         {
             _showCartPanel = !_showCartPanel;
@@ -267,7 +276,6 @@ namespace BonDeCommande.Web.Pages
             _isLoading = true;
             _filteredArticles = new List<ArticleDto>();
             StateHasChanged();
-            await Task.Delay(20);
 
             await Task.Delay(500);
 
@@ -289,22 +297,22 @@ namespace BonDeCommande.Web.Pages
                 var result = await Order.CreateOrderAndDownloadPdfAsync();
                 if (result.Success)
                 {
-                    Notification.Notify(new NotificationMessage 
-                    { 
-                        Severity = NotificationSeverity.Success, 
-                        Summary = "Succès", 
-                        Detail = "Commande créée avec succès !", 
-                        Duration = 6000 
+                    Notification.Notify(new NotificationMessage
+                    {
+                        Severity = NotificationSeverity.Success,
+                        Summary = "Succès",
+                        Detail = "Commande créée avec succès !",
+                        Duration = 6000
                     });
 
                     if (!string.IsNullOrEmpty(result.ErrorMessage))
                     {
-                        Notification.Notify(new NotificationMessage 
-                        { 
-                            Severity = NotificationSeverity.Warning, 
-                            Summary = "Attention", 
-                            Detail = result.ErrorMessage, 
-                            Duration = 8000 
+                        Notification.Notify(new NotificationMessage
+                        {
+                            Severity = NotificationSeverity.Warning,
+                            Summary = "Attention",
+                            Detail = result.ErrorMessage,
+                            Duration = 8000
                         });
                     }
 
@@ -352,5 +360,7 @@ namespace BonDeCommande.Web.Pages
         {
             Cart.OnChange -= OnCartChanged;
         }
+
+
     }
 }

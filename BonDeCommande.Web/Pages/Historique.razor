@@ -24,7 +24,7 @@
         </div>
 
 
-        <div class="desktop-view">
+        <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="@FilteredOrders.Any()"
                 PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false"
                 PageSizeText="" PagerAlwaysVisible="false" PageSizeChanged="@OnPageSizeChanged"
@@ -337,8 +337,10 @@
         _mobileCurrentPage = 1;
         
         _isLoading = true;
+        _filteredOrdersCache = new List<OrderSummaryDto>();
+        History.SetOrders(new List<OrderSummaryDto>());
         StateHasChanged(); // Force spinner
-        await Task.Delay(1); 
+        await Task.Delay(500); 
         
         await OrderService.GetOrdersAsync(true);
         _isLoading = false;
@@ -394,9 +396,22 @@
         _isLoading = true;
         _filteredOrdersCache = new List<OrderSummaryDto>();
         StateHasChanged();
-        await Task.Delay(20);
+        
         await Task.Delay(500);
+        
         _filteredOrdersCache = FilteredOrders.ToList();
         _isLoading = false;
     }
 }
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important; 
+    }
+</style>

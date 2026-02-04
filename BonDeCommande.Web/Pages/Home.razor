@@ -47,9 +47,11 @@
                         Click="ResetFilters" />
                 </div>
 
-            <div class="desktop-view">
-                <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="true"
+            <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
+                <RadzenDataGrid @key="@("catalogueGrid")" Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
                     IsLoading="@_isLoading" PageSize="10" AllowFiltering="true"
+                    PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
+                    PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged"
                     FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="200px" FilterText="Filtrer"
                     ContainsText="Contient" DoesNotContainText="Ne contient pas" StartsWithText="Commence par"
                     EndsWithText="Se termine par" EqualsText="Est égal à" NotEqualsText="N'est pas égal à"
@@ -68,8 +70,8 @@
                         <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
                             <Template Context="item">
                                 <RadzenButton Icon="add_shopping_cart" Size="ButtonSize.Medium" Variant="Variant.Text"
-                                    ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
-                                    Click="@(() => AddToCart(item))" Tooltip="Ajouter au panier" />
+                                    ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today) || IsIncomplete(item))"
+                                    Click="@(() => AddToCart(item))" Tooltip="@(IsIncomplete(item) ? "Article en quarantaine" : "Ajouter au panier")" />
                             </Template>
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
@@ -80,8 +82,16 @@
                         <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
                             Width="190px">
                             <Template Context="item">
-                                <div>@AvailabilityLabel(item)</div>
-                                <div class="bdc-muted">@AvailabilityRange(item)</div>
+                                @if (IsIncomplete(item))
+                                {
+                                    <span class="badge bg-warning text-dark">Quarantaine</span>
+                                    <div class="bdc-muted" style="font-size: 0.8em; color: red;">Info manquante</div>
+                                }
+                                else
+                                {
+                                    <div>@AvailabilityLabel(item)</div>
+                                    <div class="bdc-muted">@AvailabilityRange(item)</div>
+                                }
                             </Template>
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
@@ -114,7 +124,7 @@
                             <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="70px" Filterable="false">
                                 <Template Context="item">
                                     <RadzenButton Icon="add_shopping_cart" Size="ButtonSize.Medium" Variant="Variant.Text"
-                                        ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today))"
+                                        ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today) || IsIncomplete(item))"
                                         Click="@(() => AddToCart(item))" />
                                 </Template>
                             </RadzenDataGridColumn>
@@ -174,5 +184,15 @@
             width: 100% !important;
             min-width: 0 !important;
         }
+    }
+
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+        visibility: hidden !important;
+        opacity: 0 !important;
+        height: 0 !important;
+        overflow: hidden !important;
+        padding: 0 !important;
+        border: none !important;
     }
 </style>

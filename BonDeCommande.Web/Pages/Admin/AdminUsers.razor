@@ -39,7 +39,7 @@
                 Click="ResetFilters" />
         </div>
 
-        <div class="desktop-view">
+        <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredUsers" TItem="User" AllowPaging="@FilteredUsers.Any()" PageSize="10"
                 PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText="" PagerAlwaysVisible="false"
                 PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading" AllowFiltering="true"
@@ -143,38 +143,35 @@
                             <div class="detail-row">
                                 <span class="detail-label">Rôle:</span>
                                 <span>@if(user.Role != null) {
-                                @user.Role.Name
-                            } else
-                            {
+                                    @user.Role.Name
+                                } else
+                                {
 
-                                <span
-                                        class="text-muted fst-italic">-</span>
-                            }
-    </span>
+                                    <span class="text-muted fst-italic">-</span>
+                                }
+                            </span>
                         </div>
                         <div class="detail-row">
                             <span class="detail-label">Poste:</span>
                             <span>@if(user.WorkPost != null) {
-                            @user.WorkPost.Designation
-                        } else
-                        {
+                                @user.WorkPost.Designation
+                            } else
+                            {
 
-                            <span
-                                    class="text-muted fst-italic">-</span>
-                        }
-</span>
+                                <span class="text-muted fst-italic">-</span>
+                            }
+                        </span>
                     </div>
                     <div class="detail-row">
                         <span class="detail-label">Localisation:</span>
                         <span>@if(user.Site != null) {
-                        @user.Site.Name
-                                                } else
-                        {
+                            @user.Site.Name
+                                                        } else
+                            {
 
-                            <span
-                                    class="text-muted fst-italic">-</span>
-                        }
-</span>
+                                <span class="text-muted fst-italic">-</span>
+                            }
+                        </span>
                     </div>
                 </div>
 
@@ -281,10 +278,16 @@
 
     private async Task ResetFilters()
     {
+        _isLoading = true;
+        _filteredUsersCache = new List<User>();
+        StateHasChanged();
+        await Task.Delay(500);
+
         _searchText = "";
         _onlyActive = false;
         _mobileCurrentPage = 1;
         await LoadUsers(true);
+        _isLoading = false;
         StateHasChanged();
     }
 
@@ -353,9 +356,24 @@
         _isLoading = true;
         _filteredUsersCache = new List<User>();
         StateHasChanged();
-        await Task.Delay(20);
+
         await Task.Delay(500);
+
         _filteredUsersCache = FilteredUsers.ToList();
         _isLoading = false;
     }
 }
+
+<style>
+    .bdc-grid-container.loading-state .rz-paginator {
+        display: none !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-grid-table {
+        visibility: hidden !important;
+    }
+
+    .bdc-grid-container.loading-state .rz-data-row {
+        display: none !important;
+    }
+</style>
