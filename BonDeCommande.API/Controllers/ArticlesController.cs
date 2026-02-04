@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Article = BonDeCommande.API.Models.Article;
 using MiniExcelLibs;
 using System.Globalization;
+using ClosedXML.Excel;
 
 namespace BonDeCommande.API.Controllers;
 
@@ -92,6 +93,170 @@ public class ArticlesController : ControllerBase
         }
     }
 
+
+
+    [HttpGet("template")]
+    public async Task<IActionResult> GenerateTemplate([FromQuery] bool includeArticles = false)
+    {
+        try
+        {
+            var familles = await _context.Familles
+                .Select(f => f.Nom)
+                .OrderBy(n => n)
+                .ToListAsync();
+
+            var unites = await _context.Unites
+                .Select(u => u.Nom_unites)
+                .OrderBy(n => n)
+                .ToListAsync();
+
+            using var workbook = new XLWorkbook();
+
+            // Feuille cachée pour les données de validation (Familles)
+            var dataSheet = workbook.Worksheets.Add("Familles_Data");
+            for (int i = 0; i < familles.Count; i++)
+            {
+                dataSheet.Cell(i + 1, 1).Value = familles[i];
+            }
+            dataSheet.Visibility = XLWorksheetVisibility.Hidden;
+
+            // Feuille cachée pour les données de validation (Unités)
+            var unitesSheet = workbook.Worksheets.Add("Unites_Data");
+            for (int i = 0; i < unites.Count; i++)
+            {
+                unitesSheet.Cell(i + 1, 1).Value = unites[i];
+            }
+            unitesSheet.Visibility = XLWorksheetVisibility.Hidden;
+
+            // Feuille principale
+            var sheet = workbook.Worksheets.Add("Import_Modele");
+            
+            // En-têtes (basés sur le modèle d'import attendu)
+            var headers = new[]
+            {
+                "Reference", "Designation", "Famille", "Quantité", "Unité de déduction", 
+                "PDC", "Dépôt pour U2", "Unité pour U2", "Dépôt pour LVR", "Unité pour LVR",
+                "Dépôt pour U1", "Unité pour U1", "Dépôt pour U3", "Unité pour U3",
+                "Dépôt pour CLS", "Unité pour CLS", "Dépôt d'origine", "Unité pour dépôt d'origine",
+                "Lieu de stockage U2", "Lieu de stockage LVR", "Lieu de stockage LVR QUINC",
+                "Lieu de stockage U1", "Lieu de stockage U3", "Lieu de stockage CLS",
+                "Lieu stk dépôt d'or.", "Statut article (1)", "Début de validité (1)",
+                "applicable à compter du", "applicable jusqu'au", "Commentaires",
+                "col vide (1)", "Concept", "Date (1)", "Config", "Date (2)", "col vide (2)",
+                "MAJ Code péremption 10/12/14", "STATUT 04 10 29/04/2021", "Statut article (2)", "Début de validité (2)"
+            };
+
+            for (int i = 0; i < headers.Length; i++)
+            {
+                sheet.Cell(1, i + 1).Value = headers[i];
+            }
+            
+            // Style des en-têtes
+            var headerRange = sheet.Range(1, 1, 1, headers.Length);
+            headerRange.Style.Font.Bold = true;
+            headerRange.Style.Fill.BackgroundColor = XLColor.LightGray;
+
+            // Si includeArticles, ajouter tous les articles existants
+            if (includeArticles)
+            {
+                var articles = await _context.Articles.Where(a => !a.IsArchived).ToListAsync();
+                int row = 2;
+                foreach (var a in articles)
+                {
+                    sheet.Cell(row, 1).Value = a.Reference;
+                    sheet.Cell(row, 2).Value = a.Designation;
+                    sheet.Cell(row, 3).Value = a.Famille;
+                    sheet.Cell(row, 4).Value = a.Quantite;
+                    sheet.Cell(row, 5).Value = a.Unit;
+                    sheet.Cell(row, 6).Value = a.Pdc;
+                    sheet.Cell(row, 7).Value = a.DepotPourU2;
+                    sheet.Cell(row, 8).Value = a.UnitePourU2;
+                    sheet.Cell(row, 9).Value = a.DepotPourLvr;
+                    sheet.Cell(row, 10).Value = a.UnitePourLvr;
+                    sheet.Cell(row, 11).Value = a.DepotPourU1;
+                    sheet.Cell(row, 12).Value = a.UnitePourU1;
+                    sheet.Cell(row, 13).Value = a.DepotPourU3;
+                    sheet.Cell(row, 14).Value = a.UnitePourU3;
+                    sheet.Cell(row, 15).Value = a.DepotPourCls;
+                    sheet.Cell(row, 16).Value = a.UnitePourCls;
+                    sheet.Cell(row, 17).Value = a.DepotOrigine;
+                    sheet.Cell(row, 18).Value = a.UniteDepotOrigine;
+                    sheet.Cell(row, 19).Value = a.LieuStockageU2;
+                    sheet.Cell(row, 20).Value = a.LieuStockageLvr;
+                    sheet.Cell(row, 21).Value = a.LieuStockageLvrQuinc;
+                    sheet.Cell(row, 22).Value = a.LieuStockageU1;
+                    sheet.Cell(row, 23).Value = a.LieuStockageU3;
+                    sheet.Cell(row, 24).Value = a.LieuStockageCls;
+                    sheet.Cell(row, 25).Value = a.LieuStockageDepotOrigine;
+                    sheet.Cell(row, 26).Value = a.StatutArticle1;
+                    sheet.Cell(row, 27).Value = a.DebutValidite1;
+                    sheet.Cell(row, 28).Value = a.StartDate?.ToString("dd/MM/yyyy");
+                    sheet.Cell(row, 29).Value = a.EndDate?.ToString("dd/MM/yyyy");
+                    sheet.Cell(row, 30).Value = a.Commentaires;
+                    sheet.Cell(row, 31).Value = a.ColVide1;
+                    sheet.Cell(row, 32).Value = a.Concept;
+                    sheet.Cell(row, 33).Value = a.Date1;
+                    sheet.Cell(row, 34).Value = a.Config;
+                    sheet.Cell(row, 35).Value = a.Date2;
+                    sheet.Cell(row, 36).Value = a.ColVide2;
+                    sheet.Cell(row, 37).Value = a.MajCodePeremption101214;
+                    sheet.Cell(row, 38).Value = a.Statut041029042021;
+                    sheet.Cell(row, 39).Value = a.StatutArticle2;
+                    sheet.Cell(row, 40).Value = a.DebutValidite2;
+                    row++;
+                }
+            }
+
+            // Validation des données pour la colonne Famille (index 3, Colonne C)
+            var validation = sheet.Range(2, 3, 5000, 3).CreateDataValidation();
+            validation.List(dataSheet.Range(1, 1, Math.Max(1, familles.Count), 1));
+            validation.IgnoreBlanks = true;
+            validation.InCellDropdown = true;
+            validation.InputTitle = "Choisissez une famille";
+            validation.InputMessage = "Sélectionnez une famille dans la liste déroulante.";
+            validation.ErrorStyle = XLErrorStyle.Warning;
+            validation.ErrorTitle = "Famille inconnue";
+            validation.ErrorMessage = "La valeur saisie ne fait pas partie de la liste. Voulez-vous continuer ?";
+
+            // Validation des données pour les colonnes Unité
+            // Colonnes concernées (index 1-based) :
+            // "Unité de déduction" -> 5 (E)
+            // "Unité pour U2" -> 8 (H)
+            // "Unité pour LVR" -> 10 (J)
+            // "Unité pour U1" -> 12 (L)
+            // "Unité pour U3" -> 14 (N)
+            // "Unité pour CLS" -> 16 (P)
+            // "Unité pour dépôt d'origine" -> 18 (R)
+            
+            int[] uniteColumns = new[] { 5, 8, 10, 12, 14, 16, 18 };
+            
+            foreach (var colIndex in uniteColumns)
+            {
+                var uniteValidation = sheet.Range(2, colIndex, 5000, colIndex).CreateDataValidation();
+                uniteValidation.List(unitesSheet.Range(1, 1, Math.Max(1, unites.Count), 1));
+                uniteValidation.IgnoreBlanks = true;
+                uniteValidation.InCellDropdown = true;
+                uniteValidation.InputTitle = "Choisissez une unité";
+                uniteValidation.InputMessage = "Sélectionnez une unité dans la liste.";
+                uniteValidation.ErrorStyle = XLErrorStyle.Warning;
+                uniteValidation.ErrorTitle = "Unité inconnue";
+                uniteValidation.ErrorMessage = "La valeur saisie ne fait pas partie de la liste. Voulez-vous continuer ?";
+            }
+            
+            sheet.Columns().AdjustToContents();
+
+            using var stream = new MemoryStream();
+            workbook.SaveAs(stream);
+            var content = stream.ToArray();
+
+            var fileName = includeArticles ? "Export_Articles.xlsx" : "Modele_Import_Articles.xlsx";
+            return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Erreur lors de la génération du modèle : {ex.Message}");
+        }
+    }
 
     [HttpPost("import-preview")]
     public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
