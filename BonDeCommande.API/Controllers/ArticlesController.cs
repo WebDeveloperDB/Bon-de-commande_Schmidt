@@ -35,6 +35,7 @@ public class ArticlesController : ControllerBase
                 .Include(a => a.PreparationPost)
                 .ThenInclude(p => p!.Site)
                 .Include(a => a.Authorizations)
+                    .ThenInclude(auth => auth.WorkPost)
                 .Where(a => includeArchived || !a.IsArchived)
                 .Select(a => new ArticleDto
                 
@@ -83,7 +84,9 @@ public class ArticlesController : ControllerBase
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
 
-                    PreparationPost = a.Pdc,
+                    PreparationPost = a.Authorizations.Any() 
+                        ? string.Join(" - ", a.Authorizations.Select(auth => auth.WorkPost!.Designation)) 
+                        : (a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)),
                     FamilleId = a.FamilleId,
                     UniteId = a.UniteId,
                     PreparationPostIds = a.Authorizations.Where(auth => auth.IsAuthorized).Select(auth => auth.WorkPostId).ToList()
@@ -529,6 +532,11 @@ public class ArticlesController : ControllerBase
                 return dbValue.Value.Date != newValue.Value.Date;
             }
 
+
+            var famillesCache = await _context.Familles.ToListAsync();
+            var unitesCache = await _context.Unites.ToListAsync();
+            var workPostsCache = await _context.WorkPosts.ToListAsync();
+
             var now = DateTime.UtcNow;
 
             foreach (var row in rows)
@@ -539,8 +547,43 @@ public class ArticlesController : ControllerBase
 
                 string designation = Truncate(GetValue(row, "Designation", "Désignation"), 200) ?? string.Empty;
 
+                string familleText = Truncate(GetValue(row, "Famille"), 50);
+                int? familleId = null;
+                if (!string.IsNullOrWhiteSpace(familleText))
+                {
+                    var foundFamille = famillesCache.FirstOrDefault(f => f.Nom.Equals(familleText, StringComparison.OrdinalIgnoreCase));
+                    if (foundFamille != null) familleId = foundFamille.Id;
+                }
+
+                string uniteText = Truncate(GetValue(row, "Unité de déduction"), 50);
+                int? uniteId = null;
+                if (!string.IsNullOrWhiteSpace(uniteText))
+                {
+                     var foundUnite = unitesCache.FirstOrDefault(u => u.Nom_unites.Equals(uniteText, StringComparison.OrdinalIgnoreCase));
+                     if (foundUnite != null) uniteId = foundUnite.Id;
+                }
+
+                string pdcText = GetValue(row, "PDC");
+                var validWorkPosts = new List<WorkPost>();
+                if (!string.IsNullOrWhiteSpace(pdcText))
+                {
+                    var parts = pdcText.Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries);
+                    foreach (var part in parts)
+                    {
+                        var trimmedInfo = part.Trim();
+                        var foundPdc = workPostsCache.FirstOrDefault(wp => wp.PostCharge.Equals(trimmedInfo, StringComparison.OrdinalIgnoreCase));
+                        if(foundPdc != null) validWorkPosts.Add(foundPdc);
+                    }
+                }
+                
+                string cleanPdcString = validWorkPosts.Any() 
+                    ? string.Join("-", validWorkPosts.Select(wp => wp.PostCharge)) + "-" 
+                    : pdcText; 
+
+
                 // Vérifier si l'article existe déjà par sa référence
                 var existingArticle = await _context.Articles
+                    .Include(a => a.Authorizations)
                     .FirstOrDefaultAsync(a => a.Reference == reference);
 
                 if (existingArticle != null)
@@ -551,15 +594,30 @@ public class ArticlesController : ControllerBase
                     {
                         if (AreDifferent(currentValue, newValue)) { setter(newValue); isModified = true; }
                     }
+                     void UpdateIntIfChanged(Action<int?> setter, int? currentValue, int? newValue)
+                    {
+                        if (currentValue != newValue) { setter(newValue); isModified = true; }
+                    }
                     void UpdateDateIfChanged(Action<DateTime?> setter, DateTime? currentValue, DateTime? newValue)
                     {
                         if (AreDatesDifferent(currentValue, newValue)) { setter(newValue); isModified = true; }
                     }
 
                     UpdateIfChanged(v => existingArticle.Designation = v!, existingArticle.Designation, designation);
-                    UpdateIfChanged(v => existingArticle.Famille = v, existingArticle.Famille, Truncate(GetValue(row, "Famille"), 50));
+                    UpdateIfChanged(v => existingArticle.Famille = v, existingArticle.Famille, familleText);
+                    UpdateIntIfChanged(v => existingArticle.FamilleId = v, existingArticle.FamilleId, familleId);
+
                     UpdateIfChanged(v => existingArticle.Quantite = v, existingArticle.Quantite, GetValue(row, "Quantité", "Quantite"));
-                    UpdateIfChanged(v => existingArticle.Pdc = v, existingArticle.Pdc, GetValue(row, "PDC"));
+                    if (validWorkPosts.Any())
+                    {
+                        UpdateIfChanged(v => existingArticle.Pdc = v, existingArticle.Pdc, cleanPdcString);
+                    }
+                    else
+                    {
+                         UpdateIfChanged(v => existingArticle.Pdc = v, existingArticle.Pdc, pdcText);
+                    }
+                    
+                    
                     UpdateIfChanged(v => existingArticle.DepotPourU2 = v, existingArticle.DepotPourU2, GetValue(row, "Dépôt pour U2"));
                     UpdateIfChanged(v => existingArticle.UnitePourU2 = v, existingArticle.UnitePourU2, GetValue(row, "Unité pour U2"));
                     UpdateIfChanged(v => existingArticle.DepotPourLvr = v, existingArticle.DepotPourLvr, GetValue(row, "Dépôt pour LVR"));
@@ -584,7 +642,10 @@ public class ArticlesController : ControllerBase
                     UpdateDateIfChanged(v => existingArticle.StartDate = v, existingArticle.StartDate, ParseDate(GetValue(row, "applicable à compter du")));
                     UpdateDateIfChanged(v => existingArticle.EndDate = v, existingArticle.EndDate, ParseDate(GetValue(row, "applicable jusqu'au")));
                     UpdateIfChanged(v => existingArticle.Commentaires = v, existingArticle.Commentaires, GetValue(row, "Commentaires"));
-                    UpdateIfChanged(v => existingArticle.Unit = v, existingArticle.Unit, Truncate(GetValue(row, "Unité de déduction"), 50));
+                    
+                    UpdateIfChanged(v => existingArticle.Unit = v, existingArticle.Unit, uniteText);
+                    UpdateIntIfChanged(v => existingArticle.UniteId = v, existingArticle.UniteId, uniteId);
+
                     UpdateIfChanged(v => existingArticle.ColVide1 = v, existingArticle.ColVide1, GetValue(row, "col vide (1)"));
                     UpdateIfChanged(v => existingArticle.Concept = v, existingArticle.Concept, GetValue(row, "Concept"));
                     UpdateIfChanged(v => existingArticle.Date1 = v, existingArticle.Date1, GetValue(row, "Date (1)"));
@@ -595,6 +656,42 @@ public class ArticlesController : ControllerBase
                     UpdateIfChanged(v => existingArticle.Statut041029042021 = v, existingArticle.Statut041029042021, GetValue(row, "STATUT 04 10 29/04/2021"));
                     UpdateIfChanged(v => existingArticle.StatutArticle2 = v, existingArticle.StatutArticle2, GetValue(row, "Statut article (2)"));
                     UpdateIfChanged(v => existingArticle.DebutValidite2 = v, existingArticle.DebutValidite2, GetValue(row, "Début de validité (2)"));
+
+                    if (validWorkPosts.Any())
+                    {
+                         var primary = validWorkPosts.FirstOrDefault();
+                         if (primary != null && existingArticle.PreparationPostId != primary.Id) 
+                         {
+                             existingArticle.PreparationPostId = primary.Id;
+                             isModified = true;
+                         }
+
+                         bool authChanged = false;
+                         var currentAuthIds = existingArticle.Authorizations.Select(a => a.WorkPostId).ToList();
+                         var newAuthIds = validWorkPosts.Select(wp => wp.Id).Distinct().ToList();
+
+                         var toRemove = existingArticle.Authorizations.Where(a => !newAuthIds.Contains(a.WorkPostId)).ToList();
+                         if (toRemove.Any())
+                         {
+                             _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove);
+                             authChanged = true;
+                         }
+
+                         foreach(var newId in newAuthIds)
+                         {
+                             if (!currentAuthIds.Contains(newId))
+                             {
+                                 _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                                 {
+                                     ArticleId = existingArticle.Id,
+                                     WorkPostId = newId,
+                                     IsAuthorized = true
+                                 });
+                                 authChanged = true;
+                             }
+                         }
+                         if (authChanged) isModified = true;
+                    }
 
                     if (isModified)
                     {
@@ -609,9 +706,10 @@ public class ArticlesController : ControllerBase
                     {
                         Reference = reference,
                         Designation = designation,
-                        Famille = Truncate(GetValue(row, "Famille"), 50),
+                        Famille = familleText,
+                        FamilleId = familleId,
                         Quantite = GetValue(row, "Quantité", "Quantite"),
-                        Pdc = GetValue(row, "PDC"),
+                        Pdc = cleanPdcString, // Use clean string
                         DepotPourU2 = GetValue(row, "Dépôt pour U2"),
                         UnitePourU2 = GetValue(row, "Unité pour U2"),
                         DepotPourLvr = GetValue(row, "Dépôt pour LVR"),
@@ -636,7 +734,8 @@ public class ArticlesController : ControllerBase
                         StartDate = ParseDate(GetValue(row, "applicable à compter du")),
                         EndDate = ParseDate(GetValue(row, "applicable jusqu'au")),
                         Commentaires = GetValue(row, "Commentaires"),
-                        Unit = Truncate(GetValue(row, "Unité de déduction"), 50),
+                        Unit = uniteText,
+                        UniteId = uniteId,
                         ColVide1 = GetValue(row, "col vide (1)"),
                         Concept = GetValue(row, "Concept"),
                         Date1 = GetValue(row, "Date (1)"),
@@ -650,14 +749,22 @@ public class ArticlesController : ControllerBase
                         IsArchived = false,
                         CreatedAt = now,
                         UpdatedAt = now,
-                        // Gestion PreparationPostId par défaut (premier)
-                        PreparationPostId = null
+                        PreparationPostId = validWorkPosts.FirstOrDefault()?.Id
                     };
-                    _context.Articles.Add(newArticle);
-                    await _context.SaveChangesAsync(); // Sauvegarder pour avoir l'ID
-
-
                     
+                    _context.Articles.Add(newArticle);
+                    await _context.SaveChangesAsync();
+
+                    foreach (var wp in validWorkPosts)
+                    {
+                        _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                        {
+                            ArticleId = newArticle.Id,
+                            WorkPostId = wp.Id,
+                            IsAuthorized = true
+                        });
+                    }
+
                     added++;
                 }
             }

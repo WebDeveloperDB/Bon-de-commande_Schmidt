@@ -103,6 +103,36 @@ namespace BonDeCommande.Web.Pages.Admin
                 if (string.IsNullOrWhiteSpace(Model.Annexes.DebutValidite1)) Model.Annexes.DebutValidite1 = "-";
 
                 Model.Annexes.Commentaires = DefaultIfEmpty(ArticleToEdit.Commentaires);
+
+                if (Model.FamilleId.HasValue)
+                {
+                    var selected = Familles.FirstOrDefault(f => f.Id == Model.FamilleId);
+                    if (selected != null)
+                    {
+                        Familles.Remove(selected);
+                        Familles.Insert(0, selected);
+                    }
+                }
+
+                if (Model.UniteId.HasValue)
+                {
+                    var selected = Unites.FirstOrDefault(u => u.Id == Model.UniteId);
+                    if (selected != null)
+                    {
+                        Unites.Remove(selected);
+                        Unites.Insert(0, selected);
+                    }
+                }
+
+                if (Model.PreparationPostIds != null && Model.PreparationPostIds.Any())
+                {
+                     var selectedPosts = PreparationPosts.Where(p => Model.PreparationPostIds.Contains(p.Id)).ToList();
+                     foreach(var p in selectedPosts)
+                     {
+                         PreparationPosts.Remove(p);
+                     }
+                     PreparationPosts.InsertRange(0, selectedPosts);
+                }
             }
         }
         protected void ApplyFilters()
