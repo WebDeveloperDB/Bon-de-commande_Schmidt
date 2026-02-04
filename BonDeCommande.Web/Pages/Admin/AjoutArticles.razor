@@ -1,145 +1,228 @@
 ﻿@using Microsoft.AspNetCore.Components
 @using BonDeCommande.Shared.Models
 @using BonDeCommande.Web.Services
-@inject UserService UserService
-@inject CatalogService CatalogService
-@inject NotificationService NotificationService
+@using BonDeCommande.Web.Pages.Admin
+@inject DialogService DialogService
 
-<div class="bdc-page bdc-admin">
-    <section class="bdc-section">
-        <div class="bdc-header">
-            <h2>@(ArticleToEdit != null ? "Éditer article" : "Ajouter article")</h2>
-            <div class="bdc-muted">Les champs marqués * sont obligatoires</div>
+<RadzenTemplateForm Data="@Model" Submit="@((ArticleFormModel args) => Save())">
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <RadzenLabel Text="Référence *" Component="Reference" />
+            <RadzenTextBox @bind-Value="Model.Reference" Name="Reference" style="width: 100%; display: block;" Placeholder="ex: 10509" />
+            <RadzenRequiredValidator Component="Reference" Text="La référence est obligatoire" Popup="true" />
         </div>
-
-        <div class="bdc-form-group">
-            <h3>Identification</h3>
-            <div class="bdc-form-row">
-                <label>Référence *</label>
-                <RadzenTextBox @bind-Value="Reference" Style="width:100%" Placeholder="ex: 10509" />
-            </div>
-            <div class="bdc-form-row">
-                <label>Désignation *</label>
-                <RadzenTextBox @bind-Value="Designation" Style="width:100%" Placeholder="ex: description et taille de l'objet" />
-            </div>
+        <div class="col-md-6">
+            <RadzenLabel Text="Désignation *" Component="Designation" />
+            <RadzenTextBox @bind-Value="Model.Designation" Name="Designation" style="width: 100%; display: block;" Placeholder="ex: description de l'objet" />
+            <RadzenRequiredValidator Component="Designation" Text="La désignation est obligatoire" Popup="true" />
         </div>
+    </div>
 
-        <div class="bdc-form-group">
-            <h3>Logistique</h3>
-            <div class="bdc-form-row">
-                <label>Unité *</label>
-                <RadzenTextBox @bind-Value="Unite" Style="width:100%" Placeholder="ex: boîte, paire, pièce" />
-            </div>
-            <div class="bdc-form-row">
-                <label>Quantité</label>
-                <RadzenNumeric TValue="int" @bind-Value="Quantite" Min="1" Step="1" Style="width:100%" />
-            </div>
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <RadzenLabel Text="Famille" Component="FamilleId" />
+            <RadzenDropDown @bind-Value="Model.FamilleId"
+                            Data="@Familles"
+                            TextProperty="Nom"
+                            ValueProperty="Id"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            FilterOperator="StringFilterOperator.Contains"
+                            Placeholder="Sélectionner une famille"
+                            Name="FamilleId"
+                            AllowClear="true"
+                            style="width: 100%; display: block;" />
         </div>
-
-        <div class="bdc-form-group">
-            <h3>Disponibilité</h3>
-            <div class="bdc-form-row">
-                <label>Début</label>
-                <RadzenDatePicker TValue="DateTime ?" @bind-Value="Debut" Disabled="@Permanent" ShowTime="false" DateFormat="dd/MM/yyyy" Style="width:100%" />
-            </div>
-            <div class="bdc-form-row">
-                <label>Fin</label>
-                <RadzenDatePicker TValue="DateTime ?" @bind-Value="Fin" Disabled="@Permanent" ShowTime="false" Style="width:100%" />
-            </div>
-            <div class="bdc-form-row">
-                <RadzenCheckBox TValue="bool" @bind-Value="Permanent" Change="OnPermanentChanged" />
-                <label>Disponible en permanence</label>
-            </div>
+        <div class="col-md-6">
+            <RadzenLabel Text="Unité" Component="UniteId" />
+            <RadzenDropDown @bind-Value="Model.UniteId"
+                            Data="@Unites"
+                            TextProperty="Nom_unites"
+                            ValueProperty="Id"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            FilterOperator="StringFilterOperator.Contains"
+                            Placeholder="Sélectionner une unité"
+                            Name="UniteId"
+                            AllowClear="true"
+                            style="width: 100%; display: block;" />
         </div>
+    </div>
 
-        <div class="bdc-form-actions">
-            <RadzenButton Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" Click="Save" />
-            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="Cancel" />
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <RadzenLabel Text="Postes de Préparation" Component="PreparationPostId" />
+            <RadzenDropDown TValue="IEnumerable<int>"
+                            @bind-Value="Model.PreparationPostIds"
+                            Data="PreparationPosts"
+                            Multiple="true"
+                            Chips="true"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            FilterOperator="StringFilterOperator.Contains"
+                            TextProperty="Designation"
+                            ValueProperty="Id"
+                            Placeholder="-- Choisir des postes --"
+                            Name="PreparationPostIds"
+                            AllowClear="true"
+                            style="width: 100%; display: block;" />
         </div>
-    </section>
-</div>
+        <div class="col-md-6">
+            <RadzenLabel Text="Quantité" Component="Quantite" />
+            <RadzenNumeric TValue="int" @bind-Value="Model.Quantite" Min="1" Step="1" Name="Quantite" style="width: 100%; display: block;" />
+        </div>
+    </div>
 
-<style>
-    .bdc-form-actions {
-        text-align: center;
-        margin-top: 30px;
-    }
-</style>
+    <div class="row mb-3">
+        <div class="col-md-4">
+            <RadzenLabel Text="Début disponibilité" Component="AvailableFrom" />
+            <RadzenDatePicker TValue="DateTime?" 
+                @bind-Value="Model.AvailableFrom"
+                Disabled="@Model.Permanent"
+                ShowTime="false" 
+                DateFormat="dd/MM/yyyy" 
+                Name="AvailableFrom"
+                style="width: 100%; display: block;" />
+        </div>
+        <div class="col-md-4">
+            <RadzenLabel Text="Fin disponibilité" Component="AvailableTo" />
+            <RadzenDatePicker TValue="DateTime?"
+                @bind-Value="Model.AvailableTo"
+                Disabled="@Model.Permanent" 
+                ShowTime="false" 
+                DateFormat="dd/MM/yyyy"
+                Name="AvailableTo"
+                style="width: 100%; display: block;" />
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+            <RadzenCheckBox TValue="bool" @bind-Value="Model.Permanent" Change="OnPermanentChanged" Name="Permanent" />
+            <RadzenLabel Text="Disponible en permanence" Component="Permanent" class="ms-2" />
+        </div>
+    </div>
 
-@code {
-    [Parameter] public ArticleDto? ArticleToEdit { get; set; }
-    [Parameter] public EventCallback OnClose { get; set; }
+    <div class="row mb-3">
+        <div class="col-md-12">
+            <RadzenButton Text="@(ShowExtraFields ? "Masquer les champs supplémentaires" : "Afficher les champs supplémentaires")"
+                          ButtonStyle="ButtonStyle.Light"
+                          Click="@(() => ShowExtraFields = !ShowExtraFields)"
+                          Icon="@(ShowExtraFields ? "expand_less" : "expand_more")" />
+        </div>
+    </div>
 
-    string Reference = "";
-    string Designation = "";
-    string Unite = "";
-    int Quantite = 1;
-    DateTime? Debut;
-    DateTime? Fin;
-    bool Permanent;
-
-    protected override void OnInitialized()
+    @if (ShowExtraFields)
     {
-        if (ArticleToEdit != null)
-        {
-            Reference = ArticleToEdit.Reference;
-            Designation = ArticleToEdit.Designation;
-            Unite = ArticleToEdit.Unit;
-            Quantite = int.TryParse(ArticleToEdit.Quantite, out var q) ? q : 1;
-            Debut = ArticleToEdit.AvailableFrom;
-            Fin = ArticleToEdit.AvailableTo;
-            Permanent = !Debut.HasValue && !Fin.HasValue;
-        }
+        <hr class="my-3" />
+        <h6 class="mb-3"><strong>Dépôts</strong></h6>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Dépôt U1" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU1" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Dépôt U2" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU2" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Dépôt U3" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU3" style="width: 100%; display: block;" />
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Dépôt Lvr" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourLvr" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Dépôt Cls" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourCls" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Dépôt Origine" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DepotOrigine" style="width: 100%; display: block;" />
+            </div>
+        </div>
+
+        <h6 class="mb-3"><strong>Unités</strong></h6>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Unité U1" />
+                <RadzenTextBox @bind-Value="Model.Annexes.UnitePourU1" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Unité U2" />
+                <RadzenTextBox @bind-Value="Model.Annexes.UnitePourU2" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Unité U3" />
+                <RadzenTextBox @bind-Value="Model.Annexes.UnitePourU3" style="width: 100%; display: block;" />
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <RadzenLabel Text="Unité Cls" />
+                <RadzenTextBox @bind-Value="Model.Annexes.UnitePourCls" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-6">
+                <RadzenLabel Text="Unité Dépôt Origine" />
+                <RadzenTextBox @bind-Value="Model.Annexes.UniteDepotOrigine" style="width: 100%; display: block;" />
+            </div>
+        </div>
+
+        <h6 class="mb-3"><strong>Lieux de Stockage</strong></h6>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Stockage U1" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageU1" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Stockage U2" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageU2" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Stockage U3" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageU3" style="width: 100%; display: block;" />
+            </div>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <RadzenLabel Text="Stockage Lvr" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageLvr" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-3">
+                <RadzenLabel Text="Stockage Lvr Quinc" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageLvrQuinc" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-3">
+                <RadzenLabel Text="Stockage Cls" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageCls" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-3">
+                <RadzenLabel Text="Stockage Dépôt Origine" />
+                <RadzenTextBox @bind-Value="Model.Annexes.LieuStockageDepotOrigine" style="width: 100%; display: block;" />
+            </div>
+        </div>
+
+        <h6 class="mb-3"><strong>Autres</strong></h6>
+        <div class="row mb-3">
+            <div class="col-md-4">
+                <RadzenLabel Text="Statut Article" />
+                <RadzenTextBox @bind-Value="Model.Annexes.StatutArticle1" style="width: 100%; display: block;" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Début Validité" />
+                <RadzenTextBox @bind-Value="Model.Annexes.DebutValidite1" style="width: 100%; display: block;" Placeholder="ex: 01/01/2026" />
+            </div>
+            <div class="col-md-4">
+                <RadzenLabel Text="Commentaires" />
+                <RadzenTextBox @bind-Value="Model.Annexes.Commentaires" style="width: 100%; display: block;" />
+            </div>
+        </div>
     }
 
-    void OnPermanentChanged(bool value)
-    {
-        Permanent = value;
-        if (Permanent)
-        {
-            Debut = null;
-            Fin = null;
-        }
-    }
-
-    void Cancel() => OnClose.InvokeAsync();
-
-    async Task Save()
-    {
-        try
-        {
-            var article = new ArticleDto
-            {
-                Id = ArticleToEdit?.Id ?? 0,
-                Reference = Reference,
-                Designation = Designation,
-                Unit = Unite,
-                Quantite = Quantite.ToString(),
-                AvailableFrom = Permanent ? null : Debut,
-                AvailableTo = Permanent ? null : Fin,
-            };
-
-            (bool Success, string Message) result;
-
-            if (ArticleToEdit != null)
-                result = await CatalogService.UpdateArticleAsync(article);
-            else
-                result = await CatalogService.CreateArticleAsync(article);
-
-            if (result.Success)
-            {
-                NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article enregistré !");
-                await OnClose.InvokeAsync();
-            }
-            else
-            {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
-            }
-        }
-        catch (Exception ex)
-        {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'enregistrement : {ex.Message}");
-        }
-    }
-
-}
+    <div class="row mt-4">
+        <div class="col-md-12 text-end">
+            <RadzenButton ButtonType="ButtonType.Submit" Text="Enregistrer" ButtonStyle="ButtonStyle.Primary" />
+            <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="@Cancel" Class="ms-2" />
+        </div>
+    </div>
+</RadzenTemplateForm>

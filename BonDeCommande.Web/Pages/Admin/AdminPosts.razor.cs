@@ -186,7 +186,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     var preview = previewResult.Preview;
 
                     var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import des postes",
-                        new Dictionary<string, object> { { "Preview", preview } },
+                        new Dictionary<string, object> { { "Preview", preview! } },
                         new Radzen.DialogOptions { Width = "800px", Height = "auto" });
 
                     if (confirmed == true)

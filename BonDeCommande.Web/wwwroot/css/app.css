@@ -1,3 +1,9 @@
+/* Prevent horizontal scroll globally */
+html,
+body {
+    overflow-x: hidden;
+}
+
 .valid.modified:not([type=checkbox]) {
     outline: 1px solid #26b050;
 }
@@ -525,6 +531,7 @@ code {
 @media (max-width: 610px) {
 
     /* Force hide sidebar overflow impact */
+    html,
     body {
         overflow-x: hidden !important;
     }
@@ -968,33 +975,38 @@ code {
 /* Quarantine Sidebar Styles */
 .admin-articles-layout {
     position: relative;
-    width: auto; /* Allow natural resizing */
+    width: auto;
+    /* Allow natural resizing */
     max-width: 100%;
     transition: margin-right 0.3s ease-in-out;
-    overflow-x: hidden; /* Prevent horizontal scroll triggers */
+    overflow-x: clip;
+    /* Prevent horizontal scroll from hidden sidebar */
+    overflow-y: visible;
 }
 
 .admin-articles-layout.sidebar-active {
-    margin-right: 400px; /* Push the content by reducing available width */
+    margin-right: 400px;
+    /* Push the content by reducing available width */
 }
 
 .quarantine-sidebar {
     position: fixed;
     top: 0;
-    right: -420px; /* Hiding completely + shadow space */
+    right: 0;
     width: 400px;
     height: 100vh;
     background: white;
-    box-shadow: -4px 0 15px rgba(0,0,0,0.05);
-    z-index: 900; /* Below dialogs/notifications but above standard content */
-    transition: right 0.3s ease-in-out;
-    display: flex;
+    box-shadow: -4px 0 15px rgba(0, 0, 0, 0.05);
+    z-index: 900;
+    display: none;
+    /* Hidden by default */
     flex-direction: column;
     border-left: 1px solid #dee2e6;
 }
 
 .quarantine-sidebar.open {
-    right: 0;
+    display: flex;
+    /* Show when open */
 }
 
 .quarantine-header {
@@ -1033,11 +1045,11 @@ code {
     margin-bottom: 0.75rem;
     transition: all 0.2s;
     border-left: 4px solid #ffc107;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
 .quarantine-item:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     transform: translateY(-2px);
 }
 
@@ -1079,10 +1091,12 @@ code {
     .admin-articles-layout.sidebar-active {
         padding-right: 0;
     }
+
     .quarantine-sidebar {
         width: 100%;
         right: -100%;
     }
+
     .quarantine-sidebar.open {
         right: 0;
     }

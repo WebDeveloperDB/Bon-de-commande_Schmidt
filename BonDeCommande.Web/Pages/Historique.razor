@@ -47,7 +47,7 @@
                     <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
                         <Template Context="order">
                             <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text" Size="ButtonSize.Medium" 
-                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" 
+                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber ?? string.Empty))" 
                                 Tooltip="Télécharger PDF" />
                         </Template>
                     </RadzenDataGridColumn>
@@ -209,7 +209,7 @@
 
                         <div class="user-actions">
                             <RadzenButton Icon="picture_as_pdf" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Outlined" Size="ButtonSize.Medium" 
-                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber))" Style="flex: 1" Text="PDF" />
+                                Click="@(() => OrderService.DownloadOrderPdfAsync(order.OrderNumber ?? string.Empty))" Style="flex: 1" Text="PDF" />
                         </div>
                     </div>
                 }

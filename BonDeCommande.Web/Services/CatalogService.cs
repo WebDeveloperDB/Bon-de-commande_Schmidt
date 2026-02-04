@@ -122,5 +122,9 @@ public sealed class CatalogService
             return false;
         }
     }
+    public async Task<List<WorkPost>> GetWorkPostsAsync()
+    {
+        return await _http.GetFromJsonAsync<List<WorkPost>>("api/WorkPosts") ?? new List<WorkPost>();
+    }
 
 }

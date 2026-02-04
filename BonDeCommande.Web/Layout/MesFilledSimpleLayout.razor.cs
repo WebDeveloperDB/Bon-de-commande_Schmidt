@@ -89,7 +89,7 @@ namespace BonDeCommande.Web.Layout
         }
 
         [Inject]
-        private MesClient MesClient { get; set; }
+        private MesClient MesClient { get; set; } = default!;
         /// <summary>
         /// Retrieve menu from Auth API
         /// Convert it into SideBarMenu / PageInfos
