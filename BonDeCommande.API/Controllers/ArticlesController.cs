@@ -28,7 +28,11 @@ public class ArticlesController : ControllerBase
         {
             if (_context.Articles == null)
             {
-                return NotFound("Table Articles not found in DbContext");
+                return Problem(
+                    detail: "La table Articles n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
+                    statusCode: 500,
+                    title: "Erreur de configuration de la base de données"
+                );
             }
 
             var articles = await _context.Articles
@@ -95,9 +99,29 @@ public class ArticlesController : ControllerBase
 
             return Ok(articles);
         }
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur de base de données lors du chargement des articles. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de base de données"
+            );
+        }
+        catch (InvalidOperationException ioEx)
+        {
+            return Problem(
+                detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
+                statusCode: 500,
+                title: "Erreur de configuration"
+            );
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Internal Server Error: {ex.Message} \n\n StackTrace: {ex.StackTrace} \n\n InnerException: {ex.InnerException?.Message}");
+            return Problem(
+                detail: $"Une erreur inattendue s'est produite lors du chargement des articles: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
@@ -260,9 +284,29 @@ public class ArticlesController : ControllerBase
             var fileName = includeArticles ? "Export_Articles.xlsx" : "Modele_Import_Articles.xlsx";
             return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur d'accès à la base de données lors de la génération du modèle: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de base de données"
+            );
+        }
+        catch (InvalidOperationException ioEx)
+        {
+            return Problem(
+                detail: $"Erreur de génération Excel: {ioEx.Message}. Vérifiez que les bibliothèques Excel sont correctement installées.",
+                statusCode: 500,
+                title: "Erreur de génération"
+            );
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Erreur lors de la génération du modèle : {ex.Message}");
+            return Problem(
+                detail: $"Erreur inattendue lors de la génération du modèle Excel: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
@@ -270,7 +314,25 @@ public class ArticlesController : ControllerBase
     public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
     {
         if (file == null || file.Length == 0)
-            return BadRequest("Fichier non fourni ou vide.");
+        {
+            return BadRequest(new
+            {
+                message = "Aucun fichier n'a été fourni ou le fichier est vide.",
+                errorType = "ValidationError",
+                field = "file"
+            });
+        }
+
+        if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) && 
+            !file.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new
+            {
+                message = $"Le format de fichier '{Path.GetExtension(file.FileName)}' n'est pas supporté. Veuillez utiliser un fichier Excel (.xlsx ou .xls).",
+                errorType = "InvalidFileFormat",
+                field = "file"
+            });
+        }
 
         try
         {
@@ -278,7 +340,14 @@ public class ArticlesController : ControllerBase
             var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
 
             if (rows == null || !rows.Any())
-                return BadRequest("Fichier vide ou format incorrect.");
+            {
+                return BadRequest(new
+                {
+                    message = "Le fichier Excel est vide ou ne contient aucune donnée exploitable.",
+                    errorType = "EmptyFile",
+                    suggestion = "Assurez-vous que le fichier contient des lignes de données après l'en-tête."
+                });
+            }
 
             var firstRow = rows.First();
             var keys = firstRow.Keys;
@@ -293,7 +362,13 @@ public class ArticlesController : ControllerBase
 
             if (missingColumns.Any())
             {
-                return BadRequest($"Format incorrect. Colonnes manquantes : {string.Join(", ", missingColumns)}.");
+                return BadRequest(new
+                {
+                    message = $"Le format du fichier Excel est incorrect. Colonnes manquantes: {string.Join(", ", missingColumns)}.",
+                    errorType = "MissingColumns",
+                    missingColumns = missingColumns.ToArray(),
+                    suggestion = "Téléchargez le modèle d'import depuis le bouton 'Modèle Import' et respectez la structure."
+                });
             }
 
             var preview = new ImportPreviewDto();
@@ -448,9 +523,22 @@ public class ArticlesController : ControllerBase
 
             return Ok(preview);
         }
+        catch (InvalidDataException)
+        {
+            return BadRequest(new
+            {
+                message = "Le fichier est corrompu ou n'est pas un fichier Excel valide.",
+                errorType = "CorruptedFile",
+                suggestion = "Essayez de réenregistrer le fichier Excel ou d'utiliser le modèle fourni."
+            });
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Erreur lors de l'analyse : {ex.Message}");
+            return Problem(
+                detail: $"Erreur lors de l'analyse du fichier Excel: {ex.Message}. Assurez-vous que le fichier est au bon format.",
+                statusCode: 500,
+                title: "Erreur d'analyse"
+            );
         }
     }
 
@@ -709,7 +797,7 @@ public class ArticlesController : ControllerBase
                         Famille = familleText,
                         FamilleId = familleId,
                         Quantite = GetValue(row, "Quantité", "Quantite"),
-                        Pdc = cleanPdcString, // Use clean string
+                        Pdc = cleanPdcString,
                         DepotPourU2 = GetValue(row, "Dépôt pour U2"),
                         UnitePourU2 = GetValue(row, "Unité pour U2"),
                         DepotPourLvr = GetValue(row, "Dépôt pour LVR"),
@@ -784,133 +872,197 @@ public class ArticlesController : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> UpdateArticle(int id, [FromBody] ArticleDto articleDto)
     {
-        if (id != articleDto.Id)
-            return BadRequest("L'ID de l'article ne correspond pas.");
-
-        var existingArticle = await _context.Articles.FindAsync(id);
-
-        if (existingArticle == null)
-            return NotFound($"Article avec Id={id} non trouvé.");
-
-        existingArticle.Reference = articleDto.Reference;
-        existingArticle.Designation = articleDto.Designation;
-        existingArticle.Famille = articleDto.Famille;
-        existingArticle.Quantite = articleDto.Quantite;
-        existingArticle.Pdc = articleDto.Pdc;
-        existingArticle.DepotPourU1 = articleDto.DepotPourU1;
-        existingArticle.DepotPourU2 = articleDto.DepotPourU2;
-        existingArticle.DepotPourU3 = articleDto.DepotPourU3;
-        existingArticle.DepotPourLvr = articleDto.DepotPourLvr;
-        existingArticle.DepotPourCls = articleDto.DepotPourCls;
-        existingArticle.UnitePourU1 = articleDto.UnitePourU1;
-        existingArticle.UnitePourU2 = articleDto.UnitePourU2;
-        existingArticle.UnitePourU3 = articleDto.UnitePourU3;
-        existingArticle.UnitePourLvr = articleDto.UnitePourLvr;
-        existingArticle.UnitePourCls = articleDto.UnitePourCls;
-        existingArticle.DepotOrigine = articleDto.DepotOrigine;
-        existingArticle.UniteDepotOrigine = articleDto.UniteDepotOrigine;
-        existingArticle.LieuStockageU1 = articleDto.LieuStockageU1;
-        existingArticle.LieuStockageU2 = articleDto.LieuStockageU2;
-        existingArticle.LieuStockageU3 = articleDto.LieuStockageU3;
-        existingArticle.LieuStockageLvr = articleDto.LieuStockageLvr;
-        existingArticle.LieuStockageLvrQuinc = articleDto.LieuStockageLvrQuinc;
-        existingArticle.LieuStockageCls = articleDto.LieuStockageCls;
-        existingArticle.LieuStockageDepotOrigine = articleDto.LieuStockageDepotOrigine;
-        existingArticle.StatutArticle1 = articleDto.StatutArticle1;
-        existingArticle.DebutValidite1 = articleDto.DebutValidite1;
-        existingArticle.StartDate = articleDto.AvailableFrom;
-        existingArticle.EndDate = articleDto.AvailableTo;
-        existingArticle.Commentaires = articleDto.Commentaires;
-        existingArticle.Unit = articleDto.Unit;
-        existingArticle.ColVide1 = articleDto.ColVide1;
-        existingArticle.Concept = articleDto.Concept;
-        existingArticle.Date1 = articleDto.Date1;
-        existingArticle.Config = articleDto.Config;
-        existingArticle.Date2 = articleDto.Date2;
-        existingArticle.ColVide2 = articleDto.ColVide2;
-        existingArticle.MajCodePeremption101214 = articleDto.MajCodePeremption101214;
-        existingArticle.Statut041029042021 = articleDto.Statut041029042021;
-        existingArticle.StatutArticle2 = articleDto.StatutArticle2;
-        existingArticle.DebutValidite2 = articleDto.DebutValidite2;
-        existingArticle.UpdatedAt = DateTime.UtcNow;
-        existingArticle.PreparationPostId = articleDto.PreparationPostId;
-
-        // Lookup Famille name if ID is present
-        if (articleDto.FamilleId > 0)
-        {
-            var famille = await _context.Familles.FindAsync(articleDto.FamilleId);
-            if (famille != null) existingArticle.Famille = famille.Nom;
-        }
-
-        // Lookup Unite name if ID is present
-        if (articleDto.UniteId > 0)
-        {
-             var unite = await _context.Unites.FindAsync(articleDto.UniteId);
-             if (unite != null) existingArticle.Unit = unite.Nom_unites;
-        }
-
-
-
-        if (articleDto.PreparationPostIds != null)
-        {
-            // 1. Gérer les autorisations (Many-to-Many)
-            var currentAuths = await _context.ArticleWorkPostAuthorizations
-                .Where(a => a.ArticleId == id)
-                .ToListAsync();
-
-            // Supprimer ceux qui ne sont plus présents
-            var toRemove = currentAuths.Where(a => !articleDto.PreparationPostIds.Contains(a.WorkPostId)).ToList();
-            _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove);
-
-            // Ajouter les nouveaux
-            var existingIds = currentAuths.Select(a => a.WorkPostId).ToList();
-            var newIds = articleDto.PreparationPostIds.Where(id => !existingIds.Contains(id)).ToList();
-            foreach (var newId in newIds)
-            {
-                 // Vérifier existence WorkPost
-                 if (await _context.WorkPosts.AnyAsync(w => w.Id == newId))
-                 {
-                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
-                    {
-                        ArticleId = id,
-                        WorkPostId = newId,
-                        IsAuthorized = true
-                    });
-                 }
-            }
-            
-            // 2. Mettre à jour la colonne texte PDC avec les noms des postes
-             await _context.SaveChangesAsync(); // Save first to insure auths are valid if needed, but here we need names.
-             
-             // Récupérer les noms des postes actuels
-             var postNames = await _context.WorkPosts
-                 .Where(p => articleDto.PreparationPostIds.Contains(p.Id))
-                 .OrderBy(p => p.PostCharge)
-                 .Select(p => p.PostCharge)
-                 .ToListAsync();
-                 
-             existingArticle.Pdc = string.Join("-", postNames) + "-";
-
-            // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
-            existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
-            if (existingArticle.PreparationPostId == 0) existingArticle.PreparationPostId = null;
-        }
-        else // Si null, on ne touche pas ou on vide ? Supposons que liste vide = suppression
-        {
-             // Si pas de liste fournie (null), on ne fait rien ? Ou on considère comme vide ? 
-             // Dans le DTO c'est init à new(), donc vide si pas de séléction.
-             // On assume que le frontend envoie toujours la liste.
-        }
-
-
         try
         {
+            if (id != articleDto.Id)
+            {
+                return BadRequest(new
+                {
+                    message = "L'ID de l'URL ne correspond pas à l'ID de l'article dans les données envoyées.",
+                    errorType = "ValidationError",
+                    field = "Id"
+                });
+            }
+
+            var existingArticle = await _context.Articles.FindAsync(id);
+
+            if (existingArticle == null)
+            {
+                return NotFound(new
+                {
+                    message = $"L'article avec l'ID {id} n'existe pas ou a été supprimé.",
+                    errorType = "NotFound"
+                });
+            }
+
+            // Vérifier si la référence est modifiée et si elle existe déjà
+            if (existingArticle.Reference != articleDto.Reference)
+            {
+                var duplicateReference = await _context.Articles
+                    .AnyAsync(a => a.Reference == articleDto.Reference && a.Id != id);
+                
+                if (duplicateReference)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Un autre article avec la référence '{articleDto.Reference}' existe déjà.",
+                        errorType = "DuplicateReference",
+                        field = "Reference"
+                    });
+                }
+            }
+
+            // ...existing mapping code...
+            existingArticle.Reference = articleDto.Reference;
+            existingArticle.Designation = articleDto.Designation;
+            existingArticle.Famille = articleDto.Famille;
+            existingArticle.Quantite = articleDto.Quantite;
+            existingArticle.Pdc = articleDto.Pdc;
+            existingArticle.DepotPourU1 = articleDto.DepotPourU1;
+            existingArticle.DepotPourU2 = articleDto.DepotPourU2;
+            existingArticle.DepotPourU3 = articleDto.DepotPourU3;
+            existingArticle.DepotPourLvr = articleDto.DepotPourLvr;
+            existingArticle.DepotPourCls = articleDto.DepotPourCls;
+            existingArticle.UnitePourU1 = articleDto.UnitePourU1;
+            existingArticle.UnitePourU2 = articleDto.UnitePourU2;
+            existingArticle.UnitePourU3 = articleDto.UnitePourU3;
+            existingArticle.UnitePourLvr = articleDto.UnitePourLvr;
+            existingArticle.UnitePourCls = articleDto.UnitePourCls;
+            existingArticle.DepotOrigine = articleDto.DepotOrigine;
+            existingArticle.UniteDepotOrigine = articleDto.UniteDepotOrigine;
+            existingArticle.LieuStockageU1 = articleDto.LieuStockageU1;
+            existingArticle.LieuStockageU2 = articleDto.LieuStockageU2;
+            existingArticle.LieuStockageU3 = articleDto.LieuStockageU3;
+            existingArticle.LieuStockageLvr = articleDto.LieuStockageLvr;
+            existingArticle.LieuStockageLvrQuinc = articleDto.LieuStockageLvrQuinc;
+            existingArticle.LieuStockageCls = articleDto.LieuStockageCls;
+            existingArticle.LieuStockageDepotOrigine = articleDto.LieuStockageDepotOrigine;
+            existingArticle.StatutArticle1 = articleDto.StatutArticle1;
+            existingArticle.DebutValidite1 = articleDto.DebutValidite1;
+            existingArticle.StartDate = articleDto.AvailableFrom;
+            existingArticle.EndDate = articleDto.AvailableTo;
+            existingArticle.Commentaires = articleDto.Commentaires;
+            existingArticle.Unit = articleDto.Unit;
+            existingArticle.ColVide1 = articleDto.ColVide1;
+            existingArticle.Concept = articleDto.Concept;
+            existingArticle.Date1 = articleDto.Date1;
+            existingArticle.Config = articleDto.Config;
+            existingArticle.Date2 = articleDto.Date2;
+            existingArticle.ColVide2 = articleDto.ColVide2;
+            existingArticle.MajCodePeremption101214 = articleDto.MajCodePeremption101214;
+            existingArticle.Statut041029042021 = articleDto.Statut041029042021;
+            existingArticle.StatutArticle2 = articleDto.StatutArticle2;
+            existingArticle.DebutValidite2 = articleDto.DebutValidite2;
+            existingArticle.UpdatedAt = DateTime.UtcNow;
+            existingArticle.PreparationPostId = articleDto.PreparationPostId;
+
+            // Lookup Famille name if ID is present
+            if (articleDto.FamilleId > 0)
+            {
+                var famille = await _context.Familles.FindAsync(articleDto.FamilleId);
+                if (famille != null) existingArticle.Famille = famille.Nom;
+            }
+
+            // Lookup Unite name if ID is present
+            if (articleDto.UniteId > 0)
+            {
+                 var unite = await _context.Unites.FindAsync(articleDto.UniteId);
+                 if (unite != null) existingArticle.Unit = unite.Nom_unites;
+            }
+
+            if (articleDto.PreparationPostIds != null)
+            {
+                // 1. Gérer les autorisations (Many-to-Many)
+                var currentAuths = await _context.ArticleWorkPostAuthorizations
+                    .Where(a => a.ArticleId == id)
+                    .ToListAsync();
+
+                // Supprimer ceux qui ne sont plus présents
+                var toRemove = currentAuths.Where(a => !articleDto.PreparationPostIds.Contains(a.WorkPostId)).ToList();
+                _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove);
+
+                // Ajouter les nouveaux
+                var existingIds = currentAuths.Select(a => a.WorkPostId).ToList();
+                var newIds = articleDto.PreparationPostIds.Where(id => !existingIds.Contains(id)).ToList();
+                foreach (var newId in newIds)
+                {
+                     // Vérifier existence WorkPost
+                     if (await _context.WorkPosts.AnyAsync(w => w.Id == newId))
+                     {
+                        _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                        {
+                            ArticleId = id,
+                            WorkPostId = newId,
+                            IsAuthorized = true
+                        });
+                     }
+                }
+                
+                // 2. Mettre à jour la colonne texte PDC avec les noms des postes
+                 await _context.SaveChangesAsync(); // Save first to insure auths are valid if needed, but here we need names.
+                 
+                 // Récupérer les noms des postes actuels
+                 var postNames = await _context.WorkPosts
+                     .Where(p => articleDto.PreparationPostIds.Contains(p.Id))
+                     .OrderBy(p => p.PostCharge)
+                     .Select(p => p.PostCharge)
+                     .ToListAsync();
+                 
+                 existingArticle.Pdc = string.Join("-", postNames) + "-";
+
+                // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
+                existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
+                if (existingArticle.PreparationPostId == 0) existingArticle.PreparationPostId = null;
+            }
+
             await _context.SaveChangesAsync();
-            return Ok("Article mis à jour avec succès.");
+            return Ok(new { message = $"Article '{existingArticle.Reference}' mis à jour avec succès." });
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            var exists = await _context.Articles.AnyAsync(a => a.Id == id);
+            if (!exists)
+            {
+                return NotFound(new
+                {
+                    message = $"L'article avec l'ID {id} n'existe plus. Il a peut-être été supprimé par un autre utilisateur.",
+                    errorType = "ConcurrencyError"
+                });
+            }
+            
+            return Problem(
+                detail: "L'article a été modifié par un autre utilisateur. Veuillez recharger les données et réessayer.",
+                statusCode: 409,
+                title: "Conflit de modification"
+            );
+        }
+        catch (DbUpdateException dbEx)
+        {
+            var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+            
+            if (innerMessage.Contains("UNIQUE") || innerMessage.Contains("duplicate"))
+            {
+                return BadRequest(new
+                {
+                    message = "La modification crée un doublon (référence déjà existante).",
+                    errorType = "DuplicateKey",
+                    details = innerMessage
+                });
+            }
+            
+            return Problem(
+                detail: $"Erreur de base de données lors de la mise à jour: {innerMessage}",
+                statusCode: 500,
+                title: "Erreur de mise à jour"
+            );
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Erreur lors de la mise à jour : {ex.Message}");
+            return Problem(
+                detail: $"Erreur inattendue lors de la mise à jour: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
@@ -918,152 +1070,334 @@ public class ArticlesController : ControllerBase
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteArticle(int id)
     {
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null)
-            return NotFound($"Article avec Id={id} non trouvé.");
-
         try
         {
+            var article = await _context.Articles
+                .Include(a => a.Authorizations)
+                .FirstOrDefaultAsync(a => a.Id == id);
+                
+            if (article == null)
+            {
+                return NotFound(new 
+                { 
+                    message = $"L'article avec l'ID {id} n'existe pas ou a déjà été supprimé.",
+                    errorType = "NotFound"
+                });
+            }
+
+            // Vérifier s'il y a des commandes liées
+            var hasOrders = await _context.Set<BonDeCommande.API.Models.OrderLine>().AnyAsync(ol => ol.ArticleId == id);
+            if (hasOrders)
+            {
+                return BadRequest(new
+                {
+                    message = $"Impossible de supprimer l'article '{article.Reference}' car il est utilisé dans des commandes existantes.",
+                    errorType = "ForeignKeyConstraint",
+                    suggestion = "Vous pouvez archiver cet article au lieu de le supprimer."
+                });
+            }
+
             _context.Articles.Remove(article);
             await _context.SaveChangesAsync();
-            return Ok("Article supprimé avec succès.");
+            return Ok(new { message = "Article supprimé avec succès." });
+        }
+        catch (DbUpdateException dbEx)
+        {
+            var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+            
+            if (innerMessage.Contains("FOREIGN KEY") || innerMessage.Contains("REFERENCE"))
+            {
+                return BadRequest(new
+                {
+                    message = "Impossible de supprimer l'article car il est référencé dans d'autres données (commandes, autorisations, etc.).",
+                    errorType = "ForeignKeyConstraint",
+                    details = innerMessage,
+                    suggestion = "Archivez l'article au lieu de le supprimer."
+                });
+            }
+            
+            return Problem(
+                detail: $"Erreur de base de données lors de la suppression: {innerMessage}",
+                statusCode: 500,
+                title: "Erreur de suppression"
+            );
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Erreur lors de la suppression : {ex.Message}");
+            return Problem(
+                detail: $"Erreur inattendue lors de la suppression de l'article: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
     [HttpPatch("{id}/archive")]
     public async Task<IActionResult> ArchiveArticle(int id)
     {
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null)
+        try
         {
-            return NotFound($"Article with ID {id} not found");
+            var article = await _context.Articles.FindAsync(id);
+            if (article == null)
+            {
+                return NotFound(new
+                {
+                    message = $"L'article avec l'ID {id} n'existe pas.",
+                    errorType = "NotFound"
+                });
+            }
+
+            if (article.IsArchived)
+            {
+                return BadRequest(new
+                {
+                    message = $"L'article '{article.Reference}' est déjà archivé.",
+                    errorType = "AlreadyArchived"
+                });
+            }
+
+            article.IsArchived = true;
+            article.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = $"L'article '{article.Reference}' a été archivé avec succès." });
         }
-
-        article.IsArchived = true;
-        article.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur de base de données lors de l'archivage: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur d'archivage"
+            );
+        }
+        catch (Exception ex)
+        {
+            return Problem(
+                detail: $"Erreur inattendue lors de l'archivage: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
+        }
     }
 
     [HttpPatch("{id}/unarchive")]
     public async Task<IActionResult> UnarchiveArticle(int id)
     {
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null)
+        try
         {
-            return NotFound($"Article with ID {id} not found");
+            var article = await _context.Articles.FindAsync(id);
+            if (article == null)
+            {
+                return NotFound(new
+                {
+                    message = $"L'article avec l'ID {id} n'existe pas.",
+                    errorType = "NotFound"
+                });
+            }
+
+            if (!article.IsArchived)
+            {
+                return BadRequest(new
+                {
+                    message = $"L'article '{article.Reference}' n'est pas archivé.",
+                    errorType = "NotArchived"
+                });
+            }
+
+            article.IsArchived = false;
+            article.UpdatedAt = DateTime.UtcNow;
+            await _context.SaveChangesAsync();
+
+            return Ok(new { message = $"L'article '{article.Reference}' a été désarchivé avec succès." });
         }
-
-        article.IsArchived = false;
-        article.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        return NoContent();
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur de base de données lors du désarchivage: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de désarchivage"
+            );
+        }
+        catch (Exception ex)
+        {
+            return Problem(
+                detail: $"Erreur inattendue lors du désarchivage: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
+        }
     }
-
 
     [HttpPost]
     public async Task<ActionResult> CreateArticle([FromBody] ArticleDto dto)
     {
-        if (_context.Articles == null) return Problem("Table Articles introuvable dans le DbContext");
-
-        var article = new Article
+        try
         {
-            Reference = dto.Reference,
-            Designation = dto.Designation,
-            Famille = dto.Famille,
-            Quantite = dto.Quantite,
-            Pdc = dto.Pdc,
-            DepotPourU1 = dto.DepotPourU1,
-            DepotPourU2 = dto.DepotPourU2,
-            DepotPourU3 = dto.DepotPourU3,
-            DepotPourLvr = dto.DepotPourLvr,
-            DepotPourCls = dto.DepotPourCls,
-            UnitePourU1 = dto.UnitePourU1,
-            UnitePourU2 = dto.UnitePourU2,
-            UnitePourU3 = dto.UnitePourU3,
-            UnitePourLvr = dto.UnitePourLvr,
-            UnitePourCls = dto.UnitePourCls,
-            DepotOrigine = dto.DepotOrigine,
-            UniteDepotOrigine = dto.UniteDepotOrigine,
-            LieuStockageU1 = dto.LieuStockageU1,
-            LieuStockageU2 = dto.LieuStockageU2,
-            LieuStockageU3 = dto.LieuStockageU3,
-            LieuStockageLvr = dto.LieuStockageLvr,
-            LieuStockageLvrQuinc = dto.LieuStockageLvrQuinc,
-            LieuStockageCls = dto.LieuStockageCls,
-            LieuStockageDepotOrigine = dto.LieuStockageDepotOrigine,
-            StatutArticle1 = dto.StatutArticle1,
-            DebutValidite1 = dto.DebutValidite1,
-            StartDate = dto.AvailableFrom,
-            EndDate = dto.AvailableTo,
-            Commentaires = dto.Commentaires,
-            Unit = dto.Unit,
-            ColVide1 = dto.ColVide1,
-            Concept = dto.Concept,
-            Date1 = dto.Date1,
-            Config = dto.Config,
-            Date2 = dto.Date2,
-            ColVide2 = dto.ColVide2,
-            MajCodePeremption101214 = dto.MajCodePeremption101214,
-            Statut041029042021 = dto.Statut041029042021,
-            StatutArticle2 = dto.StatutArticle2,
-            DebutValidite2 = dto.DebutValidite2,
-            IsArchived = dto.IsArchived,
-            FamilleId = dto.FamilleId,
-            UniteId = dto.UniteId,
-            PreparationPostId = dto.PreparationPostIds?.FirstOrDefault() == 0 ? null : dto.PreparationPostIds?.FirstOrDefault()
-        };
-
-        // Lookup Famille name if ID is present but name is missing
-        if (dto.FamilleId > 0 && string.IsNullOrEmpty(article.Famille))
-        {
-            var famille = await _context.Familles.FindAsync(dto.FamilleId);
-            if (famille != null) article.Famille = famille.Nom;
-        }
-
-        // Lookup Unite name if ID is present but name is missing
-        if (dto.UniteId > 0 && string.IsNullOrEmpty(article.Unit))
-        {
-            var unite = await _context.Unites.FindAsync(dto.UniteId);
-            if (unite != null) article.Unit = unite.Nom_unites;
-        }
-
-        _context.Articles.Add(article);
-        await _context.SaveChangesAsync();
-
-         // Gestion des autorisations (Many-to-Many)
-        if (dto.PreparationPostIds != null && dto.PreparationPostIds.Any())
-        {
-            foreach (var pid in dto.PreparationPostIds)
+            if (_context.Articles == null)
             {
-                if (await _context.WorkPosts.AnyAsync(w => w.Id == pid))
-                {
-                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
-                    {
-                        ArticleId = article.Id,
-                        WorkPostId = pid,
-                        IsAuthorized = true
-                    });
-                }
+                return Problem(
+                    detail: "La table Articles n'est pas accessible. Veuillez contacter l'administrateur.",
+                    statusCode: 500,
+                    title: "Erreur de configuration"
+                );
             }
-             // Mise à jour PDC text
-             var postNames = await _context.WorkPosts
-                 .Where(p => dto.PreparationPostIds.Contains(p.Id))
-                 .OrderBy(p => p.PostCharge)
-                 .Select(p => p.PostCharge)
-                 .ToListAsync();
-             
-             article.Pdc = string.Join("-", postNames) + "-";
-             await _context.SaveChangesAsync();
-        }
 
-        return Ok("Article créé avec succès !");
+            // Validation
+            if (string.IsNullOrWhiteSpace(dto.Reference))
+            {
+                return BadRequest(new
+                {
+                    message = "La référence de l'article est obligatoire.",
+                    errorType = "ValidationError",
+                    field = "Reference"
+                });
+            }
+
+            if (string.IsNullOrWhiteSpace(dto.Designation))
+            {
+                return BadRequest(new
+                {
+                    message = "La désignation de l'article est obligatoire.",
+                    errorType = "ValidationError",
+                    field = "Designation"
+                });
+            }
+
+            // Vérifier si la référence existe déjà
+            var existingArticle = await _context.Articles
+                .FirstOrDefaultAsync(a => a.Reference == dto.Reference);
+            
+            if (existingArticle != null)
+            {
+                return BadRequest(new
+                {
+                    message = $"Un article avec la référence '{dto.Reference}' existe déjà.",
+                    errorType = "DuplicateReference",
+                    field = "Reference"
+                });
+            }
+
+            var article = new Article
+            {
+                Reference = dto.Reference,
+                Designation = dto.Designation,
+                Famille = dto.Famille,
+                Quantite = dto.Quantite,
+                Pdc = dto.Pdc,
+                DepotPourU1 = dto.DepotPourU1,
+                DepotPourU2 = dto.DepotPourU2,
+                DepotPourU3 = dto.DepotPourU3,
+                DepotPourLvr = dto.DepotPourLvr,
+                DepotPourCls = dto.DepotPourCls,
+                UnitePourU1 = dto.UnitePourU1,
+                UnitePourU2 = dto.UnitePourU2,
+                UnitePourU3 = dto.UnitePourU3,
+                UnitePourLvr = dto.UnitePourLvr,
+                UnitePourCls = dto.UnitePourCls,
+                DepotOrigine = dto.DepotOrigine,
+                UniteDepotOrigine = dto.UniteDepotOrigine,
+                LieuStockageU1 = dto.LieuStockageU1,
+                LieuStockageU2 = dto.LieuStockageU2,
+                LieuStockageU3 = dto.LieuStockageU3,
+                LieuStockageLvr = dto.LieuStockageLvr,
+                LieuStockageLvrQuinc = dto.LieuStockageLvrQuinc,
+                LieuStockageCls = dto.LieuStockageCls,
+                LieuStockageDepotOrigine = dto.LieuStockageDepotOrigine,
+                StatutArticle1 = dto.StatutArticle1,
+                DebutValidite1 = dto.DebutValidite1,
+                StartDate = dto.AvailableFrom,
+                EndDate = dto.AvailableTo,
+                Commentaires = dto.Commentaires,
+                Unit = dto.Unit,
+                ColVide1 = dto.ColVide1,
+                Concept = dto.Concept,
+                Date1 = dto.Date1,
+                Config = dto.Config,
+                Date2 = dto.Date2,
+                ColVide2 = dto.ColVide2,
+                MajCodePeremption101214 = dto.MajCodePeremption101214,
+                Statut041029042021 = dto.Statut041029042021,
+                StatutArticle2 = dto.StatutArticle2,
+                DebutValidite2 = dto.DebutValidite2,
+                IsArchived = dto.IsArchived,
+                FamilleId = dto.FamilleId,
+                UniteId = dto.UniteId,
+                PreparationPostId = dto.PreparationPostIds?.FirstOrDefault() == 0 ? null : dto.PreparationPostIds?.FirstOrDefault()
+            };
+
+            // Lookup Famille name if ID is present but name is missing
+            if (dto.FamilleId > 0 && string.IsNullOrEmpty(article.Famille))
+            {
+                var famille = await _context.Familles.FindAsync(dto.FamilleId);
+                if (famille != null) article.Famille = famille.Nom;
+            }
+
+            // Lookup Unite name if ID is present but name is missing
+            if (dto.UniteId > 0 && string.IsNullOrEmpty(article.Unit))
+            {
+                var unite = await _context.Unites.FindAsync(dto.UniteId);
+                if (unite != null) article.Unit = unite.Nom_unites;
+            }
+
+            _context.Articles.Add(article);
+            await _context.SaveChangesAsync();
+
+             // Gestion des autorisations (Many-to-Many)
+            if (dto.PreparationPostIds != null && dto.PreparationPostIds.Any())
+            {
+                foreach (var pid in dto.PreparationPostIds)
+                {
+                    if (await _context.WorkPosts.AnyAsync(w => w.Id == pid))
+                    {
+                        _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                        {
+                            ArticleId = article.Id,
+                            WorkPostId = pid,
+                            IsAuthorized = true
+                        });
+                    }
+                }
+                 // Mise à jour PDC text
+                 var postNames = await _context.WorkPosts
+                     .Where(p => dto.PreparationPostIds.Contains(p.Id))
+                     .OrderBy(p => p.PostCharge)
+                     .Select(p => p.PostCharge)
+                     .ToListAsync();
+                 
+                 article.Pdc = string.Join("-", postNames) + "-";
+                 await _context.SaveChangesAsync();
+            }
+
+            return Ok(new { message = $"Article '{article.Reference}' créé avec succès!", id = article.Id });
+        }
+        catch (DbUpdateException dbEx)
+        {
+            var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+            
+            if (innerMessage.Contains("UNIQUE") || innerMessage.Contains("duplicate"))
+            {
+                return BadRequest(new
+                {
+                    message = "Un article avec cette référence existe déjà.",
+                    errorType = "DuplicateKey",
+                    details = innerMessage
+                });
+            }
+            
+            return Problem(
+                detail: $"Erreur de base de données lors de la création: {innerMessage}",
+                statusCode: 500,
+                title: "Erreur de création"
+            );
+        }
+        catch (Exception ex)
+        {
+            return Problem(
+                detail: $"Erreur inattendue lors de la création de l'article: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
+        }
     }
 }
 

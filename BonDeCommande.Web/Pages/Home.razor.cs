@@ -141,7 +141,7 @@ namespace BonDeCommande.Web.Pages
                 Console.WriteLine($"Error loading user context: {ex.Message}");
             }
 
-            _articles = (await Catalog.GetArticlesAsync()).ToList();
+            _articles = (await Catalog.GetArticlesAsync()).Data ?? new List<ArticleDto>();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -249,7 +249,7 @@ namespace BonDeCommande.Web.Pages
             StateHasChanged();
             await Task.Delay(500);
 
-            _articles = (await Catalog.GetArticlesAsync(true)).ToList();
+            _articles = (await Catalog.GetArticlesAsync(true)).Data ?? new List<ArticleDto>();
             RefreshFilteredArticles();
 
             _isLoading = false;

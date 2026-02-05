@@ -399,21 +399,30 @@
         _isLoading = true;
         if (forceReload)
         {
-            _articles = new List<ArticleDto>(); // Feedback visuel
-            StateHasChanged(); // Forcer l'affichage du spinner/vide
-            await Task.Delay(1); // Laisser la main au thread UI
+            _articles = new List<ArticleDto>();
+            StateHasChanged();
+            await Task.Delay(1);
         }
 
         try
         {
-            // Load ALL articles including archived, then filter client side
-            _allArticlesSource = (await CatalogService.GetArticlesAsync(forceReload)).ToList();
+            var result = await CatalogService.GetArticlesAsync(forceReload);
             
+            if (!result.Success)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", result.Message);
+                _articles = new List<ArticleDto>();
+                _allArticlesSource = new List<ArticleDto>();
+                return;
+            }
+            
+            _allArticlesSource = result.Data ?? new List<ArticleDto>();
             ApplyGridFilter();
         }
         catch (Exception ex)
         {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des articles : {ex.Message}");
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur inattendue", 
+                $"Une erreur inattendue s'est produite: {ex.Message}");
             _articles = new List<ArticleDto>();
             _allArticlesSource = new List<ArticleDto>();
         }
@@ -522,60 +531,77 @@
     {
         if (_isImporting) return;
         _isImporting = true;
+        
         try
         {
             var file = e.File;
-            if (file != null)
+            if (file == null)
             {
-                long maxFileSize = 10 * 1024 * 1024; // 10 MB
+                NotificationService.Notify(NotificationSeverity.Warning, "Aucun fichier", "Aucun fichier n'a été sélectionné.");
+                return;
+            }
 
-                using var contentPreview = new MultipartFormDataContent();
-                var streamPreview = file.OpenReadStream(maxFileSize);
-                var fileContentPreview = new StreamContent(streamPreview);
-                fileContentPreview.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+            long maxFileSize = 10 * 1024 * 1024; // 10 MB
+
+            using var contentPreview = new MultipartFormDataContent();
+            var streamPreview = file.OpenReadStream(maxFileSize);
+            var fileContentPreview = new StreamContent(streamPreview);
+            fileContentPreview.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
                 string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
-                contentPreview.Add(fileContentPreview, "file", file.Name);
+            contentPreview.Add(fileContentPreview, "file", file.Name);
 
-                var previewResult = await CatalogService.GetImportPreviewAsync(contentPreview);
+            var previewResult = await CatalogService.GetImportPreviewAsync(contentPreview);
 
-                if (!previewResult.Success)
-                {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", previewResult.Message);
-                    return;
-                }
+            if (!previewResult.Success)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur d'analyse du fichier", previewResult.Message);
+                return;
+            }
 
-                var preview = previewResult.Preview;
+            var preview = previewResult.Preview;
+            
+            if (preview == null || (preview.NewArticlesCount == 0 && preview.UpdatedArticlesCount == 0))
+            {
+                NotificationService.Notify(NotificationSeverity.Info, "Aucun changement", 
+                    "Le fichier ne contient aucun article nouveau ou modifié.");
+                return;
+            }
 
-                var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import",
-                new Dictionary<string, object> { { "Preview", preview ?? new ImportPreviewDto() } },
+            var confirmed = await DialogService.OpenAsync<ImportConfirmationDialog>("Confirmation de l'import",
+                new Dictionary<string, object> { { "Preview", preview } },
                 new Radzen.DialogOptions { Width = "800px", Height = "auto" });
 
-                if (confirmed == true)
-                {
-                    using var contentImport = new MultipartFormDataContent();
-                    var streamImport = file.OpenReadStream(maxFileSize);
-                    var fileContentImport = new StreamContent(streamImport);
-                    fileContentImport.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
+            if (confirmed == true)
+            {
+                using var contentImport = new MultipartFormDataContent();
+                var streamImport = file.OpenReadStream(maxFileSize);
+                var fileContentImport = new StreamContent(streamImport);
+                fileContentImport.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue(
                     string.IsNullOrEmpty(file.ContentType) ? "application/octet-stream" : file.ContentType);
-                    contentImport.Add(fileContentImport, "file", file.Name);
+                contentImport.Add(fileContentImport, "file", file.Name);
 
-                    var result = await CatalogService.ImportArticlesAsync(contentImport);
+                var result = await CatalogService.ImportArticlesAsync(contentImport);
 
-                    if (result.Success)
-                    {
-                        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Les articles ont été importés avec succès !");
-                        await LoadArticles();
-                    }
-                    else
-                    {
-                        NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur import: {result.Message}");
-                    }
+                if (result.Success)
+                {
+                    NotificationService.Notify(NotificationSeverity.Success, "Import réussi", result.Message);
+                    await LoadArticles(true); // Force reload
+                }
+                else
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur d'import", result.Message);
                 }
             }
         }
+        catch (IOException ioEx)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur de fichier", 
+                $"Impossible de lire le fichier: {ioEx.Message}. Vérifiez que le fichier n'est pas ouvert dans un autre programme.");
+        }
         catch (Exception ex)
         {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'import : {ex.Message}");
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur inattendue", 
+                $"Erreur lors du traitement du fichier: {ex.Message}");
         }
         finally
         {
@@ -604,20 +630,27 @@
 
     private async Task DeleteArticle(int id)
     {
-        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", $"Voulez-vous vraiment supprimer l'article {id} ?");
+        var article = _articles.FirstOrDefault(a => a.Id == id);
+        var articleName = article?.Reference ?? $"ID {id}";
+        
+        bool confirmed = await JSRuntime.InvokeAsync<bool>("confirm", 
+            $"Voulez-vous vraiment supprimer l'article '{articleName}' ?\n\nCette action est irréversible.");
+        
         if (!confirmed) return;
 
-        bool success = await CatalogService.DeleteArticleAsync(id);
-        if (success)
+        var result = await CatalogService.DeleteArticleAsync(id);
+        
+        if (result.Success)
         {
             _articles.RemoveAll(a => a.Id == id);
             _allArticlesSource.RemoveAll(a => a.Id == id);
-            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article supprimé avec succès !");
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", result.Message);
             StateHasChanged();
         }
         else
         {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de supprimer l'article.");
+            // Message détaillé de l'API
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur de suppression", result.Message);
         }
     }
 
@@ -633,56 +666,46 @@
 
     private async Task ArchiveArticle(ArticleDto article)
     {
-        var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir archiver l'article '{article.Reference}' ?",
-        "Confirmation archivage",
-        new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+        var confirm = await DialogService.Confirm(
+            $"Êtes-vous sûr de vouloir archiver l'article '{article.Reference}' ?\n\nL'article sera retiré de la liste active mais restera accessible dans les articles archivés.",
+            "Confirmation archivage",
+            new ConfirmOptions() { OkButtonText = "Oui, archiver", CancelButtonText = "Annuler" });
 
         if (confirm == true)
         {
-            try
+            var result = await ArticleService.ArchiveArticleAsync(article.Id);
+            
+            if (result.Success)
             {
-                var success = await ArticleService.ArchiveArticleAsync(article.Id);
-                if (success)
-                {
-                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article archivé avec succès");
-                    await LoadArticles();
-                }
-                else
-                {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible d'archiver l'article");
-                }
+                NotificationService.Notify(NotificationSeverity.Success, result.Message);
+                await LoadArticles();
             }
-            catch (Exception ex)
+            else
             {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors de l'archivage : {ex.Message}");
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur d'archivage", result.Message);
             }
         }
     }
 
     private async Task UnarchiveArticle(ArticleDto article)
     {
-        var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir désarchiver l'article '{article.Reference}' ?",
-        "Confirmation désarchivage",
-        new ConfirmOptions() { OkButtonText = "Oui", CancelButtonText = "Non" });
+        var confirm = await DialogService.Confirm(
+            $"Êtes-vous sûr de vouloir désarchiver l'article '{article.Reference}' ?\n\nL'article redeviendra actif et visible dans le catalogue.",
+            "Confirmation désarchivage",
+            new ConfirmOptions() { OkButtonText = "Oui, désarchiver", CancelButtonText = "Annuler" });
 
         if (confirm == true)
         {
-            try
+            var result = await ArticleService.UnarchiveArticleAsync(article.Id);
+            
+            if (result.Success)
             {
-                var success = await ArticleService.UnarchiveArticleAsync(article.Id);
-                if (success)
-                {
-                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article désarchivé avec succès");
-                    await LoadArticles();
-                }
-                else
-                {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de désarchiver l'article");
-                }
+                NotificationService.Notify(NotificationSeverity.Success, result.Message);
+                await LoadArticles();
             }
-            catch (Exception ex)
+            else
             {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du désarchivage : {ex.Message}");
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de désarchivage", result.Message);
             }
         }
     }
