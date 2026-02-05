@@ -41,6 +41,8 @@ namespace BonDeCommande.Web.Pages.Admin
 
         protected string PrePostSearchText { get; set; } = string.Empty;
 
+        protected List<string> DepotOrigineOptions = new() { "Poste de production" };
+
         protected override async Task OnInitializedAsync()
         {
 

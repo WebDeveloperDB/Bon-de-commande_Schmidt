@@ -306,13 +306,41 @@ namespace BonDeCommande.API.Controllers
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
+                // --- LOGIQUE DE ROUTAGE (OVERRIDE DEPOT ORIGINE) ---
+                var allPosts = await _context.WorkPosts.ToListAsync();
+                var articleDestinations = new Dictionary<int, WorkPost>();
+
+                foreach (var art in articles)
+                {
+                    if (art.PreparationPostId == null) continue;
+                    WorkPost destination = art.PreparationPost!;
+
+                    if (workPost.Id == art.PreparationPostId)
+                    {
+                        if (!string.IsNullOrWhiteSpace(art.DepotOrigine) &&
+                            !art.DepotOrigine.Equals("Poste de production", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var overridePost = allPosts.FirstOrDefault(p => 
+                                !string.IsNullOrEmpty(p.Designation) && 
+                                p.Designation.Equals(art.DepotOrigine, StringComparison.OrdinalIgnoreCase));
+
+                            if (overridePost != null) 
+                            { 
+                                destination = overridePost;
+                                Console.WriteLine($"[INFO] Overriding destination for {art.Reference}: {art.PreparationPost!.Designation} -> {destination.Designation}");
+                            }
+                        }
+                    }
+                    articleDestinations[art.Id] = destination;
+                }
+
                 var groups = articles
-                    .Where(a => a.PreparationPostId != null)
-                    .GroupBy(a => a.PreparationPostId)
+                    .Where(a => articleDestinations.ContainsKey(a.Id))
+                    .GroupBy(a => articleDestinations[a.Id].Id)
                     .ToList();
 
-                dto.ProductionPosts = articles
-                    .Select(a => a.PreparationPost?.Designation)
+                dto.ProductionPosts = articleDestinations.Values
+                    .Select(p => p.Designation)
                     .Where(d => !string.IsNullOrEmpty(d))
                     .Distinct()
                     .ToList()!;
@@ -325,7 +353,9 @@ namespace BonDeCommande.API.Controllers
 
                 foreach (var group in groups)
                 {
-                    var post = group.First().PreparationPost;
+                    // get effective destination post for this group
+                    var firstArtId = group.First().Id;
+                    var post = articleDestinations[firstArtId];
                     if (post == null) continue;
 
                     Console.WriteLine($"[DEBUG] Poste trouvé : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
