@@ -8,6 +8,11 @@ public sealed class CatalogService
 {
     private readonly HttpClient _http;
     private List<ArticleDto>? _cachedArticles; // Cache
+    private List<ArticleSummaryDto>? _cachedSummaries;
+    private bool _cacheIncludesArchived = false;
+    private bool _summaryCacheIncludesArchived = false;
+
+    public bool HasSummaryCache => _cachedSummaries != null;
 
     public CatalogService(HttpClient httpClient)
     {
@@ -18,31 +23,24 @@ public sealed class CatalogService
     {
         try
         {
-            if (forceReload || _cachedArticles == null)
+            // On recharge si : forceReload OU pas de cache OU on veut les archivés mais le cache ne les a pas
+            if (forceReload || _cachedArticles == null || (includeArchived && !_cacheIncludesArchived))
             {
-                var response = await _http.GetAsync("api/articles?includeArchived=true");
-                
-                if (!response.IsSuccessStatusCode)
-                {
-                    var errorContent = await response.Content.ReadAsStringAsync();
-                    var statusCode = response.StatusCode;
-                    
-                    string message = statusCode switch
-                    {
-                        HttpStatusCode.NotFound => "La ressource des articles n'a pas été trouvée sur le serveur. Contactez l'administrateur.",
-                        HttpStatusCode.Unauthorized => "Vous n'êtes pas autorisé à accéder aux articles. Veuillez vous reconnecter.",
-                        HttpStatusCode.Forbidden => "Vous n'avez pas les droits nécessaires pour consulter les articles.",
-                        HttpStatusCode.ServiceUnavailable => "Le serveur est temporairement indisponible. Veuillez réessayer dans quelques instants.",
-                        HttpStatusCode.InternalServerError => $"Erreur serveur lors du chargement des articles: {errorContent}",
-                        _ => $"Erreur {(int)statusCode}: {errorContent}"
-                    };
-                    
-                    return (false, message, null);
-                }
-                
-                var articles = await response.Content.ReadFromJsonAsync<List<ArticleDto>>();
+                var url = includeArchived ? "api/articles?includeArchived=true" : "api/articles?includeArchived=false";
+                var articles = await _http.GetFromJsonAsync<List<ArticleDto>>(url);
                 _cachedArticles = articles ?? new List<ArticleDto>();
+                _cacheIncludesArchived = includeArchived;
             }
+
+            if (includeArchived) return _cachedArticles;
+            return _cachedArticles.Where(a => !a.IsArchived).ToList();
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur API: {ex.Message}");
+            return new List<ArticleDto>();
+        }
+    }
 
             var result = includeArchived 
                 ? _cachedArticles 

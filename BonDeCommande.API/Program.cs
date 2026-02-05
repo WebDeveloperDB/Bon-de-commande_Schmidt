@@ -13,13 +13,12 @@ using Microsoft.OpenApi.Models;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
-using QuestPDF.Infrastructure;
+
 using BonDeCommande.API.Services;
 using BonDeCommande.API.Models;
+using System.Text.Json.Serialization;
 
-QuestPDF.Settings.License = LicenseType.Community;
-QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
-QuestPDF.Settings.EnableCaching = true;
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -119,6 +118,7 @@ builder.Services.AddControllers().AddJsonOptions(options =>
 {
     options.JsonSerializerOptions.Converters.Add(new TypeJsonConverter());
     options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
+    options.JsonSerializerOptions.DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull;
 });
 
 

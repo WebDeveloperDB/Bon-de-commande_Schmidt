@@ -26,78 +26,169 @@ public class ArticlesController : ControllerBase
     {
         try
         {
-            if (_context.Articles == null)
-            {
-                return Problem(
-                    detail: "La table Articles n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
-                    statusCode: 500,
-                    title: "Erreur de configuration de la base de données"
-                );
-            }
+            if (_context.Articles == null) return NotFound("Table Articles not found");
 
-            var articles = await _context.Articles
-                .Include(a => a.PreparationPost)
-                .ThenInclude(p => p!.Site)
-                .Include(a => a.Authorizations)
-                    .ThenInclude(auth => auth.WorkPost)
-                .Where(a => includeArchived || !a.IsArchived)
+            var query = _context.Articles
+                .AsNoTracking()
+                .Where(a => includeArchived || !a.IsArchived);
+
+            var articles = await query
                 .Select(a => new ArticleDto
-                
                 {
                     Id = a.Id,
                     Reference = a.Reference,
                     Designation = a.Designation,
                     Famille = a.Famille,
                     Quantite = a.Quantite,
-                    Pdc = a.Pdc,
-                    DepotPourU2 = a.DepotPourU2,
-                    UnitePourU2 = a.UnitePourU2,
-                    DepotPourLvr = a.DepotPourLvr,
-                    UnitePourLvr = a.UnitePourLvr,
-                    DepotPourU1 = a.DepotPourU1,
-                    UnitePourU1 = a.UnitePourU1,
-                    DepotPourU3 = a.DepotPourU3,
-                    UnitePourU3 = a.UnitePourU3,
-                    DepotPourCls = a.DepotPourCls,
-                    UnitePourCls = a.UnitePourCls,
-                    DepotOrigine = a.DepotOrigine,
-                    UniteDepotOrigine = a.UniteDepotOrigine,
-                    LieuStockageU2 = a.LieuStockageU2,
-                    LieuStockageLvr = a.LieuStockageLvr,
-                    LieuStockageLvrQuinc = a.LieuStockageLvrQuinc,
-                    LieuStockageU1 = a.LieuStockageU1,
-                    LieuStockageU3 = a.LieuStockageU3,
-                    LieuStockageCls = a.LieuStockageCls,
-                    LieuStockageDepotOrigine = a.LieuStockageDepotOrigine,
-                    StatutArticle1 = a.StatutArticle1,
-                    DebutValidite1 = a.DebutValidite1,
+                    Unit = a.Unit ?? string.Empty,
                     AvailableFrom = a.StartDate,
                     AvailableTo = a.EndDate,
-                    Commentaires = a.Commentaires,
-                    Unit = a.Unit ?? string.Empty,
-                    ColVide1 = a.ColVide1,
-                    Concept = a.Concept,
-                    Date1 = a.Date1,
-                    Config = a.Config,
-                    Date2 = a.Date2,
-                    ColVide2 = a.ColVide2,
-                    MajCodePeremption101214 = a.MajCodePeremption101214,
-                    Statut041029042021 = a.Statut041029042021,
-                    StatutArticle2 = a.StatutArticle2,
-                    DebutValidite2 = a.DebutValidite2,
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
-
-                    PreparationPost = a.Authorizations.Any() 
-                        ? string.Join(" - ", a.Authorizations.Select(auth => auth.WorkPost!.Designation)) 
-                        : (a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)),
-                    FamilleId = a.FamilleId,
-                    UniteId = a.UniteId,
-                    PreparationPostIds = a.Authorizations.Where(auth => auth.IsAuthorized).Select(auth => auth.WorkPostId).ToList()
+                    Pdc = a.Pdc,
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)
                 })
                 .ToListAsync();
 
             return Ok(articles);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Internal Server Error: {ex.Message}");
+        }
+    }
+
+    [HttpGet("catalog")]
+    public async Task<ActionResult<IEnumerable<ArticleSummaryDto>>> GetCatalog()
+    {
+        try
+        {
+            if (_context.Articles == null) return NotFound("Table Articles not found");
+
+            var articles = await _context.Articles
+                .AsNoTracking()
+                .Where(a => !a.IsArchived)
+                .Select(a => new ArticleSummaryDto
+                {
+                    Id = a.Id,
+                    Reference = a.Reference,
+                    Designation = a.Designation,
+                    Famille = a.Famille,
+                    Unit = a.Unit ?? string.Empty,
+                    Pdc = a.Pdc,
+                    AvailableFrom = a.StartDate,
+                    AvailableTo = a.EndDate,
+                    Quantite = a.Quantite,
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)
+                })
+                .ToListAsync();
+
+            return Ok(articles);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Internal Server Error: {ex.Message}");
+        }
+    }
+
+    [HttpGet("summary")]
+    public async Task<ActionResult<IEnumerable<ArticleSummaryDto>>> GetArticlesSummary([FromQuery] bool includeArchived = false)
+    {
+        try
+        {
+            var articles = await _context.Articles
+                .AsNoTracking()
+                .Include(a => a.Authorizations)
+                    .ThenInclude(auth => auth.WorkPost)
+                .Where(a => includeArchived || !a.IsArchived)
+                .Select(a => new ArticleSummaryDto
+                {
+                    Id = a.Id,
+                    Reference = a.Reference,
+                    Designation = a.Designation,
+                    Famille = a.Famille,
+                    Unit = a.Unit ?? string.Empty,
+                    Pdc = a.Pdc,
+                    AvailableFrom = a.StartDate,
+                    AvailableTo = a.EndDate,
+                    Quantite = a.Quantite,
+                    IsArchived = a.IsArchived,
+                    PreparationPost = a.Authorizations.Any() 
+                        ? string.Join(" - ", a.Authorizations.Select(auth => auth.WorkPost!.Designation)) 
+                        : (a.Pdc ?? string.Empty)
+                })
+                .ToListAsync();
+
+            return Ok(articles);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, $"Internal Server Error: {ex.Message}");
+        }
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<ArticleDto>> GetArticleById(int id)
+    {
+        try
+        {
+            var a = await _context.Articles
+                .Include(a => a.PreparationPost)
+                .Include(a => a.Authorizations)
+                .FirstOrDefaultAsync(a => a.Id == id);
+
+            if (a == null) return NotFound();
+
+            return Ok(new ArticleDto
+            {
+                Id = a.Id,
+                Reference = a.Reference,
+                Designation = a.Designation,
+                Famille = a.Famille,
+                Quantite = a.Quantite,
+                Pdc = a.Pdc,
+                DepotPourU2 = a.DepotPourU2,
+                UnitePourU2 = a.UnitePourU2,
+                DepotPourLvr = a.DepotPourLvr,
+                UnitePourLvr = a.UnitePourLvr,
+                DepotPourU1 = a.DepotPourU1,
+                UnitePourU1 = a.UnitePourU1,
+                DepotPourU3 = a.DepotPourU3,
+                UnitePourU3 = a.UnitePourU3,
+                DepotPourCls = a.DepotPourCls,
+                UnitePourCls = a.UnitePourCls,
+                DepotOrigine = a.DepotOrigine,
+                UniteDepotOrigine = a.UniteDepotOrigine,
+                LieuStockageU2 = a.LieuStockageU2,
+                LieuStockageLvr = a.LieuStockageLvr,
+                LieuStockageLvrQuinc = a.LieuStockageLvrQuinc,
+                LieuStockageU1 = a.LieuStockageU1,
+                LieuStockageU3 = a.LieuStockageU3,
+                LieuStockageCls = a.LieuStockageCls,
+                LieuStockageDepotOrigine = a.LieuStockageDepotOrigine,
+                StatutArticle1 = a.StatutArticle1,
+                DebutValidite1 = a.DebutValidite1,
+                AvailableFrom = a.StartDate,
+                AvailableTo = a.EndDate,
+                Commentaires = a.Commentaires,
+                Unit = a.Unit ?? string.Empty,
+                ColVide1 = a.ColVide1,
+                Concept = a.Concept,
+                Date1 = a.Date1,
+                Config = a.Config,
+                Date2 = a.Date2,
+                ColVide2 = a.ColVide2,
+                MajCodePeremption101214 = a.MajCodePeremption101214,
+                Statut041029042021 = a.Statut041029042021,
+                StatutArticle2 = a.StatutArticle2,
+                DebutValidite2 = a.DebutValidite2,
+                IsArchived = a.IsArchived,
+                PreparationPostId = a.PreparationPostId,
+                PreparationPost = a.PreparationPost?.Designation ?? (a.Pdc ?? string.Empty),
+                FamilleId = a.FamilleId,
+                UniteId = a.UniteId,
+                PreparationPostIds = a.Authorizations.Select(auth => auth.WorkPostId).ToList()
+            });
         }
         catch (DbUpdateException dbEx)
         {
@@ -115,16 +206,7 @@ public class ArticlesController : ControllerBase
                 title: "Erreur de configuration"
             );
         }
-        catch (Exception ex)
-        {
-            return Problem(
-                detail: $"Une erreur inattendue s'est produite lors du chargement des articles: {ex.Message}",
-                statusCode: 500,
-                title: "Erreur serveur"
-            );
-        }
     }
-
 
 
     [HttpGet("template")]
@@ -417,6 +499,16 @@ public class ArticlesController : ControllerBase
                 return dbValue.Value.Date != newValue.Value.Date;
             }
 
+            var refsInExcel = rows.Select(row => Truncate(GetValue(row, "Article", "Reference", "Référence", "Ref"), 50) ?? string.Empty)
+                                .Where(r => !string.IsNullOrWhiteSpace(r))
+                                .Distinct()
+                                .ToList();
+
+            var existingArticles = await _context.Articles
+                .AsNoTracking()
+                .Where(a => refsInExcel.Contains(a.Reference))
+                .ToDictionaryAsync(a => a.Reference, StringComparer.OrdinalIgnoreCase);
+
             foreach (var row in rows)
             {
                 string reference = Truncate(GetValue(row, "Article", "Reference", "Référence", "Ref"), 50) ?? string.Empty;
@@ -424,16 +516,13 @@ public class ArticlesController : ControllerBase
 
                 string designation = Truncate(GetValue(row, "Designation", "Désignation"), 200) ?? string.Empty;
 
-                var existingArticle = await _context.Articles
-                    .FirstOrDefaultAsync(a => a.Reference == reference);
-
                 var change = new ArticleImportChangeDto
                 {
                     Reference = reference,
                     Designation = designation
                 };
 
-                if (existingArticle == null)
+                if (!existingArticles.TryGetValue(reference, out var existingArticle))
                 {
                     change.ChangeType = ImportChangeType.New;
                     preview.NewArticlesCount++;
@@ -442,31 +531,11 @@ public class ArticlesController : ControllerBase
                 else
                 {
                     bool isUpdated = false;
-
                     void CheckChange(string fieldName, string? dbValue, string? newValue)
                     {
                         if (AreDifferent(dbValue, newValue))
                         {
-                            change.FieldChanges.Add(new FieldChangeDto
-                            {
-                                FieldName = fieldName,
-                                OldValue = dbValue,
-                                NewValue = newValue
-                            });
-                            isUpdated = true;
-                        }
-                    }
-
-                    void CheckDateChange(string fieldName, DateTime? dbValue, DateTime? newValue)
-                    {
-                        if (AreDatesDifferent(dbValue, newValue))
-                        {
-                            change.FieldChanges.Add(new FieldChangeDto
-                            {
-                                FieldName = fieldName,
-                                OldValue = dbValue?.ToString("d"),
-                                NewValue = newValue?.ToString("d")
-                            });
+                            change.FieldChanges.Add(new FieldChangeDto { FieldName = fieldName, OldValue = dbValue, NewValue = newValue });
                             isUpdated = true;
                         }
                     }
@@ -474,44 +543,7 @@ public class ArticlesController : ControllerBase
                     CheckChange("Désignation", existingArticle.Designation, designation);
                     CheckChange("Famille", existingArticle.Famille, Truncate(GetValue(row, "Famille"), 50));
                     CheckChange("Quantité", existingArticle.Quantite, GetValue(row, "Quantité", "Quantite"));
-                    CheckChange("Unité", existingArticle.Unit, Truncate(GetValue(row, "Unité de déduction"), 50));
-                    CheckChange("PDC", existingArticle.Pdc, GetValue(row, "PDC"));
-                    CheckChange("Dépôt pour U2", existingArticle.DepotPourU2, GetValue(row, "Dépôt pour U2"));
-                    CheckChange("Unité pour U2", existingArticle.UnitePourU2, GetValue(row, "Unité pour U2"));
-                    CheckChange("Dépôt pour LVR", existingArticle.DepotPourLvr, GetValue(row, "Dépôt pour LVR"));
-                    CheckChange("Unité pour LVR", existingArticle.UnitePourLvr, GetValue(row, "Unité pour LVR"));
-                    CheckChange("Dépôt pour U1", existingArticle.DepotPourU1, GetValue(row, "Dépôt pour U1"));
-                    CheckChange("Unité pour U1", existingArticle.UnitePourU1, GetValue(row, "Unité pour U1"));
-                    CheckChange("Dépôt pour U3", existingArticle.DepotPourU3, GetValue(row, "Dépôt pour U3"));
-                    CheckChange("Unité pour U3", existingArticle.UnitePourU3, GetValue(row, "Unité pour U3"));
-                    CheckChange("Dépôt pour CLS", existingArticle.DepotPourCls, GetValue(row, "Dépôt pour CLS"));
-                    CheckChange("Unité pour CLS", existingArticle.UnitePourCls, GetValue(row, "Unité pour CLS"));
-                    CheckChange("Dépôt d'origine", existingArticle.DepotOrigine, GetValue(row, "Dépôt d'origine"));
-                    CheckChange("Unité pour dépôt d'origine", existingArticle.UniteDepotOrigine, GetValue(row, "Unité pour dépôt d'origine"));
-                    CheckChange("Lieu de stockage U2", existingArticle.LieuStockageU2, GetValue(row, "Lieu de stockage U2"));
-                    CheckChange("Lieu de stockage LVR", existingArticle.LieuStockageLvr, GetValue(row, "Lieu de stockage LVR"));
-                    CheckChange("Lieu de stockage LVR QUINC", existingArticle.LieuStockageLvrQuinc, GetValue(row, "Lieu de stockage LVR QUINC"));
-                    CheckChange("Lieu de stockage U1", existingArticle.LieuStockageU1, GetValue(row, "Lieu de stockage U1"));
-                    CheckChange("Lieu de stockage U3", existingArticle.LieuStockageU3, GetValue(row, "Lieu de stockage U3"));
-                    CheckChange("Lieu de stockage CLS", existingArticle.LieuStockageCls, GetValue(row, "Lieu de stockage CLS"));
-                    CheckChange("Lieu stk dépôt d'or.", existingArticle.LieuStockageDepotOrigine, GetValue(row, "Lieu stk dépôt d'or."));
-                    CheckChange("Statut article (1)", existingArticle.StatutArticle1, GetValue(row, "Statut article (1)"));
-                    CheckChange("Début de validité (1)", existingArticle.DebutValidite1, GetValue(row, "Début de validité (1)"));
-                    CheckDateChange("applicable à compter du", existingArticle.StartDate, ParseDate(GetValue(row, "applicable à compter du")));
-                    CheckDateChange("applicable jusqu'au", existingArticle.EndDate, ParseDate(GetValue(row, "applicable jusqu'au")));
-                    CheckChange("Commentaires", existingArticle.Commentaires, GetValue(row, "Commentaires"));
-                    CheckChange("col vide (1)", existingArticle.ColVide1, GetValue(row, "col vide (1)"));
-                    CheckChange("Concept", existingArticle.Concept, GetValue(row, "Concept"));
-                    CheckChange("Date (1)", existingArticle.Date1, GetValue(row, "Date (1)"));
-                    CheckChange("Config", existingArticle.Config, GetValue(row, "Config"));
-                    CheckChange("Date (2)", existingArticle.Date2, GetValue(row, "Date (2)"));
-                    CheckChange("col vide (2)", existingArticle.ColVide2, GetValue(row, "col vide (2)"));
-                    CheckChange("MAJ Code péremption", existingArticle.MajCodePeremption101214, GetValue(row, "MAJ Code péremption 10/12/14"));
-                    CheckChange("STATUT 04 10", existingArticle.Statut041029042021, GetValue(row, "STATUT 04 10 29/04/2021"));
-                    CheckChange("Statut article (2)", existingArticle.StatutArticle2, GetValue(row, "Statut article (2)"));
-                    CheckChange("Début de validité (2)", existingArticle.DebutValidite2, GetValue(row, "Début de validité (2)"));
-
-
+                    
                     if (isUpdated)
                     {
                         change.ChangeType = ImportChangeType.Update;
@@ -625,6 +657,16 @@ public class ArticlesController : ControllerBase
             var unitesCache = await _context.Unites.ToListAsync();
             var workPostsCache = await _context.WorkPosts.ToListAsync();
 
+            var refsInExcel = rows.Select(row => Truncate(GetValue(row, "Article", "Reference", "Référence", "Ref"), 50) ?? string.Empty)
+                                 .Where(r => !string.IsNullOrWhiteSpace(r))
+                                 .Distinct()
+                                 .ToList();
+
+            var existingArticles = await _context.Articles
+                .Include(a => a.Authorizations)
+                .Where(a => refsInExcel.Contains(a.Reference))
+                .ToDictionaryAsync(a => a.Reference, StringComparer.OrdinalIgnoreCase);
+
             var now = DateTime.UtcNow;
 
             foreach (var row in rows)
@@ -670,9 +712,7 @@ public class ArticlesController : ControllerBase
 
 
                 // Vérifier si l'article existe déjà par sa référence
-                var existingArticle = await _context.Articles
-                    .Include(a => a.Authorizations)
-                    .FirstOrDefaultAsync(a => a.Reference == reference);
+                existingArticles.TryGetValue(reference, out var existingArticle);
 
                 if (existingArticle != null)
                 {
