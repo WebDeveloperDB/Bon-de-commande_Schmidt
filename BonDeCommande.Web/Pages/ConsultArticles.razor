@@ -6,8 +6,10 @@
 @inject BonDeCommande.Web.Services.OrderService OrderService
 @inject NavigationManager Navigation
 @inject NotificationService NotificationService
+@inject Radzen.DialogService DialogService
 @inject IJSRuntime JSRuntime
 @using BonDeCommande.Web.Pages.Admin.Components
+@using BonDeCommande.Web.Pages.Admin.Dialogs
 @inject HttpClient Http
 
 <PageTitle>Gestionnaire - Articles</PageTitle>
@@ -18,7 +20,7 @@
             <div class="bdc-header">
                 <div>
                     <h2>Gestionnaire des Articles</h2>
-                    <div class="bdc-muted">Vue d'ensemble du catalogue.</div>
+                    <div class="bdc-muted">Vue d'ensemble des articles.</div>
                 </div>
                 <div class="bdc-cart-summary d-flex gap-2 align-items-center">
                 </div>
@@ -27,7 +29,7 @@
             <div style="position: relative;">
                 <div style="width: 100%;">
                     <div class="bdc-toolbar mb-3">
-                        <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                        <RadzenTextBox @bind-Value="@_searchText" @oninput="@OnSearchInput"
                             Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
 
                         <RadzenCheckBox TValue="bool" Value="@_showArchived" ValueChanged="@OnShowArchivedChanged" />
@@ -57,7 +59,12 @@
                                 </div>
                             </EmptyTemplate>
                             <Columns>
-                                <!-- Actions column removed -->
+                                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                                    <Template Context="article">
+                                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text" Size="ButtonSize.Medium"
+                                            Click="@(() => OpenEditStorage(article))" @onclick:stopPropagation="true" />
+                                    </Template>
+                                </RadzenDataGridColumn>
                                 <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
                                 <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
                                     Width="250px" />
@@ -328,23 +335,35 @@
         _searchText = args.Value?.ToString() ?? "";
         UpdateFilteredArticles();
     }
+
+    private bool _isDialogOpen = false;
+
+
+    async Task OpenEditStorage(ArticleDto article)
+    {
+        if (_isDialogOpen) return;
+        
+        _isDialogOpen = true;
+        try
+        {
+            var result = await DialogService.OpenAsync<EditArticleStorageDialog>(
+                $"Modifier Stockage - {article.Reference}",
+                new Dictionary<string, object> { { "ArticleToEdit", article } },
+                new Radzen.DialogOptions { Width = "800px", Height = "auto", Resizable = false, Draggable = false }
+            );
+
+            if (result == true)
+            {
+                await LoadArticles(true);
+            }
+        }
+        catch (Exception ex)
+        {
+             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible d'ouvrir l'éditeur: {ex.Message}");
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    }
 }
-
-<style>
-    /* Force no horizontal scroll on this page */
-    :global(html), :global(body) {
-        overflow-x: hidden !important;
-    }
-    
-    .bdc-grid-container.loading-state .rz-paginator {
-        display: none !important;
-    }
-
-    .bdc-grid-container.loading-state .rz-grid-table {
-        visibility: hidden !important;
-    }
-
-    .bdc-grid-container.loading-state .rz-data-row {
-        display: none !important;
-    }
-</style>
