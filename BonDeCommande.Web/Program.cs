@@ -73,12 +73,13 @@ public class Program
 
                 List<SubMenu> subMenus = new List<SubMenu>();
                 subMenus.Add(new SubMenu() { Id = 1, Order = 1, Description = "Catalogue", Link = "/catalogue", Icon = "inventory_2" });
-                // BDC-120: Route "Panier" supprimée (panier intégré dans le catalogue)
+                // BDC-120: Route "Panier" supprimÃ©e (panier intÃ©grÃ© dans le catalogue)
                 subMenus.Add(new SubMenu() { Id = 3, Order = 3, Description = "Historique", Link = "/historique", Icon = "history" });
                 
                 if (role == "Gestionnaire" || role == "Administrateur")
                 {
                     subMenus.Add(new SubMenu() { Id = 4, Order = 4, Description = "Gestionnaire", Link = "/manager/orders", Icon = "view_list" });
+                    subMenus.Add(new SubMenu() { Id = 5, Order = 5, Description = "Articles", Link = "/consult/articles", Icon = "description" });
                 }
 
                 mc.AddMockMenus(new Menu() { ApplicationId = appIdInt, Order = 1, Description = "Commandes", SubMenus = subMenus });
@@ -115,6 +116,7 @@ public class Program
         MESPage.SetPageInfos(typeof(AdminUsers), new PageInfos[] { new PageInfos("group", "Utilisateurs") }, typeof(AdminDashboard));
 
         MESPage.SetPageInfos(typeof(ManagerOrders), new PageInfos[] { new PageInfos("view_list", "Gestionnaire") }, typeof(Home));
+        MESPage.SetPageInfos(typeof(ConsultArticles), new PageInfos[] { new PageInfos("description", "Articles") }, typeof(Home));
 
         builder.Services.AddScoped(sp => new HttpClient { BaseAddress = baseUri });
 

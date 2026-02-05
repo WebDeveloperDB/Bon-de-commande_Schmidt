@@ -1,4 +1,5 @@
-﻿using QuestPDF.Fluent;
+﻿using System.Linq;
+using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using BonDeCommande.Shared.Models;
@@ -13,6 +14,15 @@ namespace BonDeCommande.API.Pdf
         public BonDeCommandeDocument(CartPdfDto data)
         {
             _data = data;
+
+            if (_data.Lines != null)
+            {
+                _data.Lines = _data.Lines
+                    .OrderBy(l => l.Location ?? "")
+                    .ThenBy(l => l.Designation ?? "")
+                    .ToList();
+            }
+
             _generationDate = data.CreatedAt ?? DateTime.Now;
         }
 
@@ -103,7 +113,7 @@ namespace BonDeCommande.API.Pdf
                         table.Cell().Element(CellStyle).AlignCenter().Text(line.Reference ?? "");
                         table.Cell().Element(CellStyle).AlignLeft().Text(line.Designation ?? "");
                         table.Cell().Element(CellStyle).AlignCenter().Text(line.Unit ?? "");
-                        table.Cell().Element(CellStyle).Text("");
+                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Location ?? "");
                         table.Cell().Element(CellStyle).AlignCenter().Text(line.Quantity.ToString("0.##"));
                         table.Cell().Element(CellStyle).Text("");
                     }

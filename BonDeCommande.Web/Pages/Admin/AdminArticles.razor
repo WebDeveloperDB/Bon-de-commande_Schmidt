@@ -43,7 +43,7 @@
             <div style="position: relative;">
                 <div style="width: 100%;">
                     <div class="bdc-toolbar mb-3">
-                        <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+                        <RadzenTextBox @bind-Value="@_searchText" @oninput="@OnSearchInput"
                             Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
 
                         <RadzenCheckBox TValue="bool" Value="@_showArchived" ValueChanged="@OnShowArchivedChanged" />
@@ -66,7 +66,7 @@
                     </div>
 
                     <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
-                        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
+                        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleSummaryDto" AllowPaging="@FilteredArticles.Any()"
                             PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
                             PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
                             AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
@@ -85,7 +85,7 @@
                                 </div>
                             </EmptyTemplate>
                             <Columns>
-                                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="150px" Filterable="false"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Title="Actions" Width="150px" Filterable="false"
                                     Sortable="false">
                                     <Template Context="article">
                                         <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
@@ -108,24 +108,24 @@
                                             Size="ButtonSize.Medium" Click="@(() => DeleteArticle(article.Id))" />
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Reference" Title="Ref" Width="120px" />
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Designation" Title="Désignation"
                                     Width="250px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Quantite" Title="Quantité"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Unit" Title="Unité" Width="100px" />
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Quantite" Title="Quantité"
                                     Width="100px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableFrom" Title="Début"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="AvailableFrom" Title="Début"
                                     Width="120px">
                                     <Template Context="article">
                                         @(article.AvailableFrom?.ToString("dd/MM/yyyy") ?? "-")
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableTo" Title="Fin" Width="120px">
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="AvailableTo" Title="Fin" Width="120px">
                                     <Template Context="article">
                                         @(article.AvailableTo?.ToString("dd/MM/yyyy") ?? "-")
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilité" Width="130px"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Title="Disponibilité" Width="130px"
                                     Filterable="false" Sortable="false">
                                     <Template Context="article">
                                         @{
@@ -146,7 +146,7 @@
                                     </Template>
                                 </RadzenDataGridColumn>
 
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="IsArchived" Title="Statut" Width="120px">
                                     <Template Context="article">
                                         @if (article.IsArchived)
                                         {
@@ -159,7 +159,7 @@
                                     </Template>
                                 </RadzenDataGridColumn>
 
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="PreparationPost" Title="Poste"
                                     Width="150px" />
                                 
                             </Columns>
@@ -341,8 +341,8 @@
 </div>
 
 @code {
-    private List<ArticleDto> _allArticlesSource = new();
-    private List<ArticleDto> _articles = new();
+    private List<ArticleSummaryDto> _allArticlesSource = new();
+    private List<ArticleSummaryDto> _articles = new();
     
     private bool _isLoading = false;
     private bool _isImporting = false;
@@ -350,13 +350,13 @@
     private bool _showArchived = false;
     private int _mobileCurrentPage = 1;
     private const int _mobilePageSize = 10;
-    private List<ArticleDto> _filteredArticlesCache = new();
+    private List<ArticleSummaryDto> _filteredArticlesCache = new();
     private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
     
     // Quarantine Props
     private bool _showQuarantinePanel = false;
 
-    private bool IsIncomplete(ArticleDto a)
+    private bool IsIncomplete(ArticleSummaryDto a)
     {
         return string.IsNullOrWhiteSpace(a.Reference) ||
                string.IsNullOrWhiteSpace(a.Designation) ||
@@ -364,8 +364,8 @@
                string.IsNullOrWhiteSpace(a.Unit);
     }
 
-    private IEnumerable<ArticleDto> QuarantinedArticles => _allArticlesSource.Where(a => a.IsArchived || IsIncomplete(a));
-    private string QuarantinedCount => QuarantinedArticles.Count() > 0 ? QuarantinedArticles.Count().ToString() : "";
+    private IEnumerable<ArticleSummaryDto> QuarantinedArticles => _allArticlesSource.Where(a => a.IsArchived || IsIncomplete(a));
+    private string QuarantinedCount => QuarantinedArticles.Any() ? QuarantinedArticles.Count().ToString() : "";
 
     private void ToggleQuarantineSidebar()
     {
@@ -388,8 +388,8 @@
     protected override async Task OnInitializedAsync()
     {
         _isLoading = true;
-        var uri = Navigation.ToAbsoluteUri(Navigation.Uri);
-
+        await Task.Yield(); 
+        
         await LoadArticles();
         _isLoading = false;
     }
@@ -399,23 +399,22 @@
         _isLoading = true;
         if (forceReload)
         {
-            _articles = new List<ArticleDto>(); // Feedback visuel
+            _articles = new List<ArticleSummaryDto>(); // Feedback visuel
             StateHasChanged(); // Forcer l'affichage du spinner/vide
             await Task.Delay(1); // Laisser la main au thread UI
         }
 
         try
         {
-            // Load ALL articles including archived, then filter client side
-            _allArticlesSource = (await CatalogService.GetArticlesAsync(forceReload)).ToList();
+            _allArticlesSource = (await CatalogService.GetArticlesSummaryAsync(forceReload, true)).ToList();
             
             ApplyGridFilter();
         }
         catch (Exception ex)
         {
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des articles : {ex.Message}");
-            _articles = new List<ArticleDto>();
-            _allArticlesSource = new List<ArticleDto>();
+            _articles = new List<ArticleSummaryDto>();
+            _allArticlesSource = new List<ArticleSummaryDto>();
         }
         finally
         {
@@ -438,6 +437,23 @@
         }
 
         _articles = query.ToList();
+        UpdateFilteredArticles();
+    }
+
+    private void UpdateFilteredArticles()
+    {
+        var query = _articles.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            query = query.Where(a =>
+                (a.Reference != null && a.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Designation != null && a.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Famille != null && a.Famille.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+            );
+        }
+
+        _filteredArticlesCache = query.ToList();
     }
 
     private void OnShowArchivedChanged(bool value)
@@ -446,39 +462,18 @@
         ApplyGridFilter();
     }
 
-    private IEnumerable<ArticleDto> FilteredArticles
-    {
-        get
-        {
-            if (_isLoading)
-                return _filteredArticlesCache;
-
-            var query = _articles.AsEnumerable();
-
-            if (!string.IsNullOrWhiteSpace(_searchText))
-            {
-                query = query.Where(a =>
-                (a.Reference != null && a.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                (a.Designation != null && a.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
-                (a.Famille != null && a.Famille.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
-                );
-            }
-
-            _filteredArticlesCache = query.ToList();
-            return _filteredArticlesCache;
-        }
-    }
+    private IEnumerable<ArticleSummaryDto> FilteredArticles => _filteredArticlesCache;
 
     private int MobileTotalPages => (int)Math.Ceiling((double)FilteredArticles.Count() / _mobilePageSize);
 
-    private IEnumerable<ArticleDto> PaginatedArticles => FilteredArticles
+    private IEnumerable<ArticleSummaryDto> PaginatedArticles => FilteredArticles
     .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
     .Take(_mobilePageSize);
 
     private async Task ResetFilters()
     {
         _isLoading = true;
-        _filteredArticlesCache = new List<ArticleDto>();
+        _filteredArticlesCache = new List<ArticleSummaryDto>();
         StateHasChanged();
         await Task.Delay(500);
 
@@ -583,14 +578,27 @@
         }
     }
 
-    void OpenEditArticle(ArticleDto article)
+    async Task OpenEditArticle(ArticleSummaryDto articleSummary)
     {
+        _isLoading = true;
+        StateHasChanged();
+        
+        var fullArticle = await CatalogService.GetArticleByIdAsync(articleSummary.Id);
+        _isLoading = false;
+        StateHasChanged();
+
+        if (fullArticle == null)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger les détails de l'article.");
+            return;
+        }
+
         DialogService.Open<AjoutArticles>(
         "Éditer l'article",
         new Dictionary<string, object>
         {
-{ "ArticleToEdit", article },
-{ "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            { "ArticleToEdit", fullArticle },
+            { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
         },
         new Radzen.DialogOptions
         {
@@ -631,7 +639,7 @@
     }
 
 
-    private async Task ArchiveArticle(ArticleDto article)
+    private async Task ArchiveArticle(ArticleSummaryDto article)
     {
         var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir archiver l'article '{article.Reference}' ?",
         "Confirmation archivage",
@@ -659,7 +667,7 @@
         }
     }
 
-    private async Task UnarchiveArticle(ArticleDto article)
+    private async Task UnarchiveArticle(ArticleSummaryDto article)
     {
         var confirm = await DialogService.Confirm($"Êtes-vous sûr de vouloir désarchiver l'article '{article.Reference}' ?",
         "Confirmation désarchivage",
@@ -700,13 +708,19 @@
     public async Task OnPageSizeChanged(int pageSize)
     {
         _isLoading = true;
-        _filteredArticlesCache = new List<ArticleDto>();
+        _filteredArticlesCache = new List<ArticleSummaryDto>();
         StateHasChanged();
 
         await Task.Delay(500);
 
         _filteredArticlesCache = FilteredArticles.ToList();
         _isLoading = false;
+    }
+
+    private void OnSearchInput(ChangeEventArgs args)
+    {
+        _searchText = args.Value?.ToString() ?? "";
+        UpdateFilteredArticles();
     }
 }
 
@@ -717,14 +731,14 @@
     }
     
     .bdc-grid-container.loading-state .rz-paginator {
-        display: none !important;
+        opacity: 0.5;
     }
 
     .bdc-grid-container.loading-state .rz-grid-table {
-        visibility: hidden !important;
+        opacity: 0.5;
     }
 
     .bdc-grid-container.loading-state .rz-data-row {
-        display: none !important;
+        opacity: 0.5;
     }
 </style>
