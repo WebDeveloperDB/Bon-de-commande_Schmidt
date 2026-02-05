@@ -22,136 +22,412 @@ namespace BonDeCommande.API.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<WorkPost>>> GetWorkPosts()
         {
-            if (_context.WorkPosts == null)
+            try
             {
-                return NotFound();
-            }
-            return await _context.WorkPosts
-                .Include(wp => wp.Site)
-                .Select(wp => new WorkPost
+                if (_context.WorkPosts == null)
                 {
-                    Id = wp.Id,
-                    PostCharge = wp.PostCharge,
-                    Designation = wp.Designation,
-                    SiteId = wp.SiteId,
-                    Site = wp.Site,
-                    Phone = wp.Phone,
-                    Email = wp.Email, 
-                    Secteur = wp.Secteur,
-                    Atelier = wp.Atelier,
-                    Section = wp.Section,
-                    Atelier2 = wp.Atelier2,
-                    TypePoste = wp.TypePoste,
-                    IsActive = wp.IsActive
-                })
-                .ToListAsync();
+                    return Problem(
+                        detail: "La table WorkPosts n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
+                        statusCode: 500,
+                        title: "Erreur de configuration de la base de données"
+                    );
+                }
+                
+                return await _context.WorkPosts
+                    .Include(wp => wp.Site)
+                    .Select(wp => new WorkPost
+                    {
+                        Id = wp.Id,
+                        PostCharge = wp.PostCharge,
+                        Designation = wp.Designation,
+                        SiteId = wp.SiteId,
+                        Site = wp.Site,
+                        Phone = wp.Phone,
+                        Email = wp.Email, 
+                        Secteur = wp.Secteur,
+                        Atelier = wp.Atelier,
+                        Section = wp.Section,
+                        Atelier2 = wp.Atelier2,
+                        TypePoste = wp.TypePoste,
+                        IsActive = wp.IsActive
+                    })
+                    .ToListAsync();
+            }
+            catch (DbUpdateException dbEx)
+            {
+                return Problem(
+                    detail: $"Erreur de base de données lors du chargement des postes. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                    statusCode: 500,
+                    title: "Erreur de base de données"
+                );
+            }
+            catch (InvalidOperationException ioEx)
+            {
+                return Problem(
+                    detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
+                    statusCode: 500,
+                    title: "Erreur de configuration"
+                );
+            }
+            catch (Exception ex)
+            {
+                return Problem(
+                    detail: $"Une erreur inattendue s'est produite lors du chargement des postes: {ex.Message}",
+                    statusCode: 500,
+                    title: "Erreur serveur"
+                );
+            }
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<WorkPost>> GetWorkPost(int id)
         {
-            if (_context.WorkPosts == null)
+            try
             {
-                return NotFound();
-            }
-            var workPost = await _context.WorkPosts.Include(wp => wp.Site).FirstOrDefaultAsync(wp => wp.Id == id);
+                if (_context.WorkPosts == null)
+                {
+                    return Problem(
+                        detail: "La table WorkPosts n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
+                        statusCode: 500,
+                        title: "Erreur de configuration"
+                    );
+                }
+                
+                var workPost = await _context.WorkPosts.Include(wp => wp.Site).FirstOrDefaultAsync(wp => wp.Id == id);
 
-            if (workPost == null)
+                if (workPost == null)
+                {
+                    return NotFound(new
+                    {
+                        message = $"Le poste avec l'ID {id} n'existe pas ou a été supprimé.",
+                        errorType = "NotFound"
+                    });
+                }
+
+                return workPost;
+            }
+            catch (DbUpdateException dbEx)
             {
-                return NotFound();
+                return Problem(
+                    detail: $"Erreur de base de données lors du chargement du poste. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                    statusCode: 500,
+                    title: "Erreur de base de données"
+                );
             }
-
-            return workPost;
+            catch (Exception ex)
+            {
+                return Problem(
+                    detail: $"Erreur inattendue lors du chargement du poste: {ex.Message}",
+                    statusCode: 500,
+                    title: "Erreur serveur"
+                );
+            }
         }
 
         [HttpPut("{id}")]
         public async Task<IActionResult> PutWorkPost(int id, WorkPost workPost)
         {
-            if (id != workPost.Id)
-            {
-                return BadRequest();
-            }
-
-            _context.Entry(workPost).State = EntityState.Modified;
-            workPost.UpdatedAt = DateTime.UtcNow;
-
-            if (workPost.Site != null) 
-            {
-                _context.Entry(workPost.Site).State = EntityState.Unchanged;
-            }
-
             try
             {
+                if (id != workPost.Id)
+                {
+                    return BadRequest(new
+                    {
+                        message = "L'ID de l'URL ne correspond pas à l'ID du poste dans les données envoyées.",
+                        errorType = "ValidationError",
+                        field = "Id"
+                    });
+                }
+
+                var existingPost = await _context.WorkPosts.FindAsync(id);
+
+                if (existingPost == null)
+                {
+                    return NotFound(new
+                    {
+                        message = $"Le poste avec l'ID {id} n'existe pas ou a été supprimé.",
+                        errorType = "NotFound"
+                    });
+                }
+
+                // Vérifier si le PostCharge est modifié et s'il existe déjà
+                if (existingPost.PostCharge != workPost.PostCharge)
+                {
+                    var duplicatePostCharge = await _context.WorkPosts
+                        .AnyAsync(p => p.PostCharge == workPost.PostCharge && p.Id != id);
+                    
+                    if (duplicatePostCharge)
+                    {
+                        return BadRequest(new
+                        {
+                            message = $"Un autre poste avec le code '{workPost.PostCharge}' existe déjà.",
+                            errorType = "DuplicatePostCharge",
+                            field = "PostCharge"
+                        });
+                    }
+                }
+
+                _context.Entry(workPost).State = EntityState.Modified;
+                workPost.UpdatedAt = DateTime.UtcNow;
+
+                if (workPost.Site != null) 
+                {
+                    _context.Entry(workPost.Site).State = EntityState.Unchanged;
+                }
+
                 await _context.SaveChangesAsync();
+                
+                return Ok(new { message = $"Poste '{workPost.PostCharge}' mis à jour avec succès." });
             }
             catch (DbUpdateConcurrencyException)
             {
                 if (!WorkPostExists(id))
                 {
-                    return NotFound();
+                    return NotFound(new
+                    {
+                        message = $"Le poste avec l'ID {id} n'existe plus. Il a peut-être été supprimé par un autre utilisateur.",
+                        errorType = "ConcurrencyError"
+                    });
                 }
-                else
-                {
-                    throw;
-                }
+                
+                return Problem(
+                    detail: "Le poste a été modifié par un autre utilisateur. Veuillez recharger les données et réessayer.",
+                    statusCode: 409,
+                    title: "Conflit de modification"
+                );
             }
-
-            return NoContent();
+            catch (DbUpdateException dbEx)
+            {
+                var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+                
+                if (innerMessage.Contains("UNIQUE") || innerMessage.Contains("duplicate"))
+                {
+                    return BadRequest(new
+                    {
+                        message = "La modification crée un doublon (code de poste déjà existant).",
+                        errorType = "DuplicateKey",
+                        details = innerMessage
+                    });
+                }
+                
+                return Problem(
+                    detail: $"Erreur de base de données lors de la mise à jour: {innerMessage}",
+                    statusCode: 500,
+                    title: "Erreur de mise à jour"
+                );
+            }
+            catch (Exception ex)
+            {
+                return Problem(
+                    detail: $"Erreur inattendue lors de la mise à jour: {ex.Message}",
+                    statusCode: 500,
+                    title: "Erreur serveur"
+                );
+            }
         }
 
         [HttpPost]
         [AllowAnonymous]
         public async Task<ActionResult<WorkPost>> PostWorkPost(WorkPost workPost)
         {
-            if (string.IsNullOrWhiteSpace(workPost.PostCharge))
+            try
             {
-                return BadRequest("Le poste de charge est obligatoire");
+                if (_context.WorkPosts == null)
+                {
+                    return Problem(
+                        detail: "La table WorkPosts n'est pas accessible. Veuillez contacter l'administrateur.",
+                        statusCode: 500,
+                        title: "Erreur de configuration"
+                    );
+                }
+
+                // Validation
+                if (string.IsNullOrWhiteSpace(workPost.PostCharge))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Le poste de charge est obligatoire.",
+                        errorType = "ValidationError",
+                        field = "PostCharge"
+                    });
+                }
+
+                if (string.IsNullOrWhiteSpace(workPost.Designation))
+                {
+                    return BadRequest(new
+                    {
+                        message = "La désignation du poste est obligatoire.",
+                        errorType = "ValidationError",
+                        field = "Designation"
+                    });
+                }
+
+                // Vérifier si le poste existe déjà
+                var existingPost = await _context.WorkPosts
+                    .FirstOrDefaultAsync(p => p.PostCharge == workPost.PostCharge);
+                
+                if (existingPost != null)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Un poste avec le code '{workPost.PostCharge}' existe déjà.",
+                        errorType = "DuplicatePostCharge",
+                        field = "PostCharge"
+                    });
+                }
+
+                workPost.CreatedAt = DateTime.UtcNow;
+                workPost.UpdatedAt = DateTime.UtcNow;
+                if (workPost.IsActive == false && workPost.Id == 0) workPost.IsActive = true; 
+                
+                workPost.Site = null!;
+
+                _context.WorkPosts.Add(workPost);
+                await _context.SaveChangesAsync();
+
+                return CreatedAtAction(nameof(GetWorkPosts), new { id = workPost.Id }, workPost);
             }
-
-            workPost.CreatedAt = DateTime.UtcNow;
-            workPost.UpdatedAt = DateTime.UtcNow;
-            if (workPost.IsActive == false && workPost.Id == 0) workPost.IsActive = true; 
-            
-            workPost.Site = null!;
-
-            _context.WorkPosts.Add(workPost);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetWorkPosts), new { id = workPost.Id }, workPost);
+            catch (DbUpdateException dbEx)
+            {
+                var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+                
+                if (innerMessage.Contains("UNIQUE") || innerMessage.Contains("duplicate"))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Un poste avec ce code existe déjà.",
+                        errorType = "DuplicateKey",
+                        details = innerMessage
+                    });
+                }
+                
+                return Problem(
+                    detail: $"Erreur de base de données lors de la création: {innerMessage}",
+                    statusCode: 500,
+                    title: "Erreur de création"
+                );
+            }
+            catch (Exception ex)
+            {
+                return Problem(
+                    detail: $"Erreur inattendue lors de la création du poste: {ex.Message}",
+                    statusCode: 500,
+                    title: "Erreur serveur"
+                );
+            }
         }
 
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteWorkPost(int id)
         {
-            if (_context.WorkPosts == null)
+            try
             {
-                return NotFound();
+                if (_context.WorkPosts == null)
+                {
+                    return Problem(
+                        detail: "La table WorkPosts n'est pas accessible. Veuillez contacter l'administrateur.",
+                        statusCode: 500,
+                        title: "Erreur de configuration"
+                    );
+                }
+                
+                var workPost = await _context.WorkPosts.FindAsync(id);
+                
+                if (workPost == null)
+                {
+                    return NotFound(new 
+                    { 
+                        message = $"Le poste avec l'ID {id} n'existe pas ou a déjà été supprimé.",
+                        errorType = "NotFound"
+                    });
+                }
+
+                // Vérifier si le poste est utilisé par des articles
+                var hasArticles = await _context.ArticleWorkPostAuthorizations.AnyAsync(auth => auth.WorkPostId == id);
+                if (hasArticles)
+                {
+                    return BadRequest(new
+                    {
+                        message = $"Impossible de supprimer le poste '{workPost.PostCharge}' car il est utilisé par des articles.",
+                        errorType = "ForeignKeyConstraint",
+                        suggestion = "Vous pouvez désactiver ce poste au lieu de le supprimer."
+                    });
+                }
+
+                _context.WorkPosts.Remove(workPost);
+                await _context.SaveChangesAsync();
+
+                return Ok(new { message = $"Poste '{workPost.PostCharge}' supprimé avec succès." });
             }
-            var workPost = await _context.WorkPosts.FindAsync(id);
-            if (workPost == null)
+            catch (DbUpdateException dbEx)
             {
-                return NotFound();
+                var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+                
+                if (innerMessage.Contains("FOREIGN KEY") || innerMessage.Contains("REFERENCE"))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Impossible de supprimer le poste car il est référencé dans d'autres données (articles, autorisations, etc.).",
+                        errorType = "ForeignKeyConstraint",
+                        details = innerMessage,
+                        suggestion = "Désactivez le poste au lieu de le supprimer."
+                    });
+                }
+                
+                return Problem(
+                    detail: $"Erreur de base de données lors de la suppression: {innerMessage}",
+                    statusCode: 500,
+                    title: "Erreur de suppression"
+                );
             }
-
-            _context.WorkPosts.Remove(workPost);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            catch (Exception ex)
+            {
+                return Problem(
+                    detail: $"Erreur inattendue lors de la suppression du poste: {ex.Message}",
+                    statusCode: 500,
+                    title: "Erreur serveur"
+                );
+            }
         }
 
         [HttpPost("import-preview")]
         public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
         {
             if (file == null || file.Length == 0)
-                return BadRequest("Fichier non fourni ou vide.");
+            {
+                return BadRequest(new
+                {
+                    message = "Aucun fichier n'a été fourni ou le fichier est vide.",
+                    errorType = "ValidationError",
+                    field = "file"
+                });
+            }
+
+            if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) && 
+                !file.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    message = $"Le format de fichier '{Path.GetExtension(file.FileName)}' n'est pas supporté. Veuillez utiliser un fichier Excel (.xlsx ou .xls).",
+                    errorType = "InvalidFileFormat",
+                    field = "file"
+                });
+            }
 
             try
             {
                 var stream = file.OpenReadStream();
                 var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
 
-            if (rows == null || !rows.Any())
-                    return BadRequest("Fichier vide ou format incorrect.");
+                if (rows == null || !rows.Any())
+                {
+                    return BadRequest(new
+                    {
+                        message = "Le fichier Excel est vide ou ne contient aucune donnée exploitable.",
+                        errorType = "EmptyFile",
+                        suggestion = "Assurez-vous que le fichier contient des lignes de données après l'en-tête."
+                    });
+                }
 
                 // Validation des colonnes obligatoires pour Preview
                 var firstRow = rows.First();
@@ -161,7 +437,13 @@ namespace BonDeCommande.API.Controllers
                 
                 if (!hasPostCharge)
                 {
-                     return BadRequest("Format incorrect. Colonnes manquantes : 'Poste de charge'.");
+                    return BadRequest(new
+                    {
+                        message = "Le format du fichier Excel est incorrect. Colonne manquante: 'Poste de charge'.",
+                        errorType = "MissingColumns",
+                        missingColumns = new[] { "Poste de charge" },
+                        suggestion = "Téléchargez le modèle d'import et respectez la structure."
+                    });
                 }
 
                 var preview = new ImportPreviewDto();
@@ -263,9 +545,22 @@ namespace BonDeCommande.API.Controllers
 
                 return Ok(preview);
             }
+            catch (InvalidDataException)
+            {
+                return BadRequest(new
+                {
+                    message = "Le fichier est corrompu ou n'est pas un fichier Excel valide.",
+                    errorType = "CorruptedFile",
+                    suggestion = "Essayez de réenregistrer le fichier Excel ou d'utiliser le modèle fourni."
+                });
+            }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Erreur lors de l'analyse : {ex.Message}");
+                return Problem(
+                    detail: $"Erreur lors de l'analyse du fichier Excel: {ex.Message}. Assurez-vous que le fichier est au bon format.",
+                    statusCode: 500,
+                    title: "Erreur d'analyse"
+                );
             }
         }
 
@@ -273,7 +568,25 @@ namespace BonDeCommande.API.Controllers
         public async Task<IActionResult> ImportWorkPosts(IFormFile file)
         {
             if (file == null || file.Length == 0)
-                return BadRequest("Fichier non fourni ou vide.");
+            {
+                return BadRequest(new
+                {
+                    message = "Aucun fichier n'a été fourni ou le fichier est vide.",
+                    errorType = "ValidationError",
+                    field = "file"
+                });
+            }
+
+            if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) && 
+                !file.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
+            {
+                return BadRequest(new
+                {
+                    message = $"Le format de fichier '{Path.GetExtension(file.FileName)}' n'est pas supporté. Veuillez utiliser un fichier Excel (.xlsx ou .xls).",
+                    errorType = "InvalidFileFormat",
+                    field = "file"
+                });
+            }
 
             try
             {
@@ -281,8 +594,16 @@ namespace BonDeCommande.API.Controllers
                 var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
 
                 if (rows == null || !rows.Any())
-                    return BadRequest("Fichier vide ou format incorrect.");
+                {
+                    return BadRequest(new
+                    {
+                        message = "Le fichier Excel est vide ou ne contient aucune donnée exploitable.",
+                        errorType = "EmptyFile",
+                        suggestion = "Assurez-vous que le fichier contient des lignes de données après l'en-tête."
+                    });
+                }
 
+                // Validation des colonnes obligatoires pour Import
                 var firstRow = rows.First();
                 var keys = firstRow.Keys;
                 bool hasPostCharge = keys.Any(k => string.Equals(k, "Poste de charge", StringComparison.OrdinalIgnoreCase)
@@ -290,7 +611,13 @@ namespace BonDeCommande.API.Controllers
                 
                 if (!hasPostCharge)
                 {
-                     return BadRequest("Format incorrect : La colonne 'Poste de charge' est manquante.");
+                    return BadRequest(new
+                    {
+                        message = "Le format du fichier Excel est incorrect. Colonne manquante: 'Poste de charge'.",
+                        errorType = "MissingColumns",
+                        missingColumns = new[] { "Poste de charge" },
+                        suggestion = "Téléchargez le modèle d'import et respectez la structure."
+                    });
                 }
 
                 int added = 0;
@@ -435,11 +762,45 @@ namespace BonDeCommande.API.Controllers
 
                 await _context.SaveChangesAsync();
 
-                return Ok();
+                return Ok(new { Added = added, Updated = updated, Message = $"{added} poste(s) ajouté(s), {updated} poste(s) mis à jour." });
+            }
+            catch (InvalidDataException)
+            {
+                return BadRequest(new
+                {
+                    message = "Le fichier est corrompu ou n'est pas un fichier Excel valide.",
+                    errorType = "CorruptedFile",
+                    suggestion = "Essayez de réenregistrer le fichier Excel ou d'utiliser le modèle fourni."
+                });
+            }
+            catch (DbUpdateException dbEx)
+            {
+                var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+                
+                if (innerMessage.Contains("UNIQUE") || innerMessage.Contains("duplicate"))
+                {
+                    return BadRequest(new
+                    {
+                        message = "Le fichier contient des postes avec des codes en double.",
+                        errorType = "DuplicateKey",
+                        details = innerMessage,
+                        suggestion = "Vérifiez que chaque 'Poste de charge' est unique dans le fichier."
+                    });
+                }
+                
+                return Problem(
+                    detail: $"Erreur de base de données lors de l'import: {innerMessage}",
+                    statusCode: 500,
+                    title: "Erreur d'import"
+                );
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Erreur lors de l'import : {ex.Message}");
+                return Problem(
+                    detail: $"Erreur inattendue lors de l'import: {ex.Message}",
+                    statusCode: 500,
+                    title: "Erreur serveur"
+                );
             }
         }
 

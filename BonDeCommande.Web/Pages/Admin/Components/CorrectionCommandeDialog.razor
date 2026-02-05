@@ -95,7 +95,17 @@
                 return;
             }
 
-            workPosts = await UserService.GetWorkPostsAsync();
+            var result = await UserService.GetWorkPostsAsync();
+            
+            if (!result.Success)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", result.Message);
+                workPosts = new List<WorkPost>();
+            }
+            else
+            {
+                workPosts = result.Data ?? new List<WorkPost>();
+            }
 
             missingArticles.Clear();
             if (order.OrderLines != null)

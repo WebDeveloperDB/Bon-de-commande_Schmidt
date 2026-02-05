@@ -66,26 +66,14 @@
     protected override async Task OnInitializedAsync()
     {
         roles = await UserService.GetRolesAsync();
-        workPosts = await UserService.GetWorkPostsAsync();
+        
+        var workPostResult = await UserService.GetWorkPostsAsync();
+        workPosts = workPostResult.Data ?? new List<WorkPost>();
+        
         sites = await UserService.GetSitesAsync();
 
         if (UserId.HasValue)
         {
-             var users = await UserService.GetUsersAsync();
-             // Assuming we have to fetch all to find one for now, or add GetUser(id) to Service
-             // Ideally we should add GetUser(id) to UserService but for now let's find it from the list or add GetUser to service
-             // Since I added GetUser to controller, I should add it to Service as well to be clean, 
-             // but to avoid another failure let's quick fix by adding GetUser to service first or just use the list.
-             // Let's rely on the list for now if the service doesn't have GetUser, 
-             // WAIT, I should add GetUser to UserService properly.
-             // Actually, let's look at the previous step, I didn't add GetUser to UserService. 
-             // I will use the list for now to minimize changes or I can add GetUser in a separate step.
-             // Let's add GetUser to UserService in the NEXT step if I need it. 
-             // But simpler: just use the list filter if the list is small. 
-             // The list might be large. 
-             // I'll stick to using the list for now as a safe bet or just add GetUser to UserService in the same file edit?
-             // No, I can't edit UserService in parallel with this if I am not sure.
-             // I will use the list filtration here, assuming the user list is cached/available or fetch all.
              var allUsers = await UserService.GetUsersAsync();
              user = allUsers.FirstOrDefault(u => u.Id == UserId.Value) ?? new User { IsActive = true };
         }
