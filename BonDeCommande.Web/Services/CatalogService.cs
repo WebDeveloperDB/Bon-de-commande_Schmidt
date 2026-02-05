@@ -32,16 +32,6 @@ public sealed class CatalogService
                 _cacheIncludesArchived = includeArchived;
             }
 
-            if (includeArchived) return _cachedArticles;
-            return _cachedArticles.Where(a => !a.IsArchived).ToList();
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"Erreur API: {ex.Message}");
-            return new List<ArticleDto>();
-        }
-    }
-
             var result = includeArchived 
                 ? _cachedArticles 
                 : _cachedArticles.Where(a => !a.IsArchived).ToList();
@@ -59,6 +49,56 @@ public sealed class CatalogService
         catch (Exception ex)
         {
             return (false, $"Erreur inattendue lors du chargement des articles: {ex.Message}", null);
+        }
+    }
+
+    public async Task<(bool Success, string Message, List<ArticleSummaryDto>? Data)> GetArticlesSummaryAsync(bool forceReload = false, bool includeArchived = false)
+    {
+        try
+        {
+            if (forceReload || _cachedSummaries == null || (includeArchived && !_summaryCacheIncludesArchived))
+            {
+                var url = includeArchived ? "api/articles/summary?includeArchived=true" : "api/articles/summary?includeArchived=false";
+                var summaries = await _http.GetFromJsonAsync<List<ArticleSummaryDto>>(url);
+                
+                if (summaries == null)
+                {
+                    return (false, "Aucune donnée reçue du serveur", null);
+                }
+
+                _cachedSummaries = summaries;
+                _summaryCacheIncludesArchived = includeArchived;
+            }
+
+            var result = includeArchived 
+                ? _cachedSummaries 
+                : _cachedSummaries.Where(a => !a.IsArchived).ToList();
+                
+            return (true, string.Empty, result);
+        }
+        catch (HttpRequestException httpEx)
+        {
+            return (false, $"Erreur de connexion au serveur: {httpEx.Message}", null);
+        }
+        catch (TaskCanceledException)
+        {
+            return (false, "La requête a expiré. Veuillez réessayer.", null);
+        }
+        catch (Exception ex)
+        {
+            return (false, $"Erreur inattendue: {ex.Message}", null);
+        }
+    }
+
+    public async Task<ArticleDto?> GetArticleByIdAsync(int id)
+    {
+        try
+        {
+            return await _http.GetFromJsonAsync<ArticleDto>($"api/articles/{id}");
+        }
+        catch
+        {
+            return null;
         }
     }
 

@@ -253,7 +253,17 @@
 
         try
         {
-            _allArticlesSource = await CatalogService.GetArticlesAsync(forceReload, includeArchived: true);
+            var result = await CatalogService.GetArticlesAsync(forceReload, includeArchived: true);
+            
+            if (!result.Success)
+            {
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", result.Message);
+                _articles = new List<ArticleDto>();
+                _allArticlesSource = new List<ArticleDto>();
+                return;
+            }
+            
+            _allArticlesSource = result.Data ?? new List<ArticleDto>();
             ApplyGridFilter();
         }
         catch (Exception ex)

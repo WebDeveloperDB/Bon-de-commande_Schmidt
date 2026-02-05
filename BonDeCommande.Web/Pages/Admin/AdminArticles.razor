@@ -406,13 +406,13 @@
 
         try
         {
-            _allArticlesSource = (await CatalogService.GetArticlesSummaryAsync(forceReload, true)).ToList();
+            var result = await CatalogService.GetArticlesSummaryAsync(forceReload, true);
             
             if (!result.Success)
             {
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", result.Message);
-                _articles = new List<ArticleDto>();
-                _allArticlesSource = new List<ArticleDto>();
+                _articles = new List<ArticleSummaryDto>();
+                _allArticlesSource = new List<ArticleSummaryDto>();
                 return;
             }
             

@@ -26,13 +26,20 @@ public class ArticlesController : ControllerBase
     {
         try
         {
-            if (_context.Articles == null) return NotFound("Table Articles not found");
+            if (_context.Articles == null)
+            {
+                return Problem(
+                    detail: "La table Articles n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
+                    statusCode: 500,
+                    title: "Erreur de configuration de la base de données"
+                );
+            }
 
-            var query = _context.Articles
+            var articles = await _context.Articles
                 .AsNoTracking()
-                .Where(a => includeArchived || !a.IsArchived);
-
-            var articles = await query
+                .Include(a => a.Authorizations)
+                    .ThenInclude(auth => auth.WorkPost)
+                .Where(a => includeArchived || !a.IsArchived)
                 .Select(a => new ArticleDto
                 {
                     Id = a.Id,
@@ -40,21 +47,78 @@ public class ArticlesController : ControllerBase
                     Designation = a.Designation,
                     Famille = a.Famille,
                     Quantite = a.Quantite,
-                    Unit = a.Unit ?? string.Empty,
+                    Pdc = a.Pdc,
+                    DepotPourU2 = a.DepotPourU2,
+                    UnitePourU2 = a.UnitePourU2,
+                    DepotPourLvr = a.DepotPourLvr,
+                    UnitePourLvr = a.UnitePourLvr,
+                    DepotPourU1 = a.DepotPourU1,
+                    UnitePourU1 = a.UnitePourU1,
+                    DepotPourU3 = a.DepotPourU3,
+                    UnitePourU3 = a.UnitePourU3,
+                    DepotPourCls = a.DepotPourCls,
+                    UnitePourCls = a.UnitePourCls,
+                    DepotOrigine = a.DepotOrigine,
+                    UniteDepotOrigine = a.UniteDepotOrigine,
+                    LieuStockageU2 = a.LieuStockageU2,
+                    LieuStockageLvr = a.LieuStockageLvr,
+                    LieuStockageLvrQuinc = a.LieuStockageLvrQuinc,
+                    LieuStockageU1 = a.LieuStockageU1,
+                    LieuStockageU3 = a.LieuStockageU3,
+                    LieuStockageCls = a.LieuStockageCls,
+                    LieuStockageDepotOrigine = a.LieuStockageDepotOrigine,
+                    StatutArticle1 = a.StatutArticle1,
+                    DebutValidite1 = a.DebutValidite1,
                     AvailableFrom = a.StartDate,
                     AvailableTo = a.EndDate,
+                    Commentaires = a.Commentaires,
+                    Unit = a.Unit ?? string.Empty,
+                    ColVide1 = a.ColVide1,
+                    Concept = a.Concept,
+                    Date1 = a.Date1,
+                    Config = a.Config,
+                    Date2 = a.Date2,
+                    ColVide2 = a.ColVide2,
+                    MajCodePeremption101214 = a.MajCodePeremption101214,
+                    Statut041029042021 = a.Statut041029042021,
+                    StatutArticle2 = a.StatutArticle2,
+                    DebutValidite2 = a.DebutValidite2,
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
-                    Pdc = a.Pdc,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)
+                    PreparationPost = a.Authorizations.Any() 
+                        ? string.Join(" - ", a.Authorizations.Select(auth => auth.WorkPost!.Designation)) 
+                        : (a.Pdc ?? string.Empty),
+                    FamilleId = a.FamilleId,
+                    UniteId = a.UniteId,
+                    PreparationPostIds = a.Authorizations.Where(auth => auth.IsAuthorized).Select(auth => auth.WorkPostId).ToList()
                 })
                 .ToListAsync();
 
             return Ok(articles);
         }
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur de base de données lors du chargement des articles. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de base de données"
+            );
+        }
+        catch (InvalidOperationException ioEx)
+        {
+            return Problem(
+                detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
+                statusCode: 500,
+                title: "Erreur de configuration"
+            );
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Internal Server Error: {ex.Message}");
+            return Problem(
+                detail: $"Une erreur inattendue s'est produite lors du chargement des articles: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
