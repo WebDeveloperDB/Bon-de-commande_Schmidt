@@ -7,7 +7,7 @@ public sealed class CatalogService
 {
     private readonly HttpClient _http;
     private List<ArticleDto>? _cachedArticles; // Cache
-    private List<ArticleSummaryDto>? _cachedSummaries; // Cache articles allégés
+    private List<ArticleSummaryDto>? _cachedSummaries;
     private bool _cacheIncludesArchived = false;
     private bool _summaryCacheIncludesArchived = false;
 
