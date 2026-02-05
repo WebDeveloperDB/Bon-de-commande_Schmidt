@@ -18,6 +18,7 @@
         public string Reference { get; set; } = "";
         public string Designation { get; set; } = "";
         public string Unit { get; set; } = "";
+        public string Location { get; set; } = "";
         public decimal Quantity { get; set; }
     }
 }

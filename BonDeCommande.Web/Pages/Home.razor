@@ -78,6 +78,7 @@
                             Filterable="false" />
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Designation"
                             Filterable="false" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Property="Famille" Title="Famille" Width="150px" Filterable="true" />
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
                         <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
                             Width="190px">
@@ -120,6 +121,10 @@
                                         <div>
                                             <div class="user-name">@article.Reference</div>
                                             <div class="user-email">@article.Designation</div>
+                                            @if(!string.IsNullOrEmpty(article.Famille))
+                                            {
+                                                <div class="bdc-muted" style="font-size: 0.85em;">@article.Famille</div>
+                                            }
                                         </div>
                                     </div>
                                     <RadzenBadge BadgeStyle="@(IsAvailable(article, _today) ? BadgeStyle.Success : BadgeStyle.Light)" 

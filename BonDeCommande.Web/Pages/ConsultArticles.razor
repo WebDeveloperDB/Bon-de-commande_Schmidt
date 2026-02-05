@@ -1,0 +1,369 @@
+@page "/consult/articles"
+@attribute [Authorize(Roles = "Gestionnaire, Administrateur")]
+@inherits MESPage
+@using BonDeCommande.Shared.Models
+@using BonDeCommande.Web.Services
+@inject BonDeCommande.Web.Services.OrderService OrderService
+@inject NavigationManager Navigation
+@inject NotificationService NotificationService
+@inject Radzen.DialogService DialogService
+@inject IJSRuntime JSRuntime
+@using BonDeCommande.Web.Pages.Admin.Components
+@using BonDeCommande.Web.Pages.Admin.Dialogs
+@inject HttpClient Http
+
+<PageTitle>Gestionnaire - Articles</PageTitle>
+
+<div class="admin-articles-layout">
+    <div class="bdc-page">
+        <section class="bdc-section">
+            <div class="bdc-header">
+                <div>
+                    <h2>Gestionnaire des Articles</h2>
+                    <div class="bdc-muted">Vue d'ensemble des articles.</div>
+                </div>
+                <div class="bdc-cart-summary d-flex gap-2 align-items-center">
+                </div>
+            </div>
+
+            <div style="position: relative;">
+                <div style="width: 100%;">
+                    <div class="bdc-toolbar mb-3">
+                        <RadzenTextBox @bind-Value="@_searchText" @oninput="@OnSearchInput"
+                            Placeholder="Rechercher référence ou désignation" Style="width: 320px" />
+
+                        <RadzenCheckBox TValue="bool" Value="@_showArchived" ValueChanged="@OnShowArchivedChanged" />
+                        <span>Afficher les articles archivés dans la liste</span>
+
+                        <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                            Click="ResetFilters" />
+                    </div>
+
+                    <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
+                        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
+                            PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
+                            PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
+                            AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            ColumnWidth="150px" FilterText="Filtrer" ContainsText="Contient"
+                            DoesNotContainText="Ne contient pas" StartsWithText="Commence par" EndsWithText="Se termine par"
+                            EqualsText="Est égal à" NotEqualsText="N'est pas égal à" ClearFilterText="Effacer"
+                            ApplyFilterText="Appliquer" AndOperatorText="Et" OrOperatorText="Ou" LessThanText="Inférieur à"
+                            LessThanOrEqualsText="Inférieur ou égal à" GreaterThanText="Supérieur à"
+                            GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul" IsNotNullText="N'est pas nul"
+                            IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide">
+                            <EmptyTemplate>
+                                <div style="text-align: center; padding: 2rem;">
+                                    <RadzenIcon Icon="search_off"
+                                        Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                                    <div style="color: var(--rz-text-disabled-color);">Aucun article trouvé</div>
+                                </div>
+                            </EmptyTemplate>
+                            <Columns>
+                                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                                    <Template Context="article">
+                                        <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text" Size="ButtonSize.Medium"
+                                            Click="@(() => OpenEditStorage(article))" @onclick:stopPropagation="true" />
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
+                                    Width="250px" />
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="Quantite" Title="Quantité"
+                                    Width="100px" />
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableFrom" Title="Début"
+                                    Width="120px">
+                                    <Template Context="article">
+                                        @(article.AvailableFrom?.ToString("dd/MM/yyyy") ?? "-")
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableTo" Title="Fin" Width="120px">
+                                    <Template Context="article">
+                                        @(article.AvailableTo?.ToString("dd/MM/yyyy") ?? "-")
+                                    </Template>
+                                </RadzenDataGridColumn>
+                                <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilité" Width="130px"
+                                    Filterable="false" Sortable="false">
+                                    <Template Context="article">
+                                        @{
+                                            var today = DateTime.Today;
+                                            bool isAvailable = (!article.AvailableFrom.HasValue ||
+                                            article.AvailableFrom.Value.Date
+                                            <= today) &&
+                                            (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
+                                        }
+                                        @if (isAvailable)
+                                        {
+                                            <span class="badge bg-success">Disponible</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Indisponible</span>
+                                        }
+                                    </Template>
+                                </RadzenDataGridColumn>
+
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
+                                    <Template Context="article">
+                                        @if (article.IsArchived)
+                                        {
+                                            <span class="badge bg-secondary">Archivé</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-success">Actif</span>
+                                        }
+                                    </Template>
+                                </RadzenDataGridColumn>
+
+                                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
+                                    Width="150px" />
+                                
+                            </Columns>
+                        </RadzenDataGrid>
+                    </div>
+
+                    <div class="mobile-view">
+                        @if (_isLoading)
+                        {
+                            <div class="d-flex justify-content-center p-3">
+                                <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+                            </div>
+                        }
+                        else if (!FilteredArticles.Any())
+                        {
+                            <div style="text-align: center; padding: 2rem;">
+                                <RadzenIcon Icon="search_off"
+                                    Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                                <div style="color: var(--rz-text-disabled-color);">Aucun article trouvé</div>
+                            </div>
+                        }
+                        else
+                        {
+                            @foreach (var article in PaginatedArticles)
+                            {
+                                <div class="user-card">
+                                    <div class="user-card-header">
+                                        <div class="user-avatar">
+                                            @(article.Reference?.Length > 1 ? article.Reference.Substring(0, 2).ToUpper() :
+                                                                            article.Reference?.ToUpper() ?? "?")
+                                        </div>
+                                        <div class="user-info">
+                                            <div class="user-name">@article.Designation</div>
+                                            <div class="user-email">@article.Reference</div>
+                                        </div>
+                                        <div>
+                                            @if (article.IsArchived)
+                                            {
+                                                <span class="badge bg-secondary">Archivé</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success">Actif</span>
+                                            }
+                                        </div>
+                                    </div>
+
+                                    <div class="user-details">
+                                        <div class="detail-row">
+                                            <span class="detail-label">Unité:</span>
+                                            <span>@(article.Unit ?? "-")</span>
+                                        </div>
+                                        <div class="detail-row">
+                                            <span class="detail-label">Quantité:</span>
+                                            <span>@article.Quantite</span>
+                                        </div>
+                                        <div class="detail-row">
+                                            <span class="detail-label">Poste:</span>
+                                            <span>@(article.PreparationPost ?? "-")</span>
+                                        </div>
+                                        <div class="detail-row">
+                                            <span class="detail-label">Disponibilité:</span>
+                                            @{
+                                                var today = DateTime.Today;
+                                                bool isAvailable = (!article.AvailableFrom.HasValue || article.AvailableFrom.Value.Date
+                                                <= today) &&
+                                                (!article.AvailableTo.HasValue || article.AvailableTo.Value.Date >= today);
+                                            }
+                                            @if (isAvailable)
+                                            {
+                                                <span class="badge bg-success">Disponible</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Indisponible</span>
+                                            }
+                                        </div>
+                                    </div>
+                                    
+                                    <!-- Mobile Actions removed -->
+                                </div>
+                            }
+
+                            <!-- Mobile Pagination -->
+                            <div class="d-flex justify-content-between align-items-center mt-3 p-2 bg-light rounded">
+                                <RadzenButton Icon="chevron_left" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                    Disabled="@(_mobileCurrentPage <= 1)" Click="@(() => _mobileCurrentPage--)" />
+                                <span class="text-muted">Page @_mobileCurrentPage / @MobileTotalPages</span>
+                                <RadzenButton Icon="chevron_right" ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Small"
+                                    Disabled="@(_mobileCurrentPage >= MobileTotalPages)"
+                                    Click="@(() => _mobileCurrentPage++)" />
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+@code {
+    private List<ArticleDto> _allArticlesSource = new();
+    private List<ArticleDto> _articles = new();
+    
+    private bool _isLoading = false;
+    private string _searchText = "";
+    private bool _showArchived = false;
+    private int _mobileCurrentPage = 1;
+    private const int _mobilePageSize = 10;
+    private List<ArticleDto> _filteredArticlesCache = new();
+    private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
+    
+    [Inject]
+    public required CatalogService CatalogService { get; set; }
+
+    [Inject]
+    public required ArticleService ArticleService { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        _isLoading = true;
+        await LoadArticles();
+        _isLoading = false;
+    }
+
+    private async Task LoadArticles(bool forceReload = false)
+    {
+        _isLoading = true;
+        if (forceReload)
+        {
+            _articles = new List<ArticleDto>();
+            StateHasChanged();
+        }
+
+        try
+        {
+            _allArticlesSource = await CatalogService.GetArticlesAsync(forceReload, includeArchived: true);
+            ApplyGridFilter();
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des articles : {ex.Message}");
+            _articles = new List<ArticleDto>();
+            _allArticlesSource = new List<ArticleDto>();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void ApplyGridFilter()
+    {
+        var query = _allArticlesSource.AsEnumerable();
+        
+        query = query.Where(a => !string.IsNullOrWhiteSpace(a.Reference));
+
+        if (!_showArchived)
+        {
+            query = query.Where(a => !a.IsArchived);
+        }
+
+        _articles = query.ToList();
+        UpdateFilteredArticles();
+    }
+
+    private void UpdateFilteredArticles()
+    {
+         var query = _articles.AsEnumerable();
+
+        if (!string.IsNullOrWhiteSpace(_searchText))
+        {
+            query = query.Where(a =>
+                (a.Reference != null && a.Reference.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Designation != null && a.Designation.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                (a.Famille != null && a.Famille.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+            );
+        }
+
+        _filteredArticlesCache = query.ToList();
+    }
+
+    private void OnShowArchivedChanged(bool value)
+    {
+        _showArchived = value;
+        ApplyGridFilter();
+    }
+
+    private IEnumerable<ArticleDto> FilteredArticles => _filteredArticlesCache;
+
+    private int MobileTotalPages => (int)Math.Ceiling((double)FilteredArticles.Count() / _mobilePageSize);
+
+    private IEnumerable<ArticleDto> PaginatedArticles => FilteredArticles
+        .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
+        .Take(_mobilePageSize);
+
+    private async Task ResetFilters()
+    {
+        _isLoading = true;
+        StateHasChanged();
+        
+        _searchText = "";
+        _showArchived = false;
+        _mobileCurrentPage = 1;
+        
+        await LoadArticles(true);
+        StateHasChanged();
+    }
+
+    public void OnPageSizeChanged(int pageSize)
+    {
+    }
+
+    private void OnSearchInput(ChangeEventArgs args)
+    {
+        _searchText = args.Value?.ToString() ?? "";
+        UpdateFilteredArticles();
+    }
+
+    private bool _isDialogOpen = false;
+
+
+    async Task OpenEditStorage(ArticleDto article)
+    {
+        if (_isDialogOpen) return;
+        
+        _isDialogOpen = true;
+        try
+        {
+            var result = await DialogService.OpenAsync<EditArticleStorageDialog>(
+                $"Modifier Stockage - {article.Reference}",
+                new Dictionary<string, object> { { "ArticleToEdit", article } },
+                new Radzen.DialogOptions { Width = "800px", Height = "auto", Resizable = false, Draggable = false }
+            );
+
+            if (result == true)
+            {
+                await LoadArticles(true);
+            }
+        }
+        catch (Exception ex)
+        {
+             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible d'ouvrir l'éditeur: {ex.Message}");
+        }
+        finally
+        {
+            _isDialogOpen = false;
+        }
+    }
+}

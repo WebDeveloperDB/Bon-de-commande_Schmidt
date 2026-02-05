@@ -129,6 +129,7 @@ namespace BonDeCommande.API.Controllers
                 .Include(o => o.OrderLines)
                 .ThenInclude(ol => ol.Article)
                 .ThenInclude(a => a!.PreparationPost)
+                .ThenInclude(p => p!.Site)
                 .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
 
             if (order == null)
@@ -155,6 +156,8 @@ namespace BonDeCommande.API.Controllers
                     Reference = ol.Article?.Reference ?? "",
                     Designation = ol.Article?.Designation ?? "",
                     Unit = ol.Unit,
+                    // Use the site from the ARTICLE's prep post if available, otherwise fallback to order post site
+                    Location = GetStorageLocation(ol.Article, ol.Article?.PreparationPost?.Site?.Name ?? order.PreparationPost?.Site?.Name),
                     Quantity = ol.Quantity
                 }).ToList()
             };
@@ -277,7 +280,9 @@ namespace BonDeCommande.API.Controllers
                     return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
                 }
                 
-                var prepPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.PreparationPost);
+                var prepPost = await _context.WorkPosts
+                    .Include(wp => wp.Site) // Include Site!
+                    .FirstOrDefaultAsync(wp => wp.Designation == dto.PreparationPost);
 
                 var order = new Order
                 {
@@ -291,6 +296,16 @@ namespace BonDeCommande.API.Controllers
                 };
 
                 dto.CreatedAt = order.CreatedDate;
+
+                // Populate Location for the FULL PDF (Main DTO)
+                foreach(var line in dto.Lines)
+                {
+                    var art = articles.FirstOrDefault(a => a.Id == line.ArticleId);
+                    var artPrepPost = art?.PreparationPost;
+                    // Use the article's specific preparation post site first
+                    var siteToCheck = artPrepPost?.Site?.Name ?? prepPost?.Site?.Name ?? dto.Site;
+                    line.Location = GetStorageLocation(art, siteToCheck);
+                }
 
                 foreach (var lineDto in dto.Lines)
                 {
@@ -363,6 +378,22 @@ namespace BonDeCommande.API.Controllers
                     var articleIdsInGroup = group.Select(a => a.Id).ToList();
                     var groupLines = dto.Lines
                         .Where(l => articleIdsInGroup.Contains(l.ArticleId))
+                        // CREATE A COPY of the lines so we don't mess up the references if we needed to different logic (though standard is fine here)
+                        // Actually dto.Lines already has Location set for the MAIN SITE.
+                        // Wait, for SPLIT PDFs, the site might be DIFFERENT if the split is for a different post/site?
+                        // The 'post' here is the ARTICLE'S preparation post.
+                        // GetStorageLocation uses 'siteName'.
+                        // For split PDF, we want the location relevant to THAT split post's site.
+                        // So we should recalculate Location for these new DTO lines.
+                        .Select(l => new CartLinePdfDto 
+                        {
+                             ArticleId = l.ArticleId,
+                             Reference = l.Reference,
+                             Designation = l.Designation,
+                             Unit = l.Unit,
+                             Quantity = l.Quantity,
+                             Location = "" // Will be set below
+                        })
                         .ToList();
 
                     if (!groupLines.Any()) continue;
@@ -370,6 +401,14 @@ namespace BonDeCommande.API.Controllers
                     var postName = post.Designation ?? "Inconnu";
                     var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
                     
+                    // Populate Location for each line (Specific to this split post's site)
+                    foreach (var line in groupLines)
+                    {
+                        var art = group.FirstOrDefault(a => a.Id == line.ArticleId);
+                        var siteName = post.Site?.Name ?? dto.Site;
+                        line.Location = GetStorageLocation(art, siteName);
+                    }
+
                     var splitDto = new CartPdfDto
                     {
                         Site = post.Site?.Name ?? dto.Site,
@@ -558,6 +597,8 @@ namespace BonDeCommande.API.Controllers
                     Reference = ol.Article?.Reference ?? "",
                     Designation = ol.Article?.Designation ?? "",
                     Unit = ol.Unit,
+                    // Use the site from the article's prep post, or fallback to main order
+                    Location = GetStorageLocation(ol.Article, ol.Article?.PreparationPost?.Site?.Name ?? order.PreparationPost?.Site?.Name),
                     Quantity = ol.Quantity
                 }).ToList()
             };
@@ -594,6 +635,7 @@ namespace BonDeCommande.API.Controllers
                         Reference = ol.Article?.Reference ?? "",
                         Designation = ol.Article?.Designation ?? "",
                         Unit = ol.Unit,
+                        Location = GetStorageLocation(ol.Article, post.Site?.Name),
                         Quantity = ol.Quantity
                     }).ToList();
 
@@ -662,5 +704,39 @@ namespace BonDeCommande.API.Controllers
         
         Console.WriteLine($"[INFO] Email envoyé au poste {postName} ({recipientEmail})");
     }
+
+    private static string GetStorageLocation(Article? article, string? siteName)
+    {
+        if (article == null) return "";
+
+        // Standardize site name and post designation for switching
+        var normalizedSite = (siteName ?? "").Trim().ToUpper();
+        var normalizedPost = (article.PreparationPost?.Designation ?? "").Trim().ToUpper();
+
+        // Helper to check for a pattern in both site name and post name
+        bool Matches(string pattern) => normalizedSite.Contains(pattern) || normalizedPost.Contains(pattern);
+
+        // Handle composite names or simple codes
+        if (Matches("U1")) return article.LieuStockageU1 ?? "";
+        if (Matches("U2")) return article.LieuStockageU2 ?? "";
+        if (Matches("U3")) return article.LieuStockageU3 ?? "";
+        if (Matches("LVR") || Matches("LIVRAISON") || Matches("LPV")) return article.LieuStockageLvr ?? "";
+        if (Matches("CLS") || Matches("COLIS")) return article.LieuStockageCls ?? "";
+        if (Matches("DEPOT") || Matches("ORIGINE")) return article.LieuStockageDepotOrigine ?? "";
+
+        // Exact match fallback (on site name only)
+        return normalizedSite switch
+        {
+            "U1" => article.LieuStockageU1 ?? "",
+            "U2" => article.LieuStockageU2 ?? "",
+            "U3" => article.LieuStockageU3 ?? "",
+            "LVR" => article.LieuStockageLvr ?? "",
+            "LPV" => article.LieuStockageLvr ?? "",
+            "CLS" => article.LieuStockageCls ?? "",
+            "DEPOT ORIGINE" => article.LieuStockageDepotOrigine ?? "",
+            _ => ""
+        };
+    }
 }
 }
+
