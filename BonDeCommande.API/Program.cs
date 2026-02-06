@@ -190,7 +190,7 @@ if (builder.Environment.EnvironmentName.StartsWith("DEBUG", StringComparison.Ord
             if (dbContext.Database.CanConnect())
             {
                 Console.WriteLine("? Connexion � la base de donn�es r�ussie !");
-                
+
                 // Ins�rer les donn�es de test
                 DbSeeder.SeedData(dbContext);
             }

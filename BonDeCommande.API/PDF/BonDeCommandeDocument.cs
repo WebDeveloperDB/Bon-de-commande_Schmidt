@@ -57,10 +57,10 @@ namespace BonDeCommande.API.Pdf
                         infoCol.Item().Text(t => { t.Span("UET: ").Bold().Underline(); t.Span(""); });
                         infoCol.Item().Text(t => { t.Span("Poste de travail: ").Bold().Underline(); t.Span(_data.Workstation); });
                         infoCol.Item().Text(t => { t.Span("Demandeur: ").Bold().Underline(); t.Span(_data.RequestedBy); });
-                        
+
                         var destLabel = "Dest.: ";
-                        var destValue = (_data.ProductionPosts != null && _data.ProductionPosts.Any()) 
-                            ? string.Join(", ", _data.ProductionPosts) 
+                        var destValue = (_data.ProductionPosts != null && _data.ProductionPosts.Any())
+                            ? string.Join(", ", _data.ProductionPosts)
                             : _data.PreparationPost;
 
                         infoCol.Item().PaddingTop(5).Text(t => { t.Span(destLabel).Bold().Underline(); t.Span(destValue); });
@@ -70,7 +70,7 @@ namespace BonDeCommande.API.Pdf
                     {
                         dateCol.Item().Text("Date de recommande");
                         dateCol.Item().Border(2).Background(Colors.White).Padding(5).AlignCenter().Text($"{_generationDate:dd/MM/yyyy} {_generationDate:HH:mm:ss}").Bold();
-                        
+
                         dateCol.Item().PaddingTop(5).Text("Date de livraison");
                         dateCol.Item().Border(2).Background(Colors.White).Padding(5).ShowOnce().Height(25);
                     });
