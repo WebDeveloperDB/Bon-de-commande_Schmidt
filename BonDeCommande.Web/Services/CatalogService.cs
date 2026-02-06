@@ -18,14 +18,19 @@ public sealed class CatalogService
         _http = httpClient;
     }
 
-    public async Task<List<ArticleDto>> GetArticlesAsync(bool forceReload = false, bool includeArchived = false)
+    public async Task<List<ArticleDto>> GetArticlesAsync(bool forceReload = false, bool includeArchived = false, string? actingUser = null)
     {
         try
         {
             // On recharge si : forceReload OU pas de cache OU on veut les archivés mais le cache ne les a pas
             if (forceReload || _cachedArticles == null || (includeArchived && !_cacheIncludesArchived))
             {
-                var url = includeArchived ? "api/articles?includeArchived=true" : "api/articles?includeArchived=false";
+                var url = $"api/articles?includeArchived={includeArchived}";
+                if (!string.IsNullOrEmpty(actingUser))
+                {
+                    url += $"&actingUser={Uri.EscapeDataString(actingUser)}";
+                }
+
                 var articles = await _http.GetFromJsonAsync<List<ArticleDto>>(url);
                 _cachedArticles = articles ?? new List<ArticleDto>();
                 _cacheIncludesArchived = includeArchived;
@@ -105,7 +110,7 @@ public sealed class CatalogService
 
             if (response.IsSuccessStatusCode)
             {
-                _cachedArticles = null; 
+                _cachedArticles = null;
                 _cachedSummaries = null; // Invalidate cache
                 return (true, contentStr);
             }

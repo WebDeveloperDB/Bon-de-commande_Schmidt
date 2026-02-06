@@ -96,41 +96,22 @@ namespace BonDeCommande.Web.Pages
                         {
                             if (currentUser.WorkPost != null)
                             {
-                                Console.WriteLine($"[Home POST] WorkPost loaded via Include. PostCharge='{currentUser.WorkPost.PostCharge}'");
                                 _currentUserWorkPostCharge = currentUser.WorkPost.PostCharge;
                             }
                             else if (currentUser.WorkPostId.HasValue)
                             {
-                                Console.WriteLine($"[Home POST] WorkPost navigation is null. Fetching manually by ID {currentUser.WorkPostId.Value}...");
                                 var fetchedPost = await UserService.GetWorkPostByIdAsync(currentUser.WorkPostId.Value);
                                 if (fetchedPost != null)
                                 {
-                                    Console.WriteLine($"[Home POST] WorkPost fetched manually. PostCharge='{fetchedPost.PostCharge}'");
                                     _currentUserWorkPostCharge = fetchedPost.PostCharge;
                                 }
                             }
 
-                            Notification.Notify(new NotificationMessage
+                            // Si Admin, on veut voir les indisponibles par défaut
+                            if (currentUser.Role != null &&
+                                currentUser.Role.Name.Contains("Admin", StringComparison.OrdinalIgnoreCase))
                             {
-                                Severity = NotificationSeverity.Info,
-                                Summary = "Debug Filtrage",
-                                Detail = $"User: {currentUser.Name}, Post: {_currentUserWorkPostCharge ?? "AUCUN"}",
-                                Duration = 10000
-                            });
-                        }
-                        else
-                        {
-                            Notification.Notify(new NotificationMessage
-                            {
-                                Severity = NotificationSeverity.Warning,
-                                Summary = "Debug",
-                                Detail = $"Utilisateur non trouvé en base. Auth: '{userName}'",
-                                Duration = 10000
-                            });
-                            Console.WriteLine($"[Home USER] User '{userName}' NOT found in DB. Available users: {users?.Count ?? 0}");
-                            if (users != null)
-                            {
-                                foreach (var u in users.Take(5)) Console.WriteLine($" - DB User: '{u.Name}' / '{u.Email}'");
+                                _onlyAvailable = false;
                             }
                         }
                     }
@@ -141,7 +122,16 @@ namespace BonDeCommande.Web.Pages
                 Console.WriteLine($"Error loading user context: {ex.Message}");
             }
 
-            _articles = (await Catalog.GetArticlesAsync()).ToList();
+            var actingUser = _currentUserWorkPostCharge;
+            // Better: use the username we found earlier!
+            string? usernameToSend = null;
+            if (AuthenticationStateProvider != null)
+            {
+                var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+                usernameToSend = authState.User?.Identity?.Name;
+            }
+
+            _articles = (await Catalog.GetArticlesAsync(false, false, usernameToSend)).ToList();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -182,9 +172,13 @@ namespace BonDeCommande.Web.Pages
                 }
             }
 
-            if (_onlyAvailable && !IsAvailable(article, _today))  // Vérification de la disponibilité
+            if (_onlyAvailable)
             {
-                return false;
+                // Si on veut uniquement les disponibles, on masque aussi ceux en quarantaine (incomplets)
+                if (!IsAvailable(article, _today) || IsIncomplete(article))
+                {
+                    return false;
+                }
             }
 
 
