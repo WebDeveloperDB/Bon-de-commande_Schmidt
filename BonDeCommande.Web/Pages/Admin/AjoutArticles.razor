@@ -51,7 +51,7 @@
 
     <div class="row mb-3">
         <div class="col-md-6">
-            <RadzenLabel Text="Postes de Préparation" Component="PreparationPostId" />
+            <RadzenLabel Text="Postes de charge" Component="PreparationPostId" />
             <RadzenDropDown TValue="IEnumerable<int>"
                             @bind-Value="Model.PreparationPostIds"
                             Data="PreparationPosts"
@@ -116,29 +116,89 @@
         <div class="row mb-3">
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt U1" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU1" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU1"
+                                Data="@PreparationPosts"
+                                Change="@(args => OnDepotChanged(args))"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt U2" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU2" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU2"
+                                Data="@PreparationPosts"
+                                Change="@(args => OnDepotChanged(args))"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt U3" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU3" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU3"
+                                Data="@PreparationPosts"
+                                Change="@(args => OnDepotChanged(args))"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
         </div>
         <div class="row mb-3">
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt Lvr" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourLvr" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotPourLvr"
+                                Data="@PreparationPosts"
+                                Change="@(args => OnDepotChanged(args))"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt Cls" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotPourCls" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotPourCls"
+                                Data="@PreparationPosts"
+                                Change="@(args => OnDepotChanged(args))"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt Origine" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotOrigine" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine"
+                                Data="@PreparationPosts"
+                                Change="@(args => OnDepotChanged(args))"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
         </div>
 

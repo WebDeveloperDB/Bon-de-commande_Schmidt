@@ -125,29 +125,71 @@
             <div class="row mb-3">
                 <div class="col-md-4">
                     <RadzenLabel Text="Dépôt U1" />
-                    <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU1" style="width: 100%; display: block;" Disabled="true" />
+                    <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU1" 
+                                    Data="@PreparationPosts"
+                                    TextProperty="PostCharge"
+                                    ValueProperty="PostCharge"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    FilterOperator="StringFilterOperator.Contains"
+                                    style="width: 100%; display: block;" />
                 </div>
                 <div class="col-md-4">
                     <RadzenLabel Text="Dépôt U2" />
-                    <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU2" style="width: 100%; display: block;" Disabled="true" />
+                    <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU2" 
+                                    Data="@PreparationPosts"
+                                    TextProperty="PostCharge"
+                                    ValueProperty="PostCharge"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    FilterOperator="StringFilterOperator.Contains"
+                                    style="width: 100%; display: block;" />
                 </div>
                 <div class="col-md-4">
                     <RadzenLabel Text="Dépôt U3" />
-                    <RadzenTextBox @bind-Value="Model.Annexes.DepotPourU3" style="width: 100%; display: block;" Disabled="true" />
+                    <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU3" 
+                                    Data="@PreparationPosts"
+                                    TextProperty="PostCharge"
+                                    ValueProperty="PostCharge"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    FilterOperator="StringFilterOperator.Contains"
+                                    style="width: 100%; display: block;" />
                 </div>
             </div>
             <div class="row mb-3">
                 <div class="col-md-4">
                     <RadzenLabel Text="Dépôt Lvr" />
-                    <RadzenTextBox @bind-Value="Model.Annexes.DepotPourLvr" style="width: 100%; display: block;" Disabled="true" />
+                    <RadzenDropDown @bind-Value="Model.Annexes.DepotPourLvr" 
+                                    Data="@PreparationPosts"
+                                    TextProperty="PostCharge"
+                                    ValueProperty="PostCharge"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    FilterOperator="StringFilterOperator.Contains"
+                                    style="width: 100%; display: block;" />
                 </div>
                 <div class="col-md-4">
                     <RadzenLabel Text="Dépôt Cls" />
-                    <RadzenTextBox @bind-Value="Model.Annexes.DepotPourCls" style="width: 100%; display: block;" Disabled="true" />
+                    <RadzenDropDown @bind-Value="Model.Annexes.DepotPourCls" 
+                                    Data="@PreparationPosts"
+                                    TextProperty="PostCharge"
+                                    ValueProperty="PostCharge"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    FilterOperator="StringFilterOperator.Contains"
+                                    style="width: 100%; display: block;" />
                 </div>
                 <div class="col-md-4">
                     <RadzenLabel Text="Dépôt Origine" />
-                    <RadzenTextBox @bind-Value="Model.Annexes.DepotOrigine" style="width: 100%; display: block;" Disabled="true" />
+                    <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine" 
+                                    Data="@PreparationPosts"
+                                    TextProperty="PostCharge"
+                                    ValueProperty="PostCharge"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    FilterOperator="StringFilterOperator.Contains"
+                                    style="width: 100%; display: block;" />
                 </div>
             </div>
 
@@ -251,6 +293,7 @@
         public int Id { get; set; }
         public string Name { get; set; } = string.Empty;
         public string Designation { get; set; } = string.Empty;
+        public string PostCharge { get; set; } = string.Empty;
     }
 
     protected List<FamilleDto> FilteredFamilles = new();
@@ -267,7 +310,11 @@
         Familles = await FamillesService.GetFamillesAsync();
         Unites = await UnitesService.GetUnitesAsync();
         PreparationPosts = (await CatalogService.GetWorkPostsAsync())
-            .Select(p => new PrepPostItem { Id = p.Id, Designation = p.Designation })
+            .Select(p => new PrepPostItem { 
+                Id = p.Id, 
+                Designation = p.Designation,
+                PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation
+            })
             .ToList();
 
         ApplyFilters();
@@ -287,7 +334,7 @@
             Model.Permanent = !ArticleToEdit.AvailableFrom.HasValue && !ArticleToEdit.AvailableTo.HasValue;
             Model.PreparationPostIds = ArticleToEdit.PreparationPostIds ?? new List<int>();
 
-            string DefaultIfEmpty(string? val) => string.IsNullOrWhiteSpace(val) ? "-" : val;
+            string DefaultIfEmpty(string? val) => string.IsNullOrWhiteSpace(val) ? "-" : val.Trim();
 
             Model.Annexes.DepotPourU1 = DefaultIfEmpty(ArticleToEdit.DepotPourU1);
             Model.Annexes.DepotPourU2 = DefaultIfEmpty(ArticleToEdit.DepotPourU2);
