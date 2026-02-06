@@ -33,7 +33,7 @@ namespace BonDeCommande.API.Pdf
         {
             _document = new Document();
             _document.Info.Title = "Bon de Commande";
-            
+
             DefineStyles();
             CreatePage();
 
@@ -50,8 +50,10 @@ namespace BonDeCommande.API.Pdf
 
         private void DefineStyles()
         {
+            // Get the default style
             Style style = _document.Styles["Normal"];
-            style.Font.Name = "Arial";
+            // Use a font that is more likely to be available or mapped correctly
+            style.Font.Name = "Verdana";
             style.Font.Size = 10;
 
             style = _document.Styles.AddStyle("Heading1", "Normal");
@@ -101,7 +103,7 @@ namespace BonDeCommande.API.Pdf
             infoTable.AddColumn("5cm");
 
             var row = infoTable.AddRow();
-            
+
             // Left Column: Details
             var leftText = row.Cells[0].AddParagraph();
             AddLabelValue(leftText, "Service: ", _data.Site);
@@ -111,9 +113,9 @@ namespace BonDeCommande.API.Pdf
             AddLabelValue(leftText, "Poste de travail: ", _data.Workstation);
             leftText = row.Cells[0].AddParagraph();
             AddLabelValue(leftText, "Demandeur: ", _data.RequestedBy);
-            
-            var destValue = (_data.ProductionPosts != null && _data.ProductionPosts.Any()) 
-                ? string.Join(", ", _data.ProductionPosts) 
+
+            var destValue = (_data.ProductionPosts != null && _data.ProductionPosts.Any())
+                ? string.Join(", ", _data.ProductionPosts)
                 : _data.PreparationPost;
             leftText = row.Cells[0].AddParagraph();
             leftText.Format.SpaceBefore = "0.2cm";
@@ -122,17 +124,17 @@ namespace BonDeCommande.API.Pdf
             // Right Column: Dates
             var rightCell = row.Cells[1];
             rightCell.Format.Alignment = ParagraphAlignment.Center;
-            
+
             rightCell.AddParagraph("Date de recommande");
             var datePara = rightCell.AddParagraph($"{_generationDate:dd/MM/yyyy} {_generationDate:HH:mm:ss}");
-            
+
             datePara.Format.Font.Bold = true;
             datePara.Format.Borders.Width = 1.5;
             datePara.Format.Borders.DistanceFromTop = "2pt";
             datePara.Format.Borders.DistanceFromBottom = "2pt";
             datePara.Format.Borders.DistanceFromLeft = "2pt";
             datePara.Format.Borders.DistanceFromRight = "2pt";
-            
+
             rightCell.AddParagraph("Date de livraison").Format.SpaceBefore = "0.2cm";
             var emptyBox = rightCell.AddParagraph(" "); // Add space to ensure height
             emptyBox.Format.Borders.Width = 1.5;
@@ -182,7 +184,7 @@ namespace BonDeCommande.API.Pdf
             {
                 var row = table.AddRow();
                 row.VerticalAlignment = VerticalAlignment.Center;
-                
+
                 row.Cells[0].AddParagraph(line.Reference ?? "").Format.Alignment = ParagraphAlignment.Center;
                 row.Cells[1].AddParagraph(line.Designation ?? "").Format.Alignment = ParagraphAlignment.Left;
                 row.Cells[2].AddParagraph(line.Unit ?? "").Format.Alignment = ParagraphAlignment.Center;
@@ -202,7 +204,7 @@ namespace BonDeCommande.API.Pdf
         private void CreateFooter(Section section)
         {
             var footer = section.Footers.Primary;
-            
+
             var table = footer.AddTable();
             table.Borders.Visible = false;
             table.AddColumn("8cm");
@@ -210,7 +212,7 @@ namespace BonDeCommande.API.Pdf
 
             var row = table.AddRow();
             row.Cells[0].AddParagraph(_generationDate.ToString("dd/MM/yyyy")).Format.Alignment = ParagraphAlignment.Left;
-            
+
             var p = row.Cells[1].AddParagraph();
             p.Format.Alignment = ParagraphAlignment.Right;
             p.AddText("Page ");

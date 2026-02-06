@@ -20,7 +20,13 @@ using System.Text.Json.Serialization;
 
 
 
+using PdfSharp.Fonts;
+using BonDeCommande.API.Pdf;
+
 var builder = WebApplication.CreateBuilder(args);
+
+// Configure PDFSharp Font Resolver
+GlobalFontSettings.FontResolver = new FileFontResolver();
 
 var supportedCultures = new[] { "fr-FR", "de-DE", "en-US" };
 builder.Services.Configure<RequestLocalizationOptions>(options =>
@@ -188,7 +194,7 @@ if (builder.Environment.EnvironmentName.StartsWith("DEBUG", StringComparison.Ord
             if (dbContext.Database.CanConnect())
             {
                 Console.WriteLine("? Connexion � la base de donn�es r�ussie !");
-                
+
                 // Ins�rer les donn�es de test
                 DbSeeder.SeedData(dbContext);
             }
