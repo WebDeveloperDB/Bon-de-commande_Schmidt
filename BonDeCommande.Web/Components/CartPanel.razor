@@ -41,12 +41,14 @@
             {
                 <div class="cart-item">
                     <div class="cart-item-header">
-                        <strong>@line.Reference</strong>
+                        <div>
+                            <strong>@line.Reference</strong>
+                            <span class="text-muted ms-2" style="font-size: 0.9em;">- @line.Designation</span>
+                        </div>
                         <button class="btn btn-sm btn-link text-danger" @onclick="() => RemoveLine(line.ArticleId)">
                             <span class="material-icons" style="font-size: 16px;">delete</span>
                         </button>
                     </div>
-                    <div class="cart-item-designation">@line.Designation</div>
                     <div class="cart-item-footer" style="justify-content: flex-end; gap: 10px;">
                         <RadzenNumeric TValue="decimal" Value="@line.Quantity"
                             ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" 
