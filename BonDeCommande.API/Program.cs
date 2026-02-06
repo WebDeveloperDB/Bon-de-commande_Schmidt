@@ -22,13 +22,7 @@ QuestPDF.Settings.License = LicenseType.Community;
 QuestPDF.Settings.CheckIfAllTextGlyphsAreAvailable = false;
 QuestPDF.Settings.EnableCaching = true;
 
-using PdfSharp.Fonts;
-using BonDeCommande.API.Pdf;
-
 var builder = WebApplication.CreateBuilder(args);
-
-// Configure PDFSharp Font Resolver
-GlobalFontSettings.FontResolver = new FileFontResolver();
 
 var supportedCultures = new[] { "fr-FR", "de-DE", "en-US" };
 builder.Services.Configure<RequestLocalizationOptions>(options =>
