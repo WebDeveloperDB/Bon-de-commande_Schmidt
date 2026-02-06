@@ -24,9 +24,15 @@ public sealed class CartState
     }
 
     public IReadOnlyList<CartLineDto> Lines => _lines;
-    public string? Site { get; set; } = "Site Mulhouse";
-    public string? Workstation { get; set; } = "Réception";
-    public string? PreparationPost { get; set; } = "Préparation";
+
+    public string? Site => _lines.Any() 
+        ? string.Join(" - ", _lines.Select(l => l.DestinationSite).Where(s => !string.IsNullOrEmpty(s) && s != "-").Distinct()) 
+        : "N/A";
+
+    public string? PreparationPost => _lines.Any() 
+        ? string.Join(" - ", _lines.Select(l => l.DestinationDepot).Where(d => !string.IsNullOrEmpty(d) && d != "-").Distinct()) 
+        : "Préparation";
+
     public string RequestedBy { get; set; } = string.Empty;
     public string? Comment { get; set; }
     public string? LastOrderMessage { get; set; }
@@ -37,37 +43,15 @@ public sealed class CartState
 
     /// <summary>
     /// Initialise le panier en chargeant les données depuis le localStorage.
-    /// Doit être appelé une fois au démarrage de l'application.
     /// </summary>
     public async Task InitializeAsync()
     {
         if (_isInitialized) return;
 
-        RequestedBy = string.Empty; // Toujours vide au démarrage (demande user)
+        RequestedBy = string.Empty;
 
         try
         {
-            var authState = await _authProvider.GetAuthenticationStateAsync();
-            if (authState.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(authState.User.Identity.Name))
-            {
-                // RequestedBy = authState.User.Identity.Name;
-
-                try
-                {
-                    var users = await _userService.GetUsersAsync();
-                    var user = users.FirstOrDefault(u => u.Name == authState.User.Identity.Name);
-                    if (user != null)
-                    {
-                        if (user.Site != null) Site = user.Site.Name;
-                        if (user.WorkPost != null) Workstation = user.WorkPost.Designation;
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error syncing user info: {ex.Message}");
-                }
-            }
-
             var json = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", StorageKey);
             if (!string.IsNullOrEmpty(json))
             {
@@ -76,19 +60,13 @@ public sealed class CartState
                 {
                     _lines.Clear();
                     _lines.AddRange(state.Lines ?? new List<CartLineDto>());
-
-
-                    if (Site == "Site Mulhouse") Site = state.Site ?? "CEN";
-                    if (Workstation == "Réception") Workstation = state.Workstation ?? "Poste A1";
-
-                    PreparationPost = state.PreparationPost ?? "Magasin Central";
                     Comment = state.Comment;
                 }
             }
         }
         catch
         {
-            // En cas d'erreur de lecture, on commence avec un panier vide
+            // Empty
         }
 
         _isInitialized = true;
@@ -124,10 +102,7 @@ public sealed class CartState
     public void UpdateQuantity(int articleId, decimal quantity)
     {
         var line = _lines.FirstOrDefault(l => l.ArticleId == articleId);
-        if (line == null)
-        {
-            return;
-        }
+        if (line == null) return;
 
         if (quantity <= 0m)
         {
@@ -182,9 +157,6 @@ public sealed class CartState
             var state = new CartStorageState
             {
                 Lines = _lines.ToList(),
-                Site = Site,
-                Workstation = Workstation,
-                PreparationPost = PreparationPost,
                 RequestedBy = RequestedBy,
                 Comment = Comment
             };
@@ -193,19 +165,13 @@ public sealed class CartState
         }
         catch
         {
-            // Ignorer les erreurs de sauvegarde
+            // Empty
         }
     }
 
-    /// <summary>
-    /// Classe interne pour la sérialisation de l'état du panier
-    /// </summary>
     private class CartStorageState
     {
         public List<CartLineDto>? Lines { get; set; }
-        public string? Site { get; set; }
-        public string? Workstation { get; set; }
-        public string? PreparationPost { get; set; }
         public string? RequestedBy { get; set; }
         public string? Comment { get; set; }
     }

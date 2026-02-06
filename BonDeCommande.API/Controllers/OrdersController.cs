@@ -141,7 +141,6 @@ namespace BonDeCommande.API.Controllers
             var dto = new CartPdfDto
             {
                 Site = order.PreparationPost?.Site?.Name ?? "N/A",
-                Workstation = order.WorkPost?.Designation ?? "N/A",
                 RequestedBy = !string.IsNullOrEmpty(order.RequestedBy) ? order.RequestedBy : (order.User?.Name ?? "N/A"),
                 PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                 Comment = order.Comments,
@@ -187,11 +186,12 @@ namespace BonDeCommande.API.Controllers
                     user = await _context.Users.FirstOrDefaultAsync() ?? throw new Exception("Aucun utilisateur trouvé en base");
                 }
 
-                // De même pour le poste de travail : on cherche celui indiqué, sinon on prend le premier qui vient.
-                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.Workstation);
+                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Id == user.WorkPostId) 
+                            ?? await _context.WorkPosts.FirstOrDefaultAsync();
+                
                 if (workPost == null)
                 {
-                    workPost = await _context.WorkPosts.FirstOrDefaultAsync() ?? throw new Exception("Aucun poste de travail trouvé en base");
+                    throw new Exception("Aucun poste de travail trouvé en base");
                 }
 
                 // On récupère tous les articles de la commande pour vérifier leurs infos.
@@ -211,20 +211,28 @@ namespace BonDeCommande.API.Controllers
                     WorkPost? FindPost(string? name) 
                     {
                         if (string.IsNullOrWhiteSpace(name)) return null;
-                        return allWorkPosts.FirstOrDefault(wp => wp.Designation.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+                        var trimmed = name.Trim();
+                        return allWorkPosts.FirstOrDefault(wp => 
+                            wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                            wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
                     }
 
                     targetPost = FindPost(article.DepotPourU1)
                               ?? FindPost(article.DepotPourU2)
                               ?? FindPost(article.DepotPourU3)
-                              ?? FindPost(article.DepotPourLvr)
                               ?? FindPost(article.DepotPourCls)
-                              ?? FindPost(article.DepotOrigine);
+                              ?? FindPost(article.DepotOrigine)
+                              ?? FindPost(article.Pdc);
 
                     if (targetPost != null)
                     {
                         article.PreparationPost = targetPost;
                         article.PreparationPostId = targetPost.Id;
+                        Console.WriteLine($"[INFO] Routing article {article.Reference} to {targetPost.Designation} (Found via routing logic)");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[WARNING] No routing found for article {article.Reference}. DepotU1='{article.DepotPourU1}', PDC='{article.Pdc}'");
                     }
                 }
 
@@ -456,7 +464,6 @@ namespace BonDeCommande.API.Controllers
                     var splitDto = new CartPdfDto
                     {
                         Site = post.Site?.Name ?? dto.Site,
-                        Workstation = dto.Workstation,
                         RequestedBy = dto.RequestedBy,
                         PreparationPost = postName,
                         Comment = dto.Comment,
@@ -603,20 +610,45 @@ namespace BonDeCommande.API.Controllers
 
                 order.Status = "En attente";
 
+                var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
+                
+                WorkPost? FindPost(string? name) 
+                {
+                    if (string.IsNullOrWhiteSpace(name)) return null;
+                    var trimmed = name.Trim();
+                    return allWorkPosts.FirstOrDefault(wp => 
+                        wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                        wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+                }
+
+                foreach (var line in order.OrderLines)
+                {
+                    if (line.Article == null) continue;
+                    
+                    var targetPost = FindPost(line.Article.DepotPourU1)
+                                  ?? FindPost(line.Article.DepotPourU2)
+                                  ?? FindPost(line.Article.DepotPourU3)
+                                  ?? FindPost(line.Article.DepotPourCls)
+                                  ?? FindPost(line.Article.DepotOrigine)
+                                  ?? FindPost(line.Article.Pdc);
+
+                    if (targetPost != null)
+                    {
+                        line.Article.PreparationPost = targetPost;
+                        line.Article.PreparationPostId = targetPost.Id;
+                    }
+                }
+
                 if (order.PreparationPostId == null)
                 {
-                    var uniquePosts = order.OrderLines
-                        .Where(ol => ol.Article?.PreparationPost != null)
-                        .Select(ol => ol.Article!.PreparationPost!)
-                        .GroupBy(p => p.Id)
-                        .OrderByDescending(g => g.Count())
-                        .Select(g => g.First())
-                        .ToList();
+                    var firstValidPost = order.OrderLines
+                        .Select(ol => ol.Article?.PreparationPost)
+                        .FirstOrDefault(p => p != null);
 
-                    if (uniquePosts.Any())
+                    if (firstValidPost != null)
                     {
-                        order.PreparationPostId = uniquePosts.First().Id;
-                        order.PreparationPost = uniquePosts.First();
+                        order.PreparationPostId = firstValidPost.Id;
+                        order.PreparationPost = firstValidPost;
                     }
                 }
 
@@ -625,7 +657,6 @@ namespace BonDeCommande.API.Controllers
                 var dto = new CartPdfDto
                 {
                     Site = order.PreparationPost?.Site?.Name ?? "N/A",
-                    Workstation = order.WorkPost?.Designation ?? "N/A",
                     RequestedBy = !string.IsNullOrEmpty(order.RequestedBy) ? order.RequestedBy : (order.User?.Name ?? "N/A"),
                     PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                     Comment = order.Comments,
@@ -732,7 +763,6 @@ namespace BonDeCommande.API.Controllers
             var splitDto = new CartPdfDto
             {
                 Site = post.Site?.Name ?? baseDto.Site,
-                Workstation = baseDto.Workstation,
                 RequestedBy = baseDto.RequestedBy,
                 PreparationPost = postName,
                 Comment = baseDto.Comment,

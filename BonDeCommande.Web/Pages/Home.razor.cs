@@ -297,10 +297,6 @@ namespace BonDeCommande.Web.Pages
             _isLoading = false;
         }
 
-
-
-
-
         private string GetArticleDestinationDepot(ArticleDto article)
         {
             if (article == null) return "-";
@@ -310,9 +306,9 @@ namespace BonDeCommande.Web.Pages
             var depot = article.DepotPourU1
                      ?? article.DepotPourU2
                      ?? article.DepotPourU3
-                     ?? article.DepotPourLvr
                      ?? article.DepotPourCls
-                     ?? article.DepotOrigine;
+                     ?? article.DepotOrigine
+                     ?? article.Pdc;
 
             // Si le dépôt trouvé est le même que le poste de l'utilisateur,
             // rediriger vers DepotOrigine (éviter l'auto-commande)
