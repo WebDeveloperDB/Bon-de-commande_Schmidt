@@ -41,6 +41,8 @@ namespace BonDeCommande.Web.Pages.Admin
 
         protected string PrePostSearchText { get; set; } = string.Empty;
 
+        protected List<string> DepotOrigineOptions = new() { "Poste de production" };
+
         protected override async Task OnInitializedAsync()
         {
 
@@ -49,6 +51,9 @@ namespace BonDeCommande.Web.Pages.Admin
             PreparationPosts = (await CatalogService.GetWorkPostsAsync())
                 .Select(p => new PrepPostItem { Id = p.Id, Designation = p.Designation })
                 .ToList();
+
+            DepotOrigineOptions = new List<string> { "Poste de production" };
+            DepotOrigineOptions.AddRange(PreparationPosts.Select(p => p.Designation).Distinct().OrderBy(d => d));
 
 
 

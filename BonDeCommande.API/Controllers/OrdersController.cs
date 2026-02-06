@@ -1,3 +1,4 @@
+using System;
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
 using BonDeCommande.API.Pdf;
@@ -157,7 +158,7 @@ namespace BonDeCommande.API.Controllers
                     Designation = ol.Article?.Designation ?? "",
                     Unit = ol.Unit,
                     // Use the site from the ARTICLE's prep post if available, otherwise fallback to order post site
-                    Location = GetStorageLocation(ol.Article, ol.Article?.PreparationPost?.Site?.Name ?? order.PreparationPost?.Site?.Name),
+                    Location = GetStorageLocation(ol.Article, ol.Article?.PreparationPost?.Site?.Name ?? order.PreparationPost?.Site?.Name, ol.Article?.PreparationPost?.Designation ?? order.PreparationPost?.Designation),
                     Quantity = ol.Quantity
                 }).ToList()
             };
@@ -299,14 +300,67 @@ namespace BonDeCommande.API.Controllers
 
                 dto.CreatedAt = order.CreatedDate;
 
+                // --- LOGIQUE DE ROUTAGE (OVERRIDE DEPOT ORIGINE) ---
+                var allPosts = await _context.WorkPosts.ToListAsync();
+                var articleDestinations = new Dictionary<int, WorkPost>();
+
+                foreach (var art in articles)
+                {
+                    if (art.PreparationPostId == null) continue;
+                    WorkPost destination = art.PreparationPost!;
+
+                    if (workPost.Id == art.PreparationPostId)
+                    {
+                        if (!string.IsNullOrWhiteSpace(art.DepotOrigine) &&
+                            !art.DepotOrigine.Equals("Poste de production", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var overridePost = allPosts.FirstOrDefault(p =>
+                                !string.IsNullOrEmpty(p.Designation) &&
+                                p.Designation.Equals(art.DepotOrigine, StringComparison.OrdinalIgnoreCase));
+
+                            if (overridePost != null)
+                            {
+                                destination = overridePost;
+                                Console.WriteLine($"[INFO] ROUTING OVERRIDE: User in {workPost.Designation} ordered local article {art.Reference}. 'Depot Origine' is '{art.DepotOrigine}' -> Redirecting to {destination.Designation}.");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"[WARNING] ROUTING FAILED: User in {workPost.Designation} ordered local article {art.Reference}. 'Depot Origine' is '{art.DepotOrigine}' BUT no WorkPost found with that name.");
+                            }
+                        }
+                    }
+                    articleDestinations[art.Id] = destination;
+                }
+
+                var groups = articles
+                    .Where(a => articleDestinations.ContainsKey(a.Id))
+                    .GroupBy(a => articleDestinations[a.Id].Id)
+                    .ToList();
+
+                dto.ProductionPosts = articleDestinations.Values
+                    .Select(p => p.Designation)
+                    .Where(d => !string.IsNullOrEmpty(d))
+                    .Distinct()
+                    .ToList()!;
+
                 // Populate Location for the FULL PDF (Main DTO)
                 foreach (var line in dto.Lines)
                 {
                     var art = articles.FirstOrDefault(a => a.Id == line.ArticleId);
                     var artPrepPost = art?.PreparationPost;
-                    // Use the article's specific preparation post site first
-                    var siteToCheck = artPrepPost?.Site?.Name ?? prepPost?.Site?.Name ?? dto.Site;
-                    line.Location = GetStorageLocation(art, siteToCheck);
+
+                    // Determine which post we are ACTUALLY routing to
+                    var routedPost = articleDestinations.ContainsKey(line.ArticleId) ? articleDestinations[line.ArticleId] : artPrepPost;
+
+                    // Use the article's specific preparation post site first (or the routed post's site if we had that info handy, but here routedPost is the WorkPost Entity)
+                    // We should use the ROUTED post's designation for the location check
+                    var siteToCheck = routedPost?.Site?.Name ?? artPrepPost?.Site?.Name ?? prepPost?.Site?.Name ?? dto.Site;
+
+                    // For main PDF, use the ROUTED post's designation
+                    var effectiveDesignation = routedPost?.Designation;
+                    Console.WriteLine($"[DEBUG] Main PDF Line: Art={art?.Reference}, RoutedPost={effectiveDesignation}, DepotOrigine={art?.DepotOrigine}");
+                    line.Location = GetStorageLocation(art, siteToCheck, effectiveDesignation);
+                    Console.WriteLine($"[DEBUG] Resulting Location: '{line.Location}'");
                 }
 
                 foreach (var lineDto in dto.Lines)
@@ -323,17 +377,6 @@ namespace BonDeCommande.API.Controllers
                 _context.Orders.Add(order);
                 await _context.SaveChangesAsync();
 
-                var groups = articles
-                    .Where(a => a.PreparationPostId != null)
-                    .GroupBy(a => a.PreparationPostId)
-                    .ToList();
-
-                dto.ProductionPosts = articles
-                    .Select(a => a.PreparationPost?.Designation)
-                    .Where(d => !string.IsNullOrEmpty(d))
-                    .Distinct()
-                    .ToList()!;
-
                 Console.WriteLine($"[DEBUG] CreatePdf: {articles.Count} articles trouvés en base.");
                 foreach (var art in articles) Console.WriteLine($"[DEBUG] Art: {art.Reference}, Post: {art.PreparationPost?.Designation ?? "NULL"} (ID: {art.PreparationPostId})");
                 Console.WriteLine($"[DEBUG] CreatePdf: {groups.Count} groupes de préparation détectés.");
@@ -342,7 +385,9 @@ namespace BonDeCommande.API.Controllers
 
                 foreach (var group in groups)
                 {
-                    var post = group.First().PreparationPost;
+                    // get effective destination post for this group
+                    var firstArtId = group.First().Id;
+                    var post = articleDestinations[firstArtId];
                     if (post == null) continue;
 
                     Console.WriteLine($"[DEBUG] Poste trouvé : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
@@ -378,7 +423,8 @@ namespace BonDeCommande.API.Controllers
                     {
                         var art = group.FirstOrDefault(a => a.Id == line.ArticleId);
                         var siteName = post.Site?.Name ?? dto.Site;
-                        line.Location = GetStorageLocation(art, siteName);
+                        // Use the EFFECTIVE post name (post.Designation) for location matching
+                        line.Location = GetStorageLocation(art, siteName, post.Designation);
                     }
 
                     var splitDto = new CartPdfDto
@@ -575,6 +621,7 @@ namespace BonDeCommande.API.Controllers
                     }).ToList()
                 };
 
+                // Group logic for splitting emails
                 var groups = order.OrderLines
                     .Where(ol => ol.Article?.PreparationPost != null)
                     .GroupBy(ol => ol.Article!.PreparationPostId)
@@ -601,13 +648,15 @@ namespace BonDeCommande.API.Controllers
                     {
                         var post = group.First().Article!.PreparationPost!;
                         Console.WriteLine($"[DEBUG] Poste déblocage : {post.Designation}, Email en BDD : '{(post.Email ?? "NULL")}'");
+
                         var groupLines = group.Select(ol => new CartLinePdfDto
                         {
                             ArticleId = ol.ArticleId,
                             Reference = ol.Article?.Reference ?? "",
                             Designation = ol.Article?.Designation ?? "",
                             Unit = ol.Unit,
-                            Location = GetStorageLocation(ol.Article, post.Site?.Name),
+                            // Use the specific post info for location
+                            Location = GetStorageLocation(ol.Article, post.Site?.Name, post.Designation),
                             Quantity = ol.Quantity
                         }).ToList();
 
@@ -647,6 +696,8 @@ namespace BonDeCommande.API.Controllers
             }
         }
 
+
+
         private async Task SendSplitOrderEmail(string orderNumber, DateTime createdAt, WorkPost post, List<CartLinePdfDto> lines, CartPdfDto baseDto, string subjectPrefix, string body)
         {
             var postName = post.Designation ?? "Inconnu";
@@ -677,13 +728,26 @@ namespace BonDeCommande.API.Controllers
             Console.WriteLine($"[INFO] Email envoyé au poste {postName} ({recipientEmail})");
         }
 
-        private static string GetStorageLocation(Article? article, string? siteName)
+        private static string GetStorageLocation(Article? article, string? siteName, string? postName = null)
         {
             if (article == null) return "";
 
             // Standardize site name and post designation for switching
             var normalizedSite = (siteName ?? "").Trim().ToUpper();
-            var normalizedPost = (article.PreparationPost?.Designation ?? "").Trim().ToUpper();
+            // Use provided postName if available (effective routed post), otherwise fallback to article's default prep post
+            var effectivePostName = postName ?? article.PreparationPost?.Designation ?? "";
+            var normalizedPost = effectivePostName.Trim().ToUpper();
+
+            // 1. Check if we are routed to the specific "Depot Origine"
+            if (!string.IsNullOrWhiteSpace(article.DepotOrigine) &&
+                effectivePostName.Equals(article.DepotOrigine, StringComparison.OrdinalIgnoreCase))
+            {
+                var loc = article.LieuStockageDepotOrigine ?? "";
+                Console.WriteLine($"[DEBUG] GetStorageLocation: Start Match! Post='{effectivePostName}' matches DepotOrigine='{article.DepotOrigine}'. Returning '{loc}'");
+                return loc;
+            }
+
+            Console.WriteLine($"[DEBUG] GetStorageLocation: No DepotOrigine match. Post='{effectivePostName}', DepotOrigine='{article.DepotOrigine}'. Checking patterns...");
 
             // Helper to check for a pattern in both site name and post name
             bool Matches(string pattern) => normalizedSite.Contains(pattern) || normalizedPost.Contains(pattern);
