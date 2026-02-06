@@ -16,6 +16,7 @@ namespace BonDeCommande.Shared.Models
         public virtual WorkPost? PreparationPost { get; set; }
         public string Status { get; set; } = "En attente";
         public string? Comments { get; set; }
+        public string? RequestedBy { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public virtual ICollection<OrderLine> OrderLines { get; set; } = new List<OrderLine>();
     }

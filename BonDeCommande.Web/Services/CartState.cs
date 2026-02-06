@@ -24,10 +24,10 @@ public sealed class CartState
     }
 
     public IReadOnlyList<CartLineDto> Lines => _lines;
-    public string Site { get; set; } = "Site Mulhouse";
-    public string Workstation { get; set; } = "Réception";
-    public string PreparationPost { get; set; } = "Préparation";
-    public string RequestedBy { get; set; } = "Utilisateur";
+    public string? Site { get; set; } = "Site Mulhouse";
+    public string? Workstation { get; set; } = "Réception";
+    public string? PreparationPost { get; set; } = "Préparation";
+    public string RequestedBy { get; set; } = string.Empty;
     public string? Comment { get; set; }
     public string? LastOrderMessage { get; set; }
 
@@ -43,21 +43,23 @@ public sealed class CartState
     {
         if (_isInitialized) return;
 
+        RequestedBy = string.Empty; // Toujours vide au démarrage (demande user)
+
         try
         {
             var authState = await _authProvider.GetAuthenticationStateAsync();
             if (authState.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(authState.User.Identity.Name))
             {
-                RequestedBy = authState.User.Identity.Name;
+                // RequestedBy = authState.User.Identity.Name;
 
-                try 
+                try
                 {
                     var users = await _userService.GetUsersAsync();
-                    var user = users.FirstOrDefault(u => u.Name == RequestedBy);
+                    var user = users.FirstOrDefault(u => u.Name == authState.User.Identity.Name);
                     if (user != null)
                     {
-                         if (user.Site != null) Site = user.Site.Name;
-                         if (user.WorkPost != null) Workstation = user.WorkPost.Designation;
+                        if (user.Site != null) Site = user.Site.Name;
+                        if (user.WorkPost != null) Workstation = user.WorkPost.Designation;
                     }
                 }
                 catch (Exception ex)
@@ -74,12 +76,9 @@ public sealed class CartState
                 {
                     _lines.Clear();
                     _lines.AddRange(state.Lines ?? new List<CartLineDto>());
-                    if (string.IsNullOrEmpty(RequestedBy) || RequestedBy == "Utilisateur")
-                    {
-                         RequestedBy = state.RequestedBy ?? "Utilisateur";
-                    }
-                    
-                    if (Site == "Site Mulhouse") Site = state.Site ?? "CEN"; 
+
+
+                    if (Site == "Site Mulhouse") Site = state.Site ?? "CEN";
                     if (Workstation == "Réception") Workstation = state.Workstation ?? "Poste A1";
 
                     PreparationPost = state.PreparationPost ?? "Magasin Central";
@@ -157,6 +156,7 @@ public sealed class CartState
     {
         _lines.Clear();
         Comment = null;
+        RequestedBy = string.Empty;
         NotifyAndSave();
     }
 

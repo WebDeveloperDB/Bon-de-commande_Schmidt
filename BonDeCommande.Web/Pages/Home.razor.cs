@@ -283,78 +283,7 @@ namespace BonDeCommande.Web.Pages
             _isLoading = false;
         }
 
-        private async Task OrderNow()
-        {
-            if (Cart.IsEmpty)
-            {
-                GoToCatalogueSection();
-                return;
-            }
 
-            _isLoading = true;
-            try
-            {
-                var result = await Order.CreateOrderAndDownloadPdfAsync();
-                if (result.Success)
-                {
-                    Notification.Notify(new NotificationMessage
-                    {
-                        Severity = NotificationSeverity.Success,
-                        Summary = "Succès",
-                        Detail = "Commande créée avec succès !",
-                        Duration = 6000
-                    });
-
-                    if (!string.IsNullOrEmpty(result.ErrorMessage))
-                    {
-                        Notification.Notify(new NotificationMessage
-                        {
-                            Severity = NotificationSeverity.Warning,
-                            Summary = "Attention",
-                            Detail = result.ErrorMessage,
-                            Duration = 8000
-                        });
-                    }
-
-                    _isLoading = false;
-                    StateHasChanged();
-                    Cart.Clear();
-                    await Task.Delay(4000);
-                }
-                else
-                {
-                    // Cas spécial : commande bloquée mais traitée (mail admin)
-                    if (!string.IsNullOrEmpty(result.ErrorMessage) &&
-                       result.ErrorMessage.Contains("mail", StringComparison.OrdinalIgnoreCase) &&
-                       result.ErrorMessage.Contains("administrateur", StringComparison.OrdinalIgnoreCase))
-                    {
-                        Notification.Notify(new NotificationMessage
-                        {
-                            Severity = NotificationSeverity.Warning,
-                            Summary = "Information",
-                            Detail = "Votre commande est bloquée (articles sans poste de prépa), mais elle a été transmise à l'administrateur.",
-                            Duration = 8000
-                        });
-
-                        Cart.Clear();
-                        _isLoading = false;
-                        StateHasChanged();
-                    }
-                    else
-                    {
-                        Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur", Detail = result.ErrorMessage, Duration = 6000 });
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Notification.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur critique", Detail = ex.Message, Duration = 6000 });
-            }
-            finally
-            {
-                _isLoading = false;
-            }
-        }
 
         public void Dispose()
         {
