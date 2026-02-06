@@ -186,9 +186,9 @@ namespace BonDeCommande.API.Controllers
                     user = await _context.Users.FirstOrDefaultAsync() ?? throw new Exception("Aucun utilisateur trouvé en base");
                 }
 
-                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Id == user.WorkPostId) 
+                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Id == user.WorkPostId)
                             ?? await _context.WorkPosts.FirstOrDefaultAsync();
-                
+
                 if (workPost == null)
                 {
                     throw new Exception("Aucun poste de travail trouvé en base");
@@ -207,12 +207,12 @@ namespace BonDeCommande.API.Controllers
                 foreach (var article in articles)
                 {
                     WorkPost? targetPost = null;
-                    
-                    WorkPost? FindPost(string? name) 
+
+                    WorkPost? FindPost(string? name)
                     {
                         if (string.IsNullOrWhiteSpace(name)) return null;
                         var trimmed = name.Trim();
-                        return allWorkPosts.FirstOrDefault(wp => 
+                        return allWorkPosts.FirstOrDefault(wp =>
                             wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
                             wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
                     }
@@ -220,14 +220,17 @@ namespace BonDeCommande.API.Controllers
                     targetPost = FindPost(article.DepotPourU1)
                               ?? FindPost(article.DepotPourU2)
                               ?? FindPost(article.DepotPourU3)
+                              ?? FindPost(article.DepotPourLvr)
                               ?? FindPost(article.DepotPourCls)
-                              ?? FindPost(article.DepotOrigine)
-                              ?? FindPost(article.Pdc);
+                              ?? FindPost(article.DepotOrigine);
+
+                    // On met à jour le poste de préparation de l'article pour cette commande.
+                    // Si targetPost est null, l'article sera marqué comme invalide ci-dessous.
+                    article.PreparationPost = targetPost;
+                    article.PreparationPostId = targetPost?.Id;
 
                     if (targetPost != null)
                     {
-                        article.PreparationPost = targetPost;
-                        article.PreparationPostId = targetPost.Id;
                         Console.WriteLine($"[INFO] Routing article {article.Reference} to {targetPost.Designation} (Found via routing logic)");
                     }
                     else
@@ -611,12 +614,12 @@ namespace BonDeCommande.API.Controllers
                 order.Status = "En attente";
 
                 var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
-                
-                WorkPost? FindPost(string? name) 
+
+                WorkPost? FindPost(string? name)
                 {
                     if (string.IsNullOrWhiteSpace(name)) return null;
                     var trimmed = name.Trim();
-                    return allWorkPosts.FirstOrDefault(wp => 
+                    return allWorkPosts.FirstOrDefault(wp =>
                         wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
                         wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
                 }
@@ -624,19 +627,16 @@ namespace BonDeCommande.API.Controllers
                 foreach (var line in order.OrderLines)
                 {
                     if (line.Article == null) continue;
-                    
+
                     var targetPost = FindPost(line.Article.DepotPourU1)
                                   ?? FindPost(line.Article.DepotPourU2)
                                   ?? FindPost(line.Article.DepotPourU3)
+                                  ?? FindPost(line.Article.DepotPourLvr)
                                   ?? FindPost(line.Article.DepotPourCls)
-                                  ?? FindPost(line.Article.DepotOrigine)
-                                  ?? FindPost(line.Article.Pdc);
+                                  ?? FindPost(line.Article.DepotOrigine);
 
-                    if (targetPost != null)
-                    {
-                        line.Article.PreparationPost = targetPost;
-                        line.Article.PreparationPostId = targetPost.Id;
-                    }
+                    line.Article.PreparationPost = targetPost;
+                    line.Article.PreparationPostId = targetPost?.Id;
                 }
 
                 if (order.PreparationPostId == null)

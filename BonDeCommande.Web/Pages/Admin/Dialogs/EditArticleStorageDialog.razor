@@ -68,7 +68,7 @@
                                 AllowFiltering="true"
                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                 FilterOperator="StringFilterOperator.Contains"
-                                TextProperty="Designation"
+                                TextProperty="PostCharge"
                                 ValueProperty="Id"
                                 Placeholder="-- Choisir des postes --"
                                 Name="PreparationPostIds"
@@ -313,7 +313,8 @@
             .Select(p => new PrepPostItem { 
                 Id = p.Id, 
                 Designation = p.Designation,
-                PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation
+                PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation,
+                Name = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation
             })
             .ToList();
 
