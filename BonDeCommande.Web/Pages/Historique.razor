@@ -103,7 +103,7 @@
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Poste(s) Prép." Width="220px" Sortable="true">
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Dépôt(s)" Width="220px" Sortable="true">
                         <Template Context="order">
                             <div style="display: flex; flex-wrap: wrap; gap: 4px;">
                                 @if (order.ProductionPosts != null && order.ProductionPosts.Any())
@@ -180,11 +180,11 @@
                                 <span>@order.LineCount</span>
                             </div>
                             <div class="detail-row">
-                                <span class="detail-label">Site(s):</span>
+                                <span class="detail-label">Dépôt(s):</span>
                                 <span>
-                                    @if (order.Sites != null && order.Sites.Any())
+                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
                                     {
-                                        @string.Join(", ", order.Sites)
+                                        @string.Join(", ", order.ProductionPosts)
                                     }
                                     else
                                     {
@@ -193,11 +193,11 @@
                                 </span>
                             </div>
                             <div class="detail-row">
-                                <span class="detail-label">Poste(s):</span>
+                                <span class="detail-label">Site(s):</span>
                                 <span>
-                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                    @if (order.Sites != null && order.Sites.Any())
                                     {
-                                        @string.Join(", ", order.ProductionPosts)
+                                        @string.Join(", ", order.Sites)
                                     }
                                     else
                                     {
@@ -352,7 +352,7 @@
     {
         var builder = new System.Text.StringBuilder();
         // UTF-8 BOM is added by GetPreamble below, but CSV needs to be semicolon separated for Excel in many regions
-        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Poste preparation;Demandeur");
+        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Depot;Demandeur");
 
         foreach (var order in FilteredOrders)
         {

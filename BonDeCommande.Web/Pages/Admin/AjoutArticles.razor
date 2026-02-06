@@ -118,7 +118,6 @@
                 <RadzenLabel Text="Dépôt U1" />
                 <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU1"
                                 Data="@PreparationPosts"
-                                Change="@(args => OnDepotChanged(args))"
                                 TextProperty="PostCharge"
                                 ValueProperty="PostCharge"
                                 AllowFiltering="true"
@@ -132,7 +131,6 @@
                 <RadzenLabel Text="Dépôt U2" />
                 <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU2"
                                 Data="@PreparationPosts"
-                                Change="@(args => OnDepotChanged(args))"
                                 TextProperty="PostCharge"
                                 ValueProperty="PostCharge"
                                 AllowFiltering="true"
@@ -146,7 +144,6 @@
                 <RadzenLabel Text="Dépôt U3" />
                 <RadzenDropDown @bind-Value="Model.Annexes.DepotPourU3"
                                 Data="@PreparationPosts"
-                                Change="@(args => OnDepotChanged(args))"
                                 TextProperty="PostCharge"
                                 ValueProperty="PostCharge"
                                 AllowFiltering="true"
@@ -162,7 +159,6 @@
                 <RadzenLabel Text="Dépôt Lvr" />
                 <RadzenDropDown @bind-Value="Model.Annexes.DepotPourLvr"
                                 Data="@PreparationPosts"
-                                Change="@(args => OnDepotChanged(args))"
                                 TextProperty="PostCharge"
                                 ValueProperty="PostCharge"
                                 AllowFiltering="true"
@@ -176,7 +172,6 @@
                 <RadzenLabel Text="Dépôt Cls" />
                 <RadzenDropDown @bind-Value="Model.Annexes.DepotPourCls"
                                 Data="@PreparationPosts"
-                                Change="@(args => OnDepotChanged(args))"
                                 TextProperty="PostCharge"
                                 ValueProperty="PostCharge"
                                 AllowFiltering="true"
@@ -188,9 +183,14 @@
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt Origine" />
-                <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine" 
-                                Data="@DepotOrigineOptions" 
-                                Placeholder="Sélectionner un dépôt"
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine"
+                                Data="@PreparationPosts"
+                                TextProperty="PostCharge"
+                                ValueProperty="PostCharge"
+                                AllowFiltering="true"
+                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                FilterOperator="StringFilterOperator.Contains"
+                                Placeholder="Sélectionner un poste"
                                 AllowClear="true"
                                 style="width: 100%; display: block;" />
             </div>
