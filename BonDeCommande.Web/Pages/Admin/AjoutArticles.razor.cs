@@ -52,6 +52,9 @@ namespace BonDeCommande.Web.Pages.Admin
                 .Select(p => new PrepPostItem { Id = p.Id, Designation = p.Designation })
                 .ToList();
 
+            DepotOrigineOptions = new List<string> { "Poste de production" };
+            DepotOrigineOptions.AddRange(PreparationPosts.Select(p => p.Designation).Distinct().OrderBy(d => d));
+
 
 
             ApplyFilters();
