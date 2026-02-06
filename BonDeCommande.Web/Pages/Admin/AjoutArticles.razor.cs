@@ -27,6 +27,7 @@ namespace BonDeCommande.Web.Pages.Admin
             public string Name { get; set; } = string.Empty;
 
             public string Designation { get; set; } = string.Empty;
+            public string PostCharge { get; set; } = string.Empty;
         }
 
         // Listes pour les données filtrées
@@ -49,7 +50,11 @@ namespace BonDeCommande.Web.Pages.Admin
             Familles = await FamillesService.GetFamillesAsync();
             Unites = await UnitesService.GetUnitesAsync();
             PreparationPosts = (await CatalogService.GetWorkPostsAsync())
-                .Select(p => new PrepPostItem { Id = p.Id, Designation = p.Designation })
+                .Select(p => new PrepPostItem { 
+                    Id = p.Id, 
+                    Designation = p.Designation, 
+                    PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge : p.Designation 
+                })
                 .ToList();
 
             DepotOrigineOptions = new List<string> { "Poste de production" };

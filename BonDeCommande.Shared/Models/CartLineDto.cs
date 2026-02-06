@@ -6,5 +6,7 @@ public sealed class CartLineDto
     public string Reference { get; set; } = string.Empty;
     public string Designation { get; set; } = string.Empty;
     public string Unit { get; set; } = string.Empty;
+    public string? DestinationDepot { get; set; }
+    public string? DestinationSite { get; set; }
     public decimal Quantity { get; set; }
 }
