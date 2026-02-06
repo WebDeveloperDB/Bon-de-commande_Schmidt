@@ -74,7 +74,13 @@ public class ArticlesController : ControllerBase
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
                     Pdc = a.Pdc,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (!string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine : (a.Pdc ?? string.Empty)),
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation 
+                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1 
+                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2 
+                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3 
+                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls 
+                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine 
+                        : (a.Pdc ?? string.Empty),
                     DepotPourU1 = a.DepotPourU1,
                     UnitePourU1 = a.UnitePourU1,
                     DepotPourU2 = a.DepotPourU2,
@@ -128,7 +134,13 @@ public class ArticlesController : ControllerBase
                     AvailableTo = a.EndDate,
                     Quantite = a.Quantite,
                     DepotOrigine = a.DepotOrigine,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (!string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine : (a.Pdc ?? string.Empty))
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation 
+                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1 
+                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2 
+                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3 
+                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls 
+                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine 
+                        : (a.Pdc ?? string.Empty),
                 })
                 .ToListAsync();
 
@@ -167,7 +179,12 @@ public class ArticlesController : ControllerBase
                     IsArchived = a.IsArchived,
                     PreparationPost = a.Authorizations.Any() 
                         ? string.Join(" - ", a.Authorizations.Select(auth => auth.WorkPost!.Designation)) 
-                        : (!string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine : (a.Pdc ?? string.Empty))
+                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1 
+                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2 
+                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3 
+                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls 
+                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine 
+                        : (a.Pdc ?? string.Empty)
                 })
                 .ToListAsync();
 
@@ -236,7 +253,13 @@ public class ArticlesController : ControllerBase
                 DebutValidite2 = a.DebutValidite2,
                 IsArchived = a.IsArchived,
                 PreparationPostId = a.PreparationPostId,
-                PreparationPost = a.PreparationPost?.Designation ?? (a.Pdc ?? string.Empty),
+                PreparationPost = a.PreparationPost?.Designation 
+                    ?? a.DepotPourU1 
+                    ?? a.DepotPourU2 
+                    ?? a.DepotPourU3 
+                    ?? a.DepotPourCls 
+                    ?? a.DepotOrigine 
+                    ?? (a.Pdc ?? string.Empty),
                 FamilleId = a.FamilleId,
                 UniteId = a.UniteId,
                 PreparationPostIds = a.Authorizations.Select(auth => auth.WorkPostId).ToList()
@@ -655,17 +678,38 @@ public class ArticlesController : ControllerBase
                         uniteId = unitesCache.FirstOrDefault(u => u.Nom_unites.Equals(uniteText, StringComparison.OrdinalIgnoreCase))?.Id;
 
                     string pdcText = GetValueRobustInternal(row, nk, _pdcKeys);
+                    string u1Text = GetValueRobustInternal(row, nk, _u1DepotKeys);
+                    string u2Text = GetValueRobustInternal(row, nk, _u2DepotKeys);
+                    string u3Text = GetValueRobustInternal(row, nk, _u3DepotKeys);
+                    string lvrText = GetValueRobustInternal(row, nk, _lvrDepotKeys);
+                    string clsText = GetValueRobustInternal(row, nk, _clsDepotKeys);
+                    string origText = GetValueRobustInternal(row, nk, _origDepotKeys);
+
                     var validWorkPosts = new List<WorkPost>();
-                    if (!string.IsNullOrWhiteSpace(pdcText))
+                    
+                    void ResolvePosts(string? text)
                     {
-                        var parts = pdcText.Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries);
+                        if (string.IsNullOrWhiteSpace(text)) return;
+                        var parts = text.Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries);
                         foreach (var part in parts)
                         {
-                            var trimmedInfo = part.Trim();
-                            var foundPdc = workPostsCache.FirstOrDefault(wp => wp.PostCharge.Equals(trimmedInfo, StringComparison.OrdinalIgnoreCase));
-                            if(foundPdc != null) validWorkPosts.Add(foundPdc);
+                            var trimmed = part.Trim();
+                            var found = workPostsCache.FirstOrDefault(wp => 
+                                wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                                wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+                            if (found != null && !validWorkPosts.Any(v => v.Id == found.Id)) 
+                                validWorkPosts.Add(found);
                         }
                     }
+
+                    ResolvePosts(u1Text);
+                    ResolvePosts(u2Text);
+                    ResolvePosts(u3Text);
+                    ResolvePosts(lvrText);
+                    ResolvePosts(clsText);
+                    ResolvePosts(origText);
+                    ResolvePosts(pdcText);
+
                     string cleanPdcString = validWorkPosts.Any() ? string.Join("-", validWorkPosts.Select(wp => wp.PostCharge)) + "-" : pdcText;
 
                     if (existingArticles.TryGetValue(reference, out var existingArticle))

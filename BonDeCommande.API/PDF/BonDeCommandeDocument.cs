@@ -55,7 +55,6 @@ namespace BonDeCommande.API.Pdf
                     {
                         infoCol.Item().Text(t => { t.Span("Service: ").Bold().Underline(); t.Span(_data.Site); });
                         infoCol.Item().Text(t => { t.Span("UET: ").Bold().Underline(); t.Span(""); });
-                        infoCol.Item().Text(t => { t.Span("Poste de travail: ").Bold().Underline(); t.Span(_data.Workstation); });
                         infoCol.Item().Text(t => { t.Span("Demandeur: ").Bold().Underline(); t.Span(_data.RequestedBy); });
 
                         var destLabel = "Dest.: ";

@@ -32,34 +32,72 @@
             Veuillez les assigner pour pouvoir débloquer la commande.
         </div>
 
-        <div class="mb-4" style="max-height: 400px; overflow-y: auto;">
+        <div class="mb-4" style="max-height: 500px; overflow-y: auto;">
             @foreach (var item in missingArticles)
             {
-                <div class="card mb-2 border-warning">
-                    <div class="card-body p-2 d-flex align-items-center justify-content-between">
-                        <div style="flex: 1;">
-                            <strong>@item.Line.Article?.Reference</strong>
-                            <div class="text-muted small">@item.Line.Article?.Designation</div>
-                        </div>
-                        <div style="flex: 1; max-width: 300px;">
-                            <RadzenDropDown Data="@workPosts" 
-                                            TextProperty="Designation" 
-                                            ValueProperty="Designation" 
-                                            @bind-Value="item.SelectedPost" 
-                                            Placeholder="Assigner un magasin..." 
-                                            Style="width: 100%;"
-                                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                            AllowFiltering="true"
-                                            Class="w-100" />
+                <div class="card mb-3 border-warning shadow-sm">
+                    <div class="card-header bg-warning-light py-1">
+                        <small class="fw-bold">@item.Line.Article?.Reference</small> - <small>@item.Line.Article?.Designation</small>
+                    </div>
+                    <div class="card-body p-3">
+                        <div class="row g-2">
+                            <div class="col-md-3">
+                                <label class="small text-muted d-block mb-1">Dépôt Prioritaire (U1)</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.U1" 
+                                                Placeholder="U1..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted d-block mb-1">Dépôt 2 (U2)</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.U2" 
+                                                Placeholder="U2..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted d-block mb-1">Dépôt 3 (U3)</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.U3" 
+                                                Placeholder="U3..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-3">
+                                <label class="small text-muted d-block mb-1">PDC (Défaut)</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.Pdc" 
+                                                Placeholder="PDC..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
                         </div>
                     </div>
                 </div>
             }
         </div>
 
-        <div class="d-flex justify-content-end gap-2">
+        <div class="d-flex justify-content-end gap-2 p-2 bg-light border-top">
             <RadzenButton Text="Annuler" ButtonStyle="ButtonStyle.Light" Click="() => DialogService.Close(false)" />
-            <RadzenButton Text="Enregistrer et Débloquer" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="SaveAndUnblock" Disabled="@(!AllFixed)" />
+            <RadzenButton Text="Mettre à jour et Débloquer" Icon="save" ButtonStyle="ButtonStyle.Primary" Click="SaveAndUnblock" Disabled="@(!AnyFixed)" />
         </div>
     }
 </div>
@@ -74,7 +112,10 @@
     private class MissingArticleItem
     {
         public required OrderLine Line { get; set; }
-        public string SelectedPost { get; set; } = string.Empty;
+        public string? U1 { get; set; }
+        public string? U2 { get; set; }
+        public string? U3 { get; set; }
+        public string? Pdc { get; set; }
     }
 
     protected override async Task OnInitializedAsync()
@@ -102,12 +143,15 @@
             {
                 foreach (var line in order.OrderLines)
                 {
-                    if (line.Article != null && line.Article.PreparationPostId == null)
+                    if (line.Article != null && (line.Article.PreparationPostId == null))
                     {
                         missingArticles.Add(new MissingArticleItem
                         {
                             Line = line,
-                            SelectedPost = ""
+                            U1 = line.Article.DepotPourU1,
+                            U2 = line.Article.DepotPourU2,
+                            U3 = line.Article.DepotPourU3,
+                            Pdc = line.Article.Pdc
                         });
                     }
                 }
@@ -123,38 +167,34 @@
         }
     }
 
-    private bool AllFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.SelectedPost));
+    private bool AnyFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.U1) || !string.IsNullOrEmpty(x.U2) || !string.IsNullOrEmpty(x.U3) || !string.IsNullOrEmpty(x.Pdc));
 
     private async Task SaveAndUnblock()
     {
-        if (!AllFixed) return;
-
         isLoading = true;
         try
         {
             foreach (var item in missingArticles)
             {
-                var articleDto = new ArticleDto
-                {
-                    Id = item.Line.ArticleId,
-                    Reference = item.Line.Article!.Reference,
-                    Designation = item.Line.Article.Designation,
-                    Unit = item.Line.Article.Unit,
-                    Quantite = item.Line.Article.Quantite,
-                    PreparationPost = item.SelectedPost
-                };
+                var fullArticle = await CatalogService.GetArticleByIdAsync(item.Line.ArticleId);
+                if (fullArticle == null) continue;
 
-                var result = await CatalogService.UpdateArticleAsync(articleDto);
+                fullArticle.DepotPourU1 = item.U1;
+                fullArticle.DepotPourU2 = item.U2;
+                fullArticle.DepotPourU3 = item.U3;
+                fullArticle.Pdc = item.Pdc;
+
+                var result = await CatalogService.UpdateArticleAsync(fullArticle);
                 if (!result.Success)
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de mettre à jour l'article {item.Line.Article.Reference}");
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de mettre à jour l'article {item.Line.Article?.Reference}");
                     isLoading = false;
                     return;
                 }
             }
 
             await OrderService.UnblockOrderAsync(OrderNumber);
-            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Dépôts mis à jour et commande débloquée !");
             DialogService.Close(true);
         }
         catch (Exception ex)

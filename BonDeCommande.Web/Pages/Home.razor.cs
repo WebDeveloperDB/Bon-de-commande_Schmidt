@@ -143,7 +143,7 @@ namespace BonDeCommande.Web.Pages
             }
 
             _articles = (await Catalog.GetArticlesAsync()).ToList();
-            
+
             // Charger les WorkPosts pour pouvoir afficher les sites
             try
             {
@@ -153,7 +153,7 @@ namespace BonDeCommande.Web.Pages
             {
                 Console.WriteLine($"Error loading work posts: {ex.Message}");
             }
-            
+
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -297,10 +297,6 @@ namespace BonDeCommande.Web.Pages
             _isLoading = false;
         }
 
-
-
-
-
         private string GetArticleDestinationDepot(ArticleDto article)
         {
             if (article == null) return "-";
@@ -316,7 +312,7 @@ namespace BonDeCommande.Web.Pages
 
             // Si le dépôt trouvé est le même que le poste de l'utilisateur,
             // rediriger vers DepotOrigine (éviter l'auto-commande)
-            if (!string.IsNullOrEmpty(depot) && 
+            if (!string.IsNullOrEmpty(depot) &&
                 !string.IsNullOrEmpty(_currentUserWorkPostCharge) &&
                 depot.Equals(_currentUserWorkPostCharge, StringComparison.OrdinalIgnoreCase))
             {
@@ -340,8 +336,8 @@ namespace BonDeCommande.Web.Pages
             if (string.IsNullOrEmpty(depot) || depot == "-") return "-";
 
             // Trouver le WorkPost correspondant au dépôt
-            var workPost = _workPosts.FirstOrDefault(wp => 
-                wp.PostCharge != null && 
+            var workPost = _workPosts.FirstOrDefault(wp =>
+                wp.PostCharge != null &&
                 wp.PostCharge.Equals(depot, StringComparison.OrdinalIgnoreCase));
 
             return workPost?.Site?.Name ?? "-";
