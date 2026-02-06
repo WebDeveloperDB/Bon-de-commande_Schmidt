@@ -94,8 +94,16 @@
                                 }
                             </Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste prep" Width="180px" />
-                        <RadzenDataGridColumn TItem="ArticleDto" Property="ProductionSite" Title="Site de prod" Width="180px" />
+                        <RadzenDataGridColumn TItem="ArticleDto" Title="Dépôt" Width="150px" Filterable="false">
+                            <Template Context="article">
+                                <span>@GetArticleDestinationDepot(article)</span>
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="ArticleDto" Title="Site" Width="150px" Filterable="false">
+                            <Template Context="article">
+                                <span>@GetArticleDestinationSite(article)</span>
+                            </Template>
+                        </RadzenDataGridColumn>
                     </Columns>
                 </RadzenDataGrid>
             </div>
@@ -139,11 +147,14 @@
                                         <span class="detail-label">Disponibilité:</span>
                                         <span>@AvailabilityRange(article)</span>
                                     </div>
-                                     @if (!string.IsNullOrEmpty(article.PreparationPost))
+                                     @{
+                                        var depot = GetArticleDestinationDepot(article);
+                                     }
+                                     @if (!string.IsNullOrEmpty(depot) && depot != "-")
                                     {
                                         <div class="detail-row">
-                                            <span class="detail-label">Poste Prép:</span>
-                                            <span>@article.PreparationPost</span>
+                                            <span class="detail-label">Dépôt:</span>
+                                            <span>@depot</span>
                                         </div>
                                     }
                                 </div>
