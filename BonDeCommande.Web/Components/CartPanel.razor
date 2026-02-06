@@ -47,11 +47,11 @@
                         </button>
                     </div>
                     <div class="cart-item-designation">@line.Designation</div>
-                    <div class="cart-item-footer">
-                        <div class="cart-item-unit">@line.Unit</div>
+                    <div class="cart-item-footer" style="justify-content: flex-end; gap: 10px;">
                         <RadzenNumeric TValue="decimal" Value="@line.Quantity"
                             ValueChanged="@(value => OnQuantityChanged(line.ArticleId, value))" 
                             Min="1" Step="1" Style="width: 80px" />
+                        <div class="cart-item-unit">@line.Unit</div>
                     </div>
                 </div>
             }
