@@ -138,7 +138,11 @@
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt Origine" />
-                <RadzenTextBox @bind-Value="Model.Annexes.DepotOrigine" style="width: 100%; display: block;" />
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine" 
+                                Data="@DepotOrigineOptions" 
+                                Placeholder="Sélectionner un dépôt"
+                                AllowClear="true"
+                                style="width: 100%; display: block;" />
             </div>
         </div>
 
