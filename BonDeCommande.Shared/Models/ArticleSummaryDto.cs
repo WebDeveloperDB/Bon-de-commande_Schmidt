@@ -12,5 +12,8 @@ public sealed class ArticleSummaryDto
     public DateTime? AvailableTo { get; set; }
     public string PreparationPost { get; set; } = string.Empty;
     public string? Quantite { get; set; }
+    public string? DepotPourU1 { get; set; }
+    public string? DepotPourU2 { get; set; }
+    public string? DepotOrigine { get; set; }
     public bool IsArchived { get; set; }
 }

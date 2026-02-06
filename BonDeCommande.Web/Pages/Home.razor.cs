@@ -43,6 +43,7 @@ namespace BonDeCommande.Web.Pages
         private int _mobileCurrentPage = 1;
 
         private string? _currentUserWorkPostCharge;
+        private List<WorkPost> _workPosts = new();
 
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
@@ -122,8 +123,6 @@ namespace BonDeCommande.Web.Pages
                 Console.WriteLine($"Error loading user context: {ex.Message}");
             }
 
-            var actingUser = _currentUserWorkPostCharge;
-            // Better: use the username we found earlier!
             string? usernameToSend = null;
             if (AuthenticationStateProvider != null)
             {
@@ -132,6 +131,16 @@ namespace BonDeCommande.Web.Pages
             }
 
             _articles = (await Catalog.GetArticlesAsync(false, false, usernameToSend)).ToList();
+
+            // Charger les WorkPosts pour pouvoir afficher les sites
+            try
+            {
+                _workPosts = (await UserService.GetWorkPostsAsync()).ToList();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading work posts: {ex.Message}");
+            }
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -229,7 +238,9 @@ namespace BonDeCommande.Web.Pages
 
         private void AddToCart(ArticleDto article)
         {
-            Cart.AddArticle(article);
+            var depot = GetArticleDestinationDepot(article);
+            var site = GetArticleDestinationSite(article);
+            Cart.AddArticle(article, depot, site);
         }
 
         private async Task ResetFilters()
@@ -278,6 +289,54 @@ namespace BonDeCommande.Web.Pages
         }
 
 
+
+
+
+        private string GetArticleDestinationDepot(ArticleDto article)
+        {
+            if (article == null) return "-";
+
+            // Logique de priorité pour déterminer le dépôt de destination
+            // (même ordre que dans OrdersController.cs)
+            var depot = article.DepotPourU1
+                     ?? article.DepotPourU2
+                     ?? article.DepotPourU3
+                     ?? article.DepotPourLvr
+                     ?? article.DepotPourCls
+                     ?? article.DepotOrigine;
+
+            // Si le dépôt trouvé est le même que le poste de l'utilisateur,
+            // rediriger vers DepotOrigine (éviter l'auto-commande)
+            if (!string.IsNullOrEmpty(depot) &&
+                !string.IsNullOrEmpty(_currentUserWorkPostCharge) &&
+                depot.Equals(_currentUserWorkPostCharge, StringComparison.OrdinalIgnoreCase))
+            {
+                // Redirection vers DepotOrigine
+                if (!string.IsNullOrEmpty(article.DepotOrigine) &&
+                    !article.DepotOrigine.Equals(_currentUserWorkPostCharge, StringComparison.OrdinalIgnoreCase))
+                {
+                    return article.DepotOrigine;
+                }
+                // Si DepotOrigine est aussi égal au poste utilisateur ou invalide, retourner "-"
+                return "-";
+            }
+
+
+            return depot ?? "-";
+        }
+
+        private string GetArticleDestinationSite(ArticleDto article)
+        {
+            var depot = GetArticleDestinationDepot(article);
+            if (string.IsNullOrEmpty(depot) || depot == "-") return "-";
+
+            // Trouver le WorkPost correspondant au dépôt
+            var workPost = _workPosts.FirstOrDefault(wp =>
+                wp.PostCharge != null &&
+                wp.PostCharge.Equals(depot, StringComparison.OrdinalIgnoreCase));
+
+            return workPost?.Site?.Name ?? "-";
+        }
 
         public void Dispose()
         {

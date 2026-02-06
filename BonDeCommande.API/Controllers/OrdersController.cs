@@ -202,6 +202,32 @@ namespace BonDeCommande.API.Controllers
                     .Where(a => articleIds.Contains(a.Id))
                     .ToListAsync();
 
+                var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
+
+                foreach (var article in articles)
+                {
+                    WorkPost? targetPost = null;
+                    
+                    WorkPost? FindPost(string? name) 
+                    {
+                        if (string.IsNullOrWhiteSpace(name)) return null;
+                        return allWorkPosts.FirstOrDefault(wp => wp.Designation.Equals(name.Trim(), StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    targetPost = FindPost(article.DepotPourU1)
+                              ?? FindPost(article.DepotPourU2)
+                              ?? FindPost(article.DepotPourU3)
+                              ?? FindPost(article.DepotPourLvr)
+                              ?? FindPost(article.DepotPourCls)
+                              ?? FindPost(article.DepotOrigine);
+
+                    if (targetPost != null)
+                    {
+                        article.PreparationPost = targetPost;
+                        article.PreparationPostId = targetPost.Id;
+                    }
+                }
+
                 // Ici c'est la validation critique : on liste les articles qui n'ont pas de "Poste de préparation" associé.
                 // Ce sont eux qui bloquent la commande.
                 var invalidArticles = articles

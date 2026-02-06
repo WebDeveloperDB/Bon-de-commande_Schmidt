@@ -104,14 +104,14 @@
                             </Template>
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Lignes" Width="90px" Sortable="true" TextAlign="TextAlign.Center" />
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Site(s)" Width="140px" Sortable="true">
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Dépôt(s)" Width="220px" Sortable="true">
                             <Template Context="order">
                                 <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-                                    @if (order.Sites != null && order.Sites.Any())
+                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
                                     {
-                                        @foreach (var site in order.Sites)
+                                        @foreach (var post in order.ProductionPosts)
                                         {
-                                            <span class="badge bg-light text-dark border">@site</span>
+                                            <span class="badge bg-light text-dark border">@post</span>
                                         }
                                     }
                                     else
@@ -121,14 +121,14 @@
                                 </div>
                             </Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Poste(s) Prép." Width="220px" Sortable="true">
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Site(s)" Width="140px" Sortable="true">
                             <Template Context="order">
                                 <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                    @if (order.Sites != null && order.Sites.Any())
                                     {
-                                        @foreach (var post in order.ProductionPosts)
+                                        @foreach (var site in order.Sites)
                                         {
-                                            <span class="badge bg-light text-dark border">@post</span>
+                                            <span class="badge bg-light text-dark border">@site</span>
                                         }
                                     }
                                     else
@@ -204,11 +204,11 @@
                                 <span>@order.LineCount</span>
                             </div>
                             <div class="detail-row">
-                                <span class="detail-label">Site(s):</span>
+                                <span class="detail-label">Dépôt(s):</span>
                                 <span>
-                                    @if (order.Sites != null && order.Sites.Any())
+                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
                                     {
-                                        @string.Join(", ", order.Sites)
+                                        @string.Join(", ", order.ProductionPosts)
                                     }
                                     else
                                     {
@@ -217,11 +217,11 @@
                                 </span>
                             </div>
                             <div class="detail-row">
-                                <span class="detail-label">Poste(s):</span>
+                                <span class="detail-label">Site(s):</span>
                                 <span>
-                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                    @if (order.Sites != null && order.Sites.Any())
                                     {
-                                        @string.Join(", ", order.ProductionPosts)
+                                        @string.Join(", ", order.Sites)
                                     }
                                     else
                                     {
@@ -279,6 +279,20 @@
                                 <div class="card-body">
                                     <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
                                     <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
+                                    <p class="mb-1"><strong>Dépôts:</strong></p>
+                                    <div class="mb-2 d-flex flex-wrap gap-1">
+                                        @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                        {
+                                            @foreach (var post in order.ProductionPosts)
+                                            {
+                                                <span class="badge bg-light text-dark border">@post</span>
+                                            }
+                                        }
+                                        else
+                                        {
+                                            <span class="text-muted small">Aucun assigné</span>
+                                        }
+                                    </div>
                                     <p class="mb-1"><strong>Sites:</strong></p>
                                     <div class="mb-2 d-flex flex-wrap gap-1">
                                         @if (order.Sites != null && order.Sites.Any())
@@ -291,20 +305,6 @@
                                         else
                                         {
                                             <span class="text-muted small">Aucun site détecté</span>
-                                        }
-                                    </div>
-                                    <p class="mb-1"><strong>Magasins:</strong></p>
-                                    <div class="mb-2 d-flex flex-wrap gap-1">
-                                        @if (order.ProductionPosts != null && order.ProductionPosts.Any())
-                                        {
-                                            @foreach (var post in order.ProductionPosts)
-                                            {
-                                                <span class="badge bg-light text-dark border">@post</span>
-                                            }
-                                        }
-                                        else
-                                        {
-                                            <span class="text-muted small">Aucun assigné</span>
                                         }
                                     </div>
                                     <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
@@ -457,7 +457,7 @@
     {
         var builder = new System.Text.StringBuilder();
         // UTF-8 BOM, CSV semicolon separated
-        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Poste preparation;Demandeur");
+        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Depot;Demandeur");
 
         foreach (var order in FilteredOrders)
         {

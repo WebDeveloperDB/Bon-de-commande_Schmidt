@@ -95,12 +95,14 @@ public sealed class CartState
         Notify();
     }
 
-    public void AddArticle(ArticleDto article)
+    public void AddArticle(ArticleDto article, string depot, string site)
     {
         var line = _lines.FirstOrDefault(l => l.ArticleId == article.Id);
         if (line != null)
         {
             line.Quantity += 1m;
+            line.DestinationDepot = depot;
+            line.DestinationSite = site;
         }
         else
         {
@@ -110,7 +112,9 @@ public sealed class CartState
                 Reference = article.Reference,
                 Designation = article.Designation,
                 Unit = article.Unit,
-                Quantity = 1m
+                Quantity = 1m,
+                DestinationDepot = depot,
+                DestinationSite = site
             });
         }
 
