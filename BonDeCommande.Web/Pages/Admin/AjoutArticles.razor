@@ -188,15 +188,9 @@
             </div>
             <div class="col-md-4">
                 <RadzenLabel Text="Dépôt Origine" />
-                <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine"
-                                Data="@PreparationPosts"
-                                Change="@(args => OnDepotChanged(args))"
-                                TextProperty="PostCharge"
-                                ValueProperty="PostCharge"
-                                AllowFiltering="true"
-                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                FilterOperator="StringFilterOperator.Contains"
-                                Placeholder="Sélectionner un poste"
+                <RadzenDropDown @bind-Value="Model.Annexes.DepotOrigine" 
+                                Data="@DepotOrigineOptions" 
+                                Placeholder="Sélectionner un dépôt"
                                 AllowClear="true"
                                 style="width: 100%; display: block;" />
             </div>

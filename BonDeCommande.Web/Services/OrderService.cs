@@ -72,10 +72,10 @@ public class OrderService
         {
             var dto = new CartPdfDto
             {
-                Site = _cart.Site,
-                Workstation = _cart.Workstation,
-                RequestedBy = _cart.RequestedBy,
-                PreparationPost = _cart.PreparationPost,
+                Site = _cart.Site ?? string.Empty,
+                Workstation = _cart.Workstation ?? string.Empty,
+                RequestedBy = _cart.RequestedBy ?? string.Empty,
+                PreparationPost = _cart.PreparationPost ?? string.Empty,
                 Comment = _cart.Comment,
                 Lines = _cart.Lines.Select(l => new CartLinePdfDto
                 {
@@ -99,8 +99,8 @@ public class OrderService
 
             if (response.Headers.Contains("X-Warning"))
             {
-                 var warning = response.Headers.GetValues("X-Warning").FirstOrDefault();
-                 return (true, warning ?? "Attention : Vérifiez vos emails.");
+                var warning = response.Headers.GetValues("X-Warning").FirstOrDefault();
+                return (true, warning ?? "Attention : Vérifiez vos emails.");
             }
 
             bool emailSent = response.Headers.Contains("X-Email-Sent-To");

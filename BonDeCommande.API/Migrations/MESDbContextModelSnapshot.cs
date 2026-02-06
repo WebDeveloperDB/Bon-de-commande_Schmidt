@@ -301,6 +301,10 @@ namespace BonDeCommande.API.Migrations
                     b.Property<int?>("PreparationPostId")
                         .HasColumnType("int");
 
+                    b.Property<string>("RequestedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(50)
