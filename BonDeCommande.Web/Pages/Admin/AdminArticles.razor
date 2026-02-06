@@ -498,7 +498,7 @@
     void OpenAjoutArticles()
     {
         DialogService.Open<AjoutArticles>(
-        "",
+        "Ajouter un article",
         new Dictionary<string, object>
         {
 { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }

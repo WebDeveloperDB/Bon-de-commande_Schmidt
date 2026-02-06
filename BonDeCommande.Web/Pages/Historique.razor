@@ -268,11 +268,7 @@
         {
             new StatusOption { Label = "Tous", Value = -1 },
             new StatusOption { Label = "Livre", Value = (int)OrderStatus.Delivered },
-            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled },
-            new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
-            new StatusOption { Label = "En preparation", Value = (int)OrderStatus.Preparing },
-            new StatusOption { Label = "Pret", Value = (int)OrderStatus.Ready },
-            new StatusOption { Label = "Bloque", Value = (int)OrderStatus.Blocked }
+            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled }
         };
 
         try
@@ -309,6 +305,12 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
+        // STRICT FILTER: History only shows completed orders (Delivered or Canceled)
+        if (order.Status != OrderStatus.Delivered && order.Status != OrderStatus.Canceled)
+        {
+            return false;
+        }
+
         if (!string.IsNullOrEmpty(_currentUserName) && 
             !string.Equals(order.RequestedBy, _currentUserName, StringComparison.OrdinalIgnoreCase))
         {
