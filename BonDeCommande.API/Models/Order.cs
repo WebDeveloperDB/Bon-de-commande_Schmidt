@@ -41,6 +41,9 @@ namespace BonDeCommande.API.Models
         [MaxLength(500)]
         public string? Comments { get; set; }
 
+        [MaxLength(100)]
+        public string? RequestedBy { get; set; }
+
         public DateTime? UpdatedAt { get; set; }
 
         public virtual ICollection<OrderLine> OrderLines { get; set; } = new List<OrderLine>();

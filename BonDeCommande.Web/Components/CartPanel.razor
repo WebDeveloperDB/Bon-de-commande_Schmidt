@@ -1,4 +1,4 @@
-@using BonDeCommande.Shared.Models
+Ôªø@using BonDeCommande.Shared.Models
 @inject CartState Cart
 @inject NotificationService Notification
 @inject OrderService Order
@@ -21,7 +21,7 @@
             <span class="cart-stat-value">@Cart.TotalLines</span>
         </div>
         <div class="cart-stat">
-            <span class="cart-stat-label">QuantitÈ</span>
+            <span class="cart-stat-label">Quantit√©</span>
             <span class="cart-stat-value">@Cart.TotalQuantity</span>
         </div>
     </div>
@@ -67,9 +67,15 @@
                 <span>@Cart.Workstation</span>
             </div>
             <div class="cart-metadata-item">
-                <strong>Poste de prÈparation:</strong>
+                <strong>Poste de pr√©paration:</strong>
                 <span>@Cart.PreparationPost</span>
             </div>
+        </div>
+
+        <div class="cart-comment">
+            <label class="mb-2">Demandeur (Obligatoire)</label>
+            <RadzenTextBox @bind-Value="Cart.RequestedBy" Placeholder="Initiales ou Pr√©nom"
+                Style="width: 100%;" />
         </div>
 
         <div class="cart-comment">
@@ -295,6 +301,18 @@
 
     private async Task CreateOrder()
     {
+        if (string.IsNullOrWhiteSpace(Cart.RequestedBy))
+        {
+            Notification.Notify(new NotificationMessage
+            {
+                Severity = NotificationSeverity.Warning,
+                Summary = "Information manquante",
+                Detail = "Veuillez renseigner le champ Demandeur (Initiales ou Pr√©nom).",
+                Duration = 4000
+            });
+            return;
+        }
+
         _isLoading = true;
         StateHasChanged();
 
@@ -311,7 +329,7 @@
                     {
                         Severity = NotificationSeverity.Warning,
                         Summary = "Information",
-                        Detail = "Votre commande est bloquÈe mais a ÈtÈ transmise ‡ l'administrateur.",
+                        Detail = "Votre commande est bloqu√©e mais a √©t√© transmise √† l'administrateur.",
                         Duration = 8000
                     });
 
@@ -333,8 +351,8 @@
             else
             {
                 var severity = string.IsNullOrEmpty(result.ErrorMessage) ? NotificationSeverity.Success : NotificationSeverity.Warning;
-                var summary = severity == NotificationSeverity.Success ? "SuccËs" : "Attention";
-                var message = result.ErrorMessage ?? "Commande envoyÈe avec succËs !";
+                var summary = severity == NotificationSeverity.Success ? "Succ√®s" : "Attention";
+                var message = result.ErrorMessage ?? "Commande envoy√©e avec succ√®s !";
 
                 Notification.Notify(new NotificationMessage
                 {
