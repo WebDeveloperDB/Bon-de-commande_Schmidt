@@ -74,7 +74,7 @@ public class ArticlesController : ControllerBase
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
                     Pdc = a.Pdc,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty),
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (!string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine : (a.Pdc ?? string.Empty)),
                     DepotPourU1 = a.DepotPourU1,
                     UnitePourU1 = a.UnitePourU1,
                     DepotPourU2 = a.DepotPourU2,
@@ -127,7 +127,8 @@ public class ArticlesController : ControllerBase
                     AvailableFrom = a.StartDate,
                     AvailableTo = a.EndDate,
                     Quantite = a.Quantite,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)
+                    DepotOrigine = a.DepotOrigine,
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (!string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine : (a.Pdc ?? string.Empty))
                 })
                 .ToListAsync();
 
@@ -162,10 +163,11 @@ public class ArticlesController : ControllerBase
                     Quantite = a.Quantite,
                     DepotPourU1 = a.DepotPourU1,
                     DepotPourU2 = a.DepotPourU2,
+                    DepotOrigine = a.DepotOrigine,
                     IsArchived = a.IsArchived,
                     PreparationPost = a.Authorizations.Any() 
                         ? string.Join(" - ", a.Authorizations.Select(auth => auth.WorkPost!.Designation)) 
-                        : (a.Pdc ?? string.Empty)
+                        : (!string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine : (a.Pdc ?? string.Empty))
                 })
                 .ToListAsync();
 
