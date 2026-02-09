@@ -99,5 +99,52 @@ namespace BonDeCommande.API.Services
                 throw;
             }
         }
+
+        public async Task SendEmailToMultipleAsync(IEnumerable<string> toEmails, string subject, string body)
+        {
+            var emailList = toEmails.Where(e => !string.IsNullOrEmpty(e) && e.Contains("@")).ToList();
+            if (!emailList.Any())
+            {
+                _logger.LogWarning("SendEmailToMultipleAsync: Aucun email valide fourni.");
+                return;
+            }
+
+            foreach (var email in emailList)
+            {
+                try
+                {
+                    await SendEmailAsync(email, subject, body);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Erreur lors de l'envoi de l'email à {email}", email);
+                    // Continue sending to other recipients
+                }
+            }
+        }
+
+        public async Task SendEmailWithAttachmentToMultipleAsync(IEnumerable<string> toEmails, string subject, string body, byte[] attachment, string fileName)
+        {
+            var emailList = toEmails.Where(e => !string.IsNullOrEmpty(e) && e.Contains("@")).ToList();
+            if (!emailList.Any())
+            {
+                _logger.LogWarning("SendEmailWithAttachmentToMultipleAsync: Aucun email valide fourni.");
+                return;
+            }
+
+            foreach (var email in emailList)
+            {
+                try
+                {
+                    await SendEmailWithAttachmentAsync(email, subject, body, attachment, fileName);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Erreur lors de l'envoi de l'email avec pièce jointe à {email}", email);
+                    // Continue sending to other recipients
+                }
+            }
+        }
     }
 }
+
