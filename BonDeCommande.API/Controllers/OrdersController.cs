@@ -215,6 +215,7 @@ namespace BonDeCommande.API.Controllers
                 // Si on ne le trouve pas (cas improbable mais possible), on prend le premier user de la base par défaut pour éviter de planter.
                 User? user = null;
 
+                if (dto.UserId > 0)
                 {
                     user = await _context.Users.FirstOrDefaultAsync(u => u.Id == dto.UserId);
                     if (user != null)
