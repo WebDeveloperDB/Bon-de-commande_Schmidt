@@ -42,58 +42,24 @@
                         </div>
                     </EmptyTemplate>
                     <Columns>
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="100px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="70px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
                             <Template Context="order">
                                 <RadzenButton Icon="lock_open" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Text" Size="ButtonSize.Medium"
                                     Click="@(() => UnblockOrder(order.OrderNumber))"
                                     Tooltip="Débloquer & Repasser en attente" />
                             </Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="Numéro" Width="140px" Sortable="true" FilterOperator="FilterOperator.Contains" />
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="130px" Sortable="true">
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="N°" Width="130px" Sortable="true" FilterOperator="FilterOperator.Contains" />
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="100px" Sortable="true">
                             <Template Context="order">
                                 @order.CreatedAt.ToString("dd/MM/yyyy")
                             </Template>
                         </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="140px" Sortable="true" FilterOperator="FilterOperator.Contains" />
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Articles" Width="80px" Sortable="true" TextAlign="TextAlign.Center" Filterable="false" />
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Sites" Width="140px" Sortable="false" Filterable="false">
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="120px" Sortable="true" FilterOperator="FilterOperator.Contains" />
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Art." Width="60px" Sortable="true" TextAlign="TextAlign.Center" Filterable="false" />
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Comment" Title="Commentaire" Width="180px" Sortable="false" Filterable="false">
                             <Template Context="order">
-                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-                                    @if (order.Sites != null && order.Sites.Any())
-                                    {
-                                        @foreach (var site in order.Sites)
-                                        {
-                                            <span class="badge bg-light text-dark border">@site</span>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">-</span>
-                                    }
-                                </div>
-                            </Template>
-                        </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Dépôts" Width="160px" Sortable="false" Filterable="false">
-                            <Template Context="order">
-                                <div style="display: flex; flex-wrap: wrap; gap: 4px;">
-                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
-                                    {
-                                        @foreach (var post in order.ProductionPosts)
-                                        {
-                                            <span class="badge bg-light text-dark border">@post</span>
-                                        }
-                                    }
-                                    else
-                                    {
-                                        <span class="text-muted small">-</span>
-                                    }
-                                </div>
-                            </Template>
-                        </RadzenDataGridColumn>
-                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Comment" Title="Commentaire" Width="200px" Sortable="false" Filterable="false">
-                            <Template Context="order">
-                                <span title="@order.Comment">@(string.IsNullOrWhiteSpace(order.Comment) ? "-" : (order.Comment.Length > 30 ? order.Comment.Substring(0, 30) + "..." : order.Comment))</span>
+                                <span title="@order.Comment">@(string.IsNullOrWhiteSpace(order.Comment) ? "-" : (order.Comment.Length > 25 ? order.Comment.Substring(0, 25) + "..." : order.Comment))</span>
                             </Template>
                         </RadzenDataGridColumn>
                     </Columns>
