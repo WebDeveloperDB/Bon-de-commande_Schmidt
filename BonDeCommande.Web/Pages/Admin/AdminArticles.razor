@@ -485,27 +485,29 @@
         StateHasChanged();
     }
 
-    void OpenAjoutArticles()
+    async Task OpenAjoutArticles()
     {
-        DialogService.Open<AjoutArticles>(
-        "Ajouter un article",
-        new Dictionary<string, object>
-        {
-{ "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
-        },
-        new Radzen.DialogOptions
-        {
-            Width = "750px",
-            Height = "auto",
-            Resizable = false,
-            Draggable = false
-        });
-    }
+        var result = await DialogService.OpenAsync<AjoutArticles>(
+            "Ajouter un article",
+            new Dictionary<string, object>
+            {
+               // callback not needed anymore
+            },
+            new Radzen.DialogOptions
+            {
+                Width = "750px",
+                Height = "auto",
+                Resizable = false,
+                Draggable = false
+            });
 
-    async Task CloseDialogAndRefresh()
-    {
-        DialogService.Close();
-        await LoadArticles();
+        if (result is ArticleDto newArticle)
+        {
+            var summary = MapToSummary(newArticle);
+            _allArticlesSource.Insert(0, summary); // Add to top
+            ApplyGridFilter();
+            StateHasChanged();
+        }
     }
 
     private async Task ImportExcel()
@@ -593,12 +595,11 @@
             return;
         }
 
-        DialogService.Open<AjoutArticles>(
+        var result = await DialogService.OpenAsync<AjoutArticles>(
         "Éditer l'article",
         new Dictionary<string, object>
         {
-            { "ArticleToEdit", fullArticle },
-            { "OnClose", EventCallback.Factory.Create(this, CloseDialogAndRefresh) }
+            { "ArticleToEdit", fullArticle }
         },
         new Radzen.DialogOptions
         {
@@ -608,6 +609,39 @@
             Draggable = false
         }
         );
+
+        if (result is ArticleDto updatedArticle)
+        {
+            var summary = MapToSummary(updatedArticle);
+            var index = _allArticlesSource.FindIndex(a => a.Id == updatedArticle.Id);
+            if (index != -1)
+            {
+                _allArticlesSource[index] = summary;
+                ApplyGridFilter();
+                StateHasChanged();
+            }
+        }
+    }
+
+    private ArticleSummaryDto MapToSummary(ArticleDto dto)
+    {
+        return new ArticleSummaryDto
+        {
+            Id = dto.Id,
+            Reference = dto.Reference,
+            Designation = dto.Designation,
+            Unit = dto.Unit,
+            Quantite = dto.Quantite,
+            AvailableFrom = dto.AvailableFrom,
+            AvailableTo = dto.AvailableTo,
+            IsArchived = dto.IsArchived,
+            PreparationPost = dto.PreparationPost ?? string.Empty,
+            Famille = dto.Famille,
+            Pdc = dto.Pdc,
+            DepotPourU1 = dto.DepotPourU1,
+            DepotPourU2 = dto.DepotPourU2,
+            DepotOrigine = dto.DepotOrigine
+        };
     }
 
     private async Task DeleteArticle(int id)
