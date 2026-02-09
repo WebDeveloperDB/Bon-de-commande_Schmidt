@@ -157,11 +157,23 @@
                             <div>
                                 @switch (order.Status)
                                 {
+                                    case OrderStatus.Pending:
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        break;
+                                    case OrderStatus.Preparing:
+                                        <span class="badge bg-info text-dark">En préparation</span>
+                                        break;
+                                    case OrderStatus.Ready:
+                                        <span class="badge bg-primary">Prêt</span>
+                                        break;
                                     case OrderStatus.Delivered:
                                         <span class="badge bg-success">Livré</span>
                                         break;
                                     case OrderStatus.Canceled:
                                         <span class="badge bg-danger">Annulé</span>
+                                        break;
+                                    case OrderStatus.Blocked:
+                                        <span class="badge bg-secondary">Bloqué</span>
                                         break;
                                     default:
                                         <span class="badge bg-light text-dark">@order.Status</span>
@@ -267,8 +279,12 @@
         _statusOptions = new List<StatusOption>
         {
             new StatusOption { Label = "Tous", Value = -1 },
-            new StatusOption { Label = "Livre", Value = (int)OrderStatus.Delivered },
-            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled }
+            new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
+            new StatusOption { Label = "En préparation", Value = (int)OrderStatus.Preparing },
+            new StatusOption { Label = "Prêt", Value = (int)OrderStatus.Ready },
+            new StatusOption { Label = "Livré", Value = (int)OrderStatus.Delivered },
+            new StatusOption { Label = "Annulé", Value = (int)OrderStatus.Canceled },
+            new StatusOption { Label = "Bloqué", Value = (int)OrderStatus.Blocked }
         };
 
         try
@@ -305,11 +321,8 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
-        // STRICT FILTER: History only shows completed orders (Delivered or Canceled)
-        if (order.Status != OrderStatus.Delivered && order.Status != OrderStatus.Canceled)
-        {
-            return false;
-        }
+        // Base filter check
+        // (Removed strict filter that only showed Delivered/Canceled)
 
         if (!string.IsNullOrEmpty(_currentUserName) && 
             !string.Equals(order.RequestedBy, _currentUserName, StringComparison.OrdinalIgnoreCase))
