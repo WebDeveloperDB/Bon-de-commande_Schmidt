@@ -94,7 +94,14 @@
                                         }
                                         @if (isAvailable)
                                         {
-                                            <span class="badge bg-success">Disponible</span>
+                                            @if (IsOutOfStock(article))
+                                            {
+                                                <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success">Disponible</span>
+                                            }
                                         }
                                         else
                                         {
@@ -187,7 +194,14 @@
                                             }
                                             @if (isAvailable)
                                             {
-                                                <span class="badge bg-success">Disponible</span>
+                                                @if (IsOutOfStock(article))
+                                                {
+                                                    <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Disponible</span>
+                                                }
                                             }
                                             else
                                             {
@@ -231,6 +245,17 @@
     
     [Inject]
     public required CatalogService CatalogService { get; set; }
+
+    private static bool IsOutOfStock(ArticleSummaryDto article)
+    {
+        if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+        string rawQty = article.Quantite.Replace(",", ".");
+        if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+        {
+            return qte <= 0;
+        }
+        return false;
+    }
 
     [Inject]
     public required ArticleService ArticleService { get; set; }
