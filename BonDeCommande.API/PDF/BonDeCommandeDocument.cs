@@ -30,19 +30,14 @@ namespace BonDeCommande.API.Pdf
 
         public byte[] GeneratePdf()
         {
-            // Create a MigraDoc document
             Document document = CreateDocument();
 
-            // Create a renderer for the MigraDoc document
             PdfDocumentRenderer renderer = new PdfDocumentRenderer(true);
 
-            // Associate the MigraDoc document with a renderer
             renderer.Document = document;
 
-            // Layout and render document to PDF
             renderer.RenderDocument();
 
-            // Save the document...
             using (MemoryStream stream = new MemoryStream())
             {
                 renderer.PdfDocument.Save(stream);
@@ -52,30 +47,23 @@ namespace BonDeCommande.API.Pdf
 
         private Document CreateDocument()
         {
-            // Create a new MigraDoc document
             Document document = new Document();
             document.Info.Title = "Bon de Commande";
 
-            // Define styles
             DefineStyles(document);
 
-            // Add a section to the document
             Section section = document.AddSection();
 
-            // Page setup
             section.PageSetup.PageFormat = PageFormat.A4;
             section.PageSetup.TopMargin = "1.5cm";
             section.PageSetup.BottomMargin = "1.5cm";
             section.PageSetup.LeftMargin = "1.5cm";
             section.PageSetup.RightMargin = "1.5cm";
 
-            // Add Header
             ComposeHeader(section);
 
-            // Add Content (Table)
             ComposeContent(section);
 
-            // Add Footer
             ComposeFooter(section);
 
             return document;
@@ -83,10 +71,7 @@ namespace BonDeCommande.API.Pdf
 
         private void DefineStyles(Document document)
         {
-            // Get the predefined style 'Normal'.
             Style style = document.Styles["Normal"];
-            // Because all styles are derived from 'Normal', these settings apply to all styles
-            // (unless overridden).
             style.Font.Name = "Arial";
             style.Font.Size = 10;
 
@@ -101,14 +86,11 @@ namespace BonDeCommande.API.Pdf
 
         private void ComposeHeader(Section section)
         {
-            // Top small text
             Paragraph topText = section.AddParagraph("F.BAILLY - modèle du 01/09/10");
             topText.Format.Font.Size = 8;
 
-            // Main Title
             section.AddParagraph("BON DE COMMANDE", "Heading1");
 
-            // Info Table (2 columns)
             Table infoTable = section.AddTable();
             infoTable.Borders.Width = 0;
             
@@ -117,7 +99,6 @@ namespace BonDeCommande.API.Pdf
 
             Row row = infoTable.AddRow();
             
-            // Left Column: Details
             Paragraph p = row.Cells[0].AddParagraph();
             AddLabelValue(p, "Service: ", _data.Site);
             
@@ -135,7 +116,6 @@ namespace BonDeCommande.API.Pdf
             p.Format.SpaceBefore = "0.2cm";
             AddLabelValue(p, "Dest.: ", destValue);
 
-            // Right Column: Dates
             Table dateTable = row.Cells[1].Elements.AddTable();
             dateTable.Borders.Width = 0;
             Column c = dateTable.AddColumn("5cm");
@@ -178,15 +158,13 @@ namespace BonDeCommande.API.Pdf
             table.Borders.Width = 1;
             table.Borders.Color = Colors.Black;
 
-            // Columns definition
-            table.AddColumn("2cm");   // N° Art.
-            table.AddColumn("6cm");   // Désignation
-            table.AddColumn("1.5cm"); // Unité
-            table.AddColumn("3cm");   // Lieu de stockage
-            table.AddColumn("1.75cm"); // Qté cdée
-            table.AddColumn("1.75cm"); // Qté livrée
+            table.AddColumn("2cm"); 
+            table.AddColumn("6cm");
+            table.AddColumn("1.5cm");
+            table.AddColumn("3cm");
+            table.AddColumn("1.75cm");
+            table.AddColumn("1.75cm");
 
-            // Header Row
             Row header = table.AddRow();
             header.HeadingFormat = true;
             header.Shading.Color = Color.Parse("#FCE5CD");
@@ -203,7 +181,6 @@ namespace BonDeCommande.API.Pdf
             header.Cells[4].AddParagraph("Qté cdée");
             header.Cells[5].AddParagraph("Qté livrée");
 
-            // Data Rows
             foreach (var line in _data.Lines)
             {
                 Row row = table.AddRow();
@@ -234,8 +211,6 @@ namespace BonDeCommande.API.Pdf
             footer.Format.Font.Size = 10;
             footer.Format.Alignment = ParagraphAlignment.Center;
             
-            // Date and Page numbers
-            // Since MigraDoc footers can be complex, we can use a table for alignment
             Table footerTable = section.Footers.Primary.AddTable();
             footerTable.AddColumn("8cm");
             footerTable.AddColumn("8cm");
