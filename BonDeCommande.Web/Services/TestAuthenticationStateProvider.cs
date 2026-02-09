@@ -19,34 +19,38 @@ namespace BonDeCommande.Web.Services
             string name = "Pierre Bernard";
             string role = "Administrateur";
             string email = "pierre.bernard@bondecommande.fr";
+            string userId = "1006";
 
             try
             {
-                if (_jsRuntime is IJSInProcessRuntime)
+                var storedName = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", "SimulatedUserName");
+                if (!string.IsNullOrEmpty(storedName))
                 {
-                    var storedName = await _jsRuntime.InvokeAsync<string>("localStorage.getItem", "SimulatedUserName");
-                    var storedRole = await _jsRuntime.InvokeAsync<string>("localStorage.getItem", "SimulatedRole");
+                    name = storedName;
+                    email = $"{name.ToLower().Replace(" ", ".")}@bondecommande.fr";
+                }
 
-                    if (!string.IsNullOrEmpty(storedName))
-                    {
-                        name = storedName;
-                        email = $"{name.ToLower().Replace(" ", ".")}@bondecommande.fr";
-                    }
+                var storedRole = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", "SimulatedRole");
+                if (!string.IsNullOrEmpty(storedRole))
+                {
+                    role = storedRole;
+                }
 
-                    if (!string.IsNullOrEmpty(storedRole))
-                    {
-                        role = storedRole;
-                    }
+                var storedId = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", "SimulatedUserId");
+                if (!string.IsNullOrEmpty(storedId))
+                {
+                    userId = storedId;
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Erreur lors de la récupération de l'utilisateur simulé : {ex.Message}");
+                Console.WriteLine($"[TestAuth] Erreur lors de la récupération de l'utilisateur simulé : {ex.Message}");
             }
 
             var identity = new ClaimsIdentity(new[]
             {
                 new Claim(ClaimTypes.Name, name),
+                new Claim(ClaimTypes.NameIdentifier, userId),
                 new Claim(ClaimTypes.Email, email),
                 new Claim(ClaimTypes.Role, role)
             }, "Test Auth");
