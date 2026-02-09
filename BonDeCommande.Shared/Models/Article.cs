@@ -14,6 +14,13 @@ namespace BonDeCommande.Shared.Models
         public int? PreparationPostId { get; set; }
         public virtual WorkPost? PreparationPost { get; set; }
         public bool IsArchived { get; set; }
+        public string? Pdc { get; set; }
+        public string? DepotPourU1 { get; set; }
+        public string? DepotPourU2 { get; set; }
+        public string? DepotPourU3 { get; set; }
+        public string? DepotPourLvr { get; set; }
+        public string? DepotPourCls { get; set; }
+        public string? DepotOrigine { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
     }

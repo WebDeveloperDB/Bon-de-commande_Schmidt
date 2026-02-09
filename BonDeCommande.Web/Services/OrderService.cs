@@ -73,7 +73,6 @@ public class OrderService
             var dto = new CartPdfDto
             {
                 Site = _cart.Site ?? string.Empty,
-                Workstation = _cart.Workstation ?? string.Empty,
                 RequestedBy = _cart.RequestedBy ?? string.Empty,
                 PreparationPost = _cart.PreparationPost ?? string.Empty,
                 Comment = _cart.Comment,

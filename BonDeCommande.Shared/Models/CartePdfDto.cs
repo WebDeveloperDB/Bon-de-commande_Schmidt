@@ -3,7 +3,6 @@
     public class CartPdfDto
     {
         public string Site { get; set; } = "";
-        public string Workstation { get; set; } = "";
         public string RequestedBy { get; set; } = "";
         public string PreparationPost { get; set; } = "";
         public string? Comment { get; set; }

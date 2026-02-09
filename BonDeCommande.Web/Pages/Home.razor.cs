@@ -141,6 +141,7 @@ namespace BonDeCommande.Web.Pages
             {
                 Console.WriteLine($"Error loading work posts: {ex.Message}");
             }
+
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -287,10 +288,6 @@ namespace BonDeCommande.Web.Pages
             RefreshFilteredArticles();
             _isLoading = false;
         }
-
-
-
-
 
         private string GetArticleDestinationDepot(ArticleDto article)
         {

@@ -50,10 +50,12 @@ namespace BonDeCommande.Web.Pages.Admin
             Familles = await FamillesService.GetFamillesAsync();
             Unites = await UnitesService.GetUnitesAsync();
             PreparationPosts = (await CatalogService.GetWorkPostsAsync())
-                .Select(p => new PrepPostItem { 
-                    Id = p.Id, 
-                    Designation = p.Designation, 
-                    PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge : p.Designation 
+                .Select(p => new PrepPostItem
+                {
+                    Id = p.Id,
+                    Designation = p.Designation,
+                    PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation,
+                    Name = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation
                 })
                 .ToList();
 
@@ -66,7 +68,7 @@ namespace BonDeCommande.Web.Pages.Admin
 
             if (ArticleToEdit != null)
             {
-               
+
                 Model.Reference = ArticleToEdit.Reference;
                 Model.Designation = ArticleToEdit.Designation;
                 Model.Unit = ArticleToEdit.Unit;
@@ -136,12 +138,12 @@ namespace BonDeCommande.Web.Pages.Admin
 
                 if (Model.PreparationPostIds != null && Model.PreparationPostIds.Any())
                 {
-                     var selectedPosts = PreparationPosts.Where(p => Model.PreparationPostIds.Contains(p.Id)).ToList();
-                     foreach(var p in selectedPosts)
-                     {
-                         PreparationPosts.Remove(p);
-                     }
-                     PreparationPosts.InsertRange(0, selectedPosts);
+                    var selectedPosts = PreparationPosts.Where(p => Model.PreparationPostIds.Contains(p.Id)).ToList();
+                    foreach (var p in selectedPosts)
+                    {
+                        PreparationPosts.Remove(p);
+                    }
+                    PreparationPosts.InsertRange(0, selectedPosts);
                 }
             }
         }
@@ -165,7 +167,7 @@ namespace BonDeCommande.Web.Pages.Admin
         protected void OnPermanentChanged(bool value)
         {
             Model.Permanent = value;
-    
+
             if (value)
             {
                 Model.AvailableFrom = null;
@@ -194,7 +196,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     PreparationPostIds = Model.PreparationPostIds?.ToList() ?? new List<int>(),
                     AvailableFrom = Model.Permanent ? null : Model.AvailableFrom,
                     AvailableTo = Model.Permanent ? null : Model.AvailableTo,
-             
+
                     // Données annexes - Dépôts
                     DepotPourU1 = Model.Annexes.DepotPourU1,
                     DepotPourU2 = Model.Annexes.DepotPourU2,
@@ -202,14 +204,14 @@ namespace BonDeCommande.Web.Pages.Admin
                     DepotPourLvr = Model.Annexes.DepotPourLvr,
                     DepotPourCls = Model.Annexes.DepotPourCls,
                     DepotOrigine = Model.Annexes.DepotOrigine,
-                    
+
                     // Données annexes - Unités
                     UnitePourU1 = Model.Annexes.UnitePourU1,
                     UnitePourU2 = Model.Annexes.UnitePourU2,
                     UnitePourU3 = Model.Annexes.UnitePourU3,
                     UnitePourCls = Model.Annexes.UnitePourCls,
                     UniteDepotOrigine = Model.Annexes.UniteDepotOrigine,
-                    
+
                     // Données annexes - Lieux de stockage
                     LieuStockageU1 = Model.Annexes.LieuStockageU1,
                     LieuStockageU2 = Model.Annexes.LieuStockageU2,
@@ -218,7 +220,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     LieuStockageLvrQuinc = Model.Annexes.LieuStockageLvrQuinc,
                     LieuStockageCls = Model.Annexes.LieuStockageCls,
                     LieuStockageDepotOrigine = Model.Annexes.LieuStockageDepotOrigine,
-                    
+
                     // Données annexes - Autres
                     StatutArticle1 = Model.Annexes.StatutArticle1,
                     DebutValidite1 = Model.Annexes.DebutValidite1,
