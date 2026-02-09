@@ -29,6 +29,38 @@ namespace BonDeCommande.API.Controllers
             _emailService = emailService;
         }
 
+        /// <summary>
+        /// Récupère les emails de tous les administrateurs actifs
+        /// </summary>
+        private async Task<List<string>> GetAdminEmailsAsync()
+        {
+            // Filtrer par le nom du rôle "Administrateur" au lieu de l'ID
+            var adminEmails = await _context.Users
+                .Include(u => u.Role)
+                .Where(u => u.Role != null && 
+                           u.Role.Name.ToLower().Contains("admin") &&
+                           u.IsActive && 
+                           !string.IsNullOrEmpty(u.Email) && 
+                           u.Email.Contains("@"))
+                .Select(u => u.Email)
+                .ToListAsync();
+
+            Console.WriteLine($"[DEBUG] GetAdminEmailsAsync: {adminEmails.Count} admin(s) trouvé(s).");
+            foreach (var email in adminEmails)
+            {
+                Console.WriteLine($"[DEBUG] Admin email: {email}");
+            }
+
+            // Fallback sur l'email par défaut si aucun admin n'est trouvé
+            if (!adminEmails.Any())
+            {
+                Console.WriteLine("[WARNING] Aucun admin trouvé en base, utilisation de l'email par défaut.");
+                adminEmails.Add("pourcommandesss@gmail.com");
+            }
+
+            return adminEmails;
+        }
+
         [HttpGet]
         [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<OrderSummaryDto>>> Get()
@@ -277,8 +309,8 @@ namespace BonDeCommande.API.Controllers
                     _context.Orders.Add(blockedOrder);
                     await _context.SaveChangesAsync();
 
-                    // ALERTE ADMIN : On envoie un mail pour prévenir qu'une commande est bloquée.
-                    var adminEmail = "pourcommandesss@gmail.com";
+                    // ALERTE ADMIN : On envoie un mail à tous les admins pour prévenir qu'une commande est bloquée.
+                    var adminEmails = await GetAdminEmailsAsync();
                     var subject = $"ALERTE : Commande bloquée {blockedOrder.OrderNumber}";
                     var body = $@"
                         <h3>Une commande a été bloquée</h3>
@@ -290,7 +322,8 @@ namespace BonDeCommande.API.Controllers
                         <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/articles?showBlocked=true'>Gérer les commandes bloquées</a></p>
                     ";
 
-                    await _emailService.SendEmailAsync(adminEmail, subject, body);
+                    await _emailService.SendEmailToMultipleAsync(adminEmails, subject, body);
+                    Console.WriteLine($"[INFO] Email d'alerte commande bloquée envoyé à {adminEmails.Count} admin(s): {string.Join(", ", adminEmails)}");
 
                     if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
                     {
@@ -453,7 +486,7 @@ namespace BonDeCommande.API.Controllers
                     if (!groupLines.Any()) continue;
 
                     var postName = post.Designation ?? "Inconnu";
-                    var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+                    var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : (await GetAdminEmailsAsync()).FirstOrDefault() ?? "pourcommandesss@gmail.com";
 
                     // Populate Location for each line (Specific to this split post's site)
                     foreach (var line in groupLines)
@@ -691,13 +724,15 @@ namespace BonDeCommande.API.Controllers
                 {
                     Console.WriteLine($"[WARNING] Aucun poste de préparation pour {order.OrderNumber}. Email admin.");
                     var fullDoc = new BonDeCommandeDocument(dto);
-                    await _emailService.SendEmailWithAttachmentAsync(
-                        "pourcommandesss@gmail.com",
+                    var adminEmails = await GetAdminEmailsAsync();
+                    await _emailService.SendEmailWithAttachmentToMultipleAsync(
+                        adminEmails,
                         $"[ADMIN] Déblocage {order.OrderNumber}",
                         "Déblocage effectué mais aucun poste de préparation trouvé.",
                         fullDoc.GeneratePdf(),
                         $"commande_{order.OrderNumber}.pdf"
                     );
+                    Console.WriteLine($"[INFO] Email de déblocage envoyé à {adminEmails.Count} admin(s): {string.Join(", ", adminEmails)}");
                 }
                 else
                 {
@@ -758,7 +793,7 @@ namespace BonDeCommande.API.Controllers
         private async Task SendSplitOrderEmail(string orderNumber, DateTime createdAt, WorkPost post, List<CartLinePdfDto> lines, CartPdfDto baseDto, string subjectPrefix, string body)
         {
             var postName = post.Designation ?? "Inconnu";
-            var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+            var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : (await GetAdminEmailsAsync()).FirstOrDefault() ?? "pourcommandesss@gmail.com";
 
             var splitDto = new CartPdfDto
             {
