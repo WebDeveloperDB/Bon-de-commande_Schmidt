@@ -39,9 +39,12 @@
                     <RadzenTextBox Value="@_searchText"
                         ValueChanged="@(value => { _searchText = value; RefreshFilteredArticles(); })"
                         Placeholder="Rechercher reference ou designation" Style="width: 320px" />
-                    <RadzenCheckBox TValue="bool" Value="@_onlyAvailable"
-                        ValueChanged="@(value => { _onlyAvailable = value; RefreshFilteredArticles(); })" />
-                    <span>Disponibles uniquement</span>
+                    @if (_isAdmin)
+                    {
+                        <RadzenCheckBox TValue="bool" Value="@_onlyAvailable"
+                            ValueChanged="@(value => { _onlyAvailable = value; RefreshFilteredArticles(); })" />
+                        <span>Disponibles uniquement</span>
+                    }
                     <RadzenButton Text="Reinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
                         Click="ResetFilters" />
                 </div>

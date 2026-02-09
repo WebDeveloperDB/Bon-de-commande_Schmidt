@@ -41,6 +41,7 @@ namespace BonDeCommande.Web.Pages
         private bool _showCartPanel = false;
         private int _mobilePageSize = 10;
         private int _mobileCurrentPage = 1;
+        private bool _isAdmin = false;
 
         private string? _currentUserWorkPostCharge;
         private List<WorkPost> _workPosts = new();
@@ -112,6 +113,7 @@ namespace BonDeCommande.Web.Pages
                             if (currentUser.Role != null &&
                                 currentUser.Role.Name.Contains("Admin", StringComparison.OrdinalIgnoreCase))
                             {
+                                _isAdmin = true;
                                 _onlyAvailable = false;
                             }
                         }
