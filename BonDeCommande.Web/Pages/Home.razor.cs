@@ -85,7 +85,6 @@ namespace BonDeCommande.Web.Pages
                 if (userPrincipal.Identity != null && userPrincipal.Identity.IsAuthenticated)
                 {
                     var userName = userPrincipal.Identity.Name;
-                    Console.WriteLine($"[Home AUTH] Connected user: {userName}");
 
                     if (!string.IsNullOrEmpty(userName))
                     {

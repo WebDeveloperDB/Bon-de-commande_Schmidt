@@ -41,8 +41,6 @@ namespace BonDeCommande.Web.Services
                 {
                     userId = storedId;
                 }
-                
-                Console.WriteLine($"[TestAuth] Identité : {name} (ID: {userId}, Rôle: {role})");
             }
             catch (Exception ex)
             {
