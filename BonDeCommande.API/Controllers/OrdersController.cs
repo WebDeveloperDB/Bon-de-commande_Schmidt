@@ -84,6 +84,7 @@ namespace BonDeCommande.API.Controllers
                     CreatedAt = o.CreatedDate,
                     Status = MapStatus(o.Status),
                     LineCount = o.OrderLines.Count,
+                    UserId = o.UserId,
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                     PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = !string.IsNullOrEmpty(o.RequestedBy) ? o.RequestedBy : (o.User != null ? o.User.Name : "Inconnu"),
@@ -212,9 +213,29 @@ namespace BonDeCommande.API.Controllers
             {
                 // On récupère l'utilisateur qui fait la demande.
                 // Si on ne le trouve pas (cas improbable mais possible), on prend le premier user de la base par défaut pour éviter de planter.
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
+                User? user = null;
+
+                if (dto.UserId > 0)
+                {
+                    user = await _context.Users.FirstOrDefaultAsync(u => u.Id == dto.UserId);
+                    if (user != null)
+                    {
+                        Console.WriteLine($"[INFO] Utilisateur trouvé par ID ({dto.UserId}) : {user.Name}");
+                    }
+                }
+
+                if (user == null && !string.IsNullOrEmpty(dto.RequestedBy))
+                {
+                    user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
+                    if (user != null)
+                    {
+                         Console.WriteLine($"[INFO] Utilisateur trouvé par Nom ({dto.RequestedBy}) : {user.Name} (ID: {user.Id})");
+                    }
+                }
+
                 if (user == null)
                 {
+                    Console.WriteLine("[WARNING] Aucun utilisateur trouvé par ID ou Nom. Utilisation du premier user par défaut.");
                     user = await _context.Users.FirstOrDefaultAsync() ?? throw new Exception("Aucun utilisateur trouvé en base");
                 }
 
@@ -601,6 +622,7 @@ namespace BonDeCommande.API.Controllers
                     CreatedAt = o.CreatedDate,
                     Status = o.Status.Contains("Bloqu", StringComparison.OrdinalIgnoreCase) ? OrderStatus.Blocked : MapStatus(o.Status),
                     LineCount = o.OrderLines.Count,
+                    UserId = o.UserId,
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                     PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = !string.IsNullOrEmpty(o.RequestedBy) ? o.RequestedBy : (o.User != null ? o.User.Name : "Inconnu"),

@@ -184,8 +184,8 @@
                 fullArticle.DepotPourU3 = item.U3;
                 fullArticle.Pdc = item.Pdc;
 
-                var result = await CatalogService.UpdateArticleAsync(fullArticle);
-                if (!result.Success)
+                var (success, _, _) = await CatalogService.UpdateArticleAsync(fullArticle);
+                if (!success)
                 {
                     NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de mettre à jour l'article {item.Line.Article?.Reference}");
                     isLoading = false;

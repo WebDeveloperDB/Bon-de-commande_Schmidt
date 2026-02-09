@@ -122,35 +122,77 @@ public sealed class CatalogService
             return (false, ex.Message);
         }
     }
-    public async Task<(bool Success, string Message)> CreateArticleAsync(ArticleDto article)
+    public async Task<(bool Success, string Message, ArticleDto? Article)> CreateArticleAsync(ArticleDto article)
     {
         try
         {
             var response = await _http.PostAsJsonAsync("api/articles", article);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var createdArticle = await response.Content.ReadFromJsonAsync<ArticleDto>();
+                if (createdArticle != null)
+                {
+                    // Update Cache if valid
+                    if (_cachedArticles != null)
+                    {
+                        _cachedArticles.Add(createdArticle);
+                    }
+                    if (_cachedSummaries != null)
+                    {
+                        _cachedSummaries.Add(MapToSummary(createdArticle));
+                    }
+                }
+                return (true, "Article créé avec succès !", createdArticle);
+            }
+
             var contentStr = await response.Content.ReadAsStringAsync();
-            if (response.IsSuccessStatusCode) { _cachedArticles = null; _cachedSummaries = null; } // Invalidate cache
-            return (response.IsSuccessStatusCode, contentStr);
+            return (false, contentStr, null);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Erreur création article: {ex.Message}");
-            return (false, ex.Message);
+            return (false, ex.Message, null);
         }
     }
 
-    public async Task<(bool Success, string Message)> UpdateArticleAsync(ArticleDto article)
+    public async Task<(bool Success, string Message, ArticleDto? Article)> UpdateArticleAsync(ArticleDto article)
     {
         try
         {
             var response = await _http.PutAsJsonAsync($"api/articles/{article.Id}", article);
+
+            if (response.IsSuccessStatusCode)
+            {
+                var updatedArticle = await response.Content.ReadFromJsonAsync<ArticleDto>();
+                if (updatedArticle != null)
+                {
+                    // Update cache manually
+                    if (_cachedArticles != null)
+                    {
+                        var index = _cachedArticles.FindIndex(a => a.Id == updatedArticle.Id);
+                        if (index != -1) _cachedArticles[index] = updatedArticle;
+                        else _cachedArticles.Add(updatedArticle);
+                    }
+
+                    if (_cachedSummaries != null)
+                    {
+                        var summary = MapToSummary(updatedArticle);
+                        var index = _cachedSummaries.FindIndex(a => a.Id == updatedArticle.Id);
+                        if (index != -1) _cachedSummaries[index] = summary;
+                        else _cachedSummaries.Add(summary);
+                    }
+                }
+                return (true, "Article mis à jour avec succès !", updatedArticle);
+            }
+
             var contentStr = await response.Content.ReadAsStringAsync();
-            if (response.IsSuccessStatusCode) { _cachedArticles = null; _cachedSummaries = null; } // Invalidate cache
-            return (response.IsSuccessStatusCode, contentStr);
+            return (false, contentStr, null);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Erreur mise à jour article: {ex.Message}");
-            return (false, ex.Message);
+            return (false, ex.Message, null);
         }
     }
     public async Task<bool> DeleteArticleAsync(int id)
@@ -158,7 +200,18 @@ public sealed class CatalogService
         try
         {
             var response = await _http.DeleteAsync($"api/articles/{id}");
-            if (response.IsSuccessStatusCode) { _cachedArticles = null; _cachedSummaries = null; } // Invalidate cache
+            if (response.IsSuccessStatusCode)
+            {
+                // Update cache manually
+                if (_cachedArticles != null)
+                {
+                    _cachedArticles.RemoveAll(a => a.Id == id);
+                }
+                if (_cachedSummaries != null)
+                {
+                    _cachedSummaries.RemoveAll(a => a.Id == id);
+                }
+            }
             return response.IsSuccessStatusCode;
         }
         catch
@@ -171,4 +224,24 @@ public sealed class CatalogService
         return await _http.GetFromJsonAsync<List<WorkPost>>("api/WorkPosts") ?? new List<WorkPost>();
     }
 
+    private ArticleSummaryDto MapToSummary(ArticleDto dto)
+    {
+        return new ArticleSummaryDto
+        {
+            Id = dto.Id,
+            Reference = dto.Reference,
+            Designation = dto.Designation,
+            Unit = dto.Unit,
+            Quantite = dto.Quantite,
+            AvailableFrom = dto.AvailableFrom,
+            AvailableTo = dto.AvailableTo,
+            IsArchived = dto.IsArchived,
+            PreparationPost = dto.PreparationPost ?? string.Empty,
+            Famille = dto.Famille,
+            Pdc = dto.Pdc,
+            DepotPourU1 = dto.DepotPourU1,
+            DepotPourU2 = dto.DepotPourU2,
+            DepotOrigine = dto.DepotOrigine
+        };
+    }
 }

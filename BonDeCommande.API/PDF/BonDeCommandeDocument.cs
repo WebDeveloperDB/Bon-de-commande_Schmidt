@@ -1,12 +1,14 @@
 ﻿using System.Linq;
-using QuestPDF.Fluent;
-using QuestPDF.Helpers;
-using QuestPDF.Infrastructure;
+using MigraDoc.DocumentObjectModel;
+using MigraDoc.DocumentObjectModel.Tables;
+using MigraDoc.Rendering;
 using BonDeCommande.Shared.Models;
+using PdfSharp.Pdf;
+using Colors = MigraDoc.DocumentObjectModel.Colors;
 
 namespace BonDeCommande.API.Pdf
 {
-    public class BonDeCommandeDocument : IDocument
+    public class BonDeCommandeDocument
     {
         private readonly CartPdfDto _data;
         private readonly DateTime _generationDate;
@@ -26,125 +28,203 @@ namespace BonDeCommande.API.Pdf
             _generationDate = data.CreatedAt ?? DateTime.Now;
         }
 
-        public DocumentMetadata GetMetadata() => DocumentMetadata.Default;
-
-        public void Compose(IDocumentContainer container)
-        {
-            container.Page(page =>
-            {
-                page.DefaultTextStyle(x => x.FontFamily("Arial"));
-                page.Margin(30);
-                page.Header().Element(Header);
-                page.Content().Element(Content);
-                page.Footer().Element(Footer);
-            });
-        }
-
-        private void Header(IContainer container)
-        {
-            container.Column(col =>
-            {
-                col.Item().Text("F.BAILLY - modèle du 01/09/10").FontSize(8);
-
-                col.Item().AlignCenter().Text("BON DE COMMANDE")
-                    .FontSize(24).Bold().Italic();
-
-                col.Item().PaddingTop(20).Row(row =>
-                {
-                    row.RelativeItem().Column(infoCol =>
-                    {
-                        infoCol.Item().Text(t => { t.Span("Service: ").Bold().Underline(); t.Span(_data.Site); });
-                        infoCol.Item().Text(t => { t.Span("UET: ").Bold().Underline(); t.Span(""); });
-                        infoCol.Item().Text(t => { t.Span("Demandeur: ").Bold().Underline(); t.Span(_data.RequestedBy); });
-
-                        var destLabel = "Dest.: ";
-                        var destValue = (_data.ProductionPosts != null && _data.ProductionPosts.Any())
-                            ? string.Join(", ", _data.ProductionPosts)
-                            : _data.PreparationPost;
-
-                        infoCol.Item().PaddingTop(5).Text(t => { t.Span(destLabel).Bold().Underline(); t.Span(destValue); });
-                    });
-
-                    row.ConstantItem(150).Column(dateCol =>
-                    {
-                        dateCol.Item().Text("Date de recommande");
-                        dateCol.Item().Border(2).Background(Colors.White).Padding(5).AlignCenter().Text($"{_generationDate:dd/MM/yyyy} {_generationDate:HH:mm:ss}").Bold();
-
-                        dateCol.Item().PaddingTop(5).Text("Date de livraison");
-                        dateCol.Item().Border(2).Background(Colors.White).Padding(5).ShowOnce().Height(25);
-                    });
-                });
-            });
-        }
-
-        private void Content(IContainer container)
-        {
-            container.PaddingTop(20).Column(col =>
-            {
-                col.Item().Table(table =>
-                {
-                    table.ColumnsDefinition(columns =>
-                    {
-                        columns.ConstantColumn(60);
-                        columns.RelativeColumn();
-                        columns.ConstantColumn(60);
-                        columns.ConstantColumn(80);
-                        columns.ConstantColumn(60);
-                        columns.ConstantColumn(60);
-                    });
-
-                    table.Header(header =>
-                    {
-                        static IContainer Style(IContainer container) => container.Border(2).Background("#FCE5CD").AlignCenter().AlignMiddle();
-
-                        header.Cell().Element(Style).Text("N° Art.").Bold();
-                        header.Cell().Element(Style).Text("Désignation").Bold();
-                        header.Cell().Element(Style).Text("Unité").Bold();
-                        header.Cell().Element(Style).Text("Lieu de\nstockage").Bold();
-                        header.Cell().Element(Style).Text("Qté cdée").Bold();
-                        header.Cell().Element(Style).Text("Qté livrée").Bold();
-                    });
-
-                    foreach (var line in _data.Lines)
-                    {
-                        static IContainer CellStyle(IContainer container) => container.Border(1).Padding(2).AlignMiddle();
-
-                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Reference ?? "");
-                        table.Cell().Element(CellStyle).AlignLeft().Text(line.Designation ?? "");
-                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Unit ?? "");
-                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Location ?? "");
-                        table.Cell().Element(CellStyle).AlignCenter().Text(line.Quantity.ToString("0.##"));
-                        table.Cell().Element(CellStyle).Text("");
-                    }
-                });
-
-                if (!string.IsNullOrWhiteSpace(_data.Comment))
-                {
-                    col.Item().PaddingTop(15).Text($"Commentaire : {_data.Comment}").Italic();
-                }
-            });
-        }
-
-        private void Footer(IContainer container)
-        {
-            container.Row(row =>
-            {
-                row.RelativeItem().AlignCenter().Text(_generationDate.ToString("dd/MM/yyyy"));
-                row.RelativeItem().AlignRight().Text(x =>
-                {
-                    x.Span("Page ");
-                    x.CurrentPageNumber();
-                    x.Span("/");
-                    x.TotalPages();
-                });
-            });
-        }
-
         public byte[] GeneratePdf()
         {
-            return Document
-                .Create(container => Compose(container))
-                .GeneratePdf();
+            Document document = CreateDocument();
+
+            PdfDocumentRenderer renderer = new PdfDocumentRenderer(true);
+
+            renderer.Document = document;
+
+            renderer.RenderDocument();
+
+            using (MemoryStream stream = new MemoryStream())
+            {
+                renderer.PdfDocument.Save(stream);
+                return stream.ToArray();
+            }
+        }
+
+        private Document CreateDocument()
+        {
+            Document document = new Document();
+            document.Info.Title = "Bon de Commande";
+
+            DefineStyles(document);
+
+            Section section = document.AddSection();
+
+            section.PageSetup.PageFormat = PageFormat.A4;
+            section.PageSetup.TopMargin = "1.5cm";
+            section.PageSetup.BottomMargin = "1.5cm";
+            section.PageSetup.LeftMargin = "1.5cm";
+            section.PageSetup.RightMargin = "1.5cm";
+
+            ComposeHeader(section);
+
+            ComposeContent(section);
+
+            ComposeFooter(section);
+
+            return document;
+        }
+
+        private void DefineStyles(Document document)
+        {
+            Style style = document.Styles["Normal"];
+            style.Font.Name = "Arial";
+            style.Font.Size = 10;
+
+            style = document.Styles["Heading1"];
+            style.Font.Size = 24;
+            style.Font.Bold = true;
+            style.Font.Italic = true;
+            style.ParagraphFormat.Alignment = ParagraphAlignment.Center;
+            style.ParagraphFormat.SpaceBefore = "0.5cm";
+            style.ParagraphFormat.SpaceAfter = "0.5cm";
+        }
+
+        private void ComposeHeader(Section section)
+        {
+            Paragraph topText = section.AddParagraph("F.BAILLY - modèle du 01/09/10");
+            topText.Format.Font.Size = 8;
+
+            section.AddParagraph("BON DE COMMANDE", "Heading1");
+
+            Table infoTable = section.AddTable();
+            infoTable.Borders.Width = 0;
+            
+            Column leftCol = infoTable.AddColumn("11cm");
+            Column rightCol = infoTable.AddColumn("5cm");
+
+            Row row = infoTable.AddRow();
+            
+            Paragraph p = row.Cells[0].AddParagraph();
+            AddLabelValue(p, "Service: ", _data.Site);
+            
+            p = row.Cells[0].AddParagraph();
+            AddLabelValue(p, "UET: ", "");
+            
+            p = row.Cells[0].AddParagraph();
+            AddLabelValue(p, "Demandeur: ", _data.RequestedBy);
+
+            var destValue = (_data.ProductionPosts != null && _data.ProductionPosts.Any())
+                ? string.Join(", ", _data.ProductionPosts)
+                : _data.PreparationPost;
+            
+            p = row.Cells[0].AddParagraph();
+            p.Format.SpaceBefore = "0.2cm";
+            AddLabelValue(p, "Dest.: ", destValue);
+
+            Table dateTable = row.Cells[1].Elements.AddTable();
+            dateTable.Borders.Width = 0;
+            Column c = dateTable.AddColumn("5cm");
+
+            Row r = dateTable.AddRow();
+            r.Cells[0].AddParagraph("Date de recommande");
+            
+            r = dateTable.AddRow();
+            var cell = r.Cells[0];
+            cell.Borders.Width = 2;
+            var cp = cell.AddParagraph($"{_generationDate:dd/MM/yyyy} {_generationDate:HH:mm:ss}");
+            cp.Format.Alignment = ParagraphAlignment.Center;
+            cp.Format.Font.Bold = true;
+            cp.Format.SpaceBefore = "2pt";
+            cp.Format.SpaceAfter = "2pt";
+
+            r = dateTable.AddRow();
+            r.Cells[0].AddParagraph("Date de livraison").Format.SpaceBefore = "5pt";
+
+            r = dateTable.AddRow();
+            r.Height = "25pt";
+            r.Cells[0].Borders.Width = 2;
+
+        }
+
+        private void AddLabelValue(Paragraph p, string label, string value)
+        {
+            FormattedText ft = p.AddFormattedText(label);
+            ft.Bold = true;
+            ft.Underline = Underline.Single;
+            p.AddText(value);
+        }
+
+        private void ComposeContent(Section section)
+        {
+            Paragraph p = section.AddParagraph();
+            p.Format.SpaceBefore = "0.5cm";
+
+            Table table = section.AddTable();
+            table.Borders.Width = 1;
+            table.Borders.Color = Colors.Black;
+
+            table.AddColumn("2cm"); 
+            table.AddColumn("6cm");
+            table.AddColumn("1.5cm");
+            table.AddColumn("3cm");
+            table.AddColumn("1.75cm");
+            table.AddColumn("1.75cm");
+
+            Row header = table.AddRow();
+            header.HeadingFormat = true;
+            header.Shading.Color = Color.Parse("#FCE5CD");
+            header.Borders.Width = 1.5;
+            header.Format.Alignment = ParagraphAlignment.Center;
+            header.Format.Font.Bold = true;
+            header.VerticalAlignment = VerticalAlignment.Center;
+            header.Height = "1cm";
+
+            header.Cells[0].AddParagraph("N° Art.");
+            header.Cells[1].AddParagraph("Désignation");
+            header.Cells[2].AddParagraph("Unité");
+            header.Cells[3].AddParagraph("Lieu de\nstockage");
+            header.Cells[4].AddParagraph("Qté cdée");
+            header.Cells[5].AddParagraph("Qté livrée");
+
+            foreach (var line in _data.Lines)
+            {
+                Row row = table.AddRow();
+                row.VerticalAlignment = VerticalAlignment.Center;
+                row.Height = "0.6cm";
+                row.Format.Alignment = ParagraphAlignment.Center;
+
+                row.Cells[0].AddParagraph(line.Reference ?? "");
+                row.Cells[1].AddParagraph(line.Designation ?? "").Format.Alignment = ParagraphAlignment.Left;
+                row.Cells[2].AddParagraph(line.Unit ?? "");
+                row.Cells[3].AddParagraph(line.Location ?? "");
+                row.Cells[4].AddParagraph(line.Quantity.ToString("0.##"));
+                row.Cells[5].AddParagraph("");
+            }
+
+            if (!string.IsNullOrWhiteSpace(_data.Comment))
+            {
+                Paragraph comment = section.AddParagraph();
+                comment.Format.SpaceBefore = "0.4cm";
+                comment.Format.Font.Italic = true;
+                comment.AddText($"Commentaire : {_data.Comment}");
+            }
+        }
+
+        private void ComposeFooter(Section section)
+        {
+            Paragraph footer = section.Footers.Primary.AddParagraph();
+            footer.Format.Font.Size = 10;
+            footer.Format.Alignment = ParagraphAlignment.Center;
+            
+            Table footerTable = section.Footers.Primary.AddTable();
+            footerTable.AddColumn("8cm");
+            footerTable.AddColumn("8cm");
+            
+            Row row = footerTable.AddRow();
+            row.Cells[0].AddParagraph(_generationDate.ToString("dd/MM/yyyy"));
+            row.Cells[0].Format.Alignment = ParagraphAlignment.Left;
+            
+            Paragraph p = row.Cells[1].AddParagraph();
+            p.Format.Alignment = ParagraphAlignment.Right;
+            p.AddText("Page ");
+            p.AddPageField();
+            p.AddText("/");
+            p.AddNumPagesField();
         }
     }
 }

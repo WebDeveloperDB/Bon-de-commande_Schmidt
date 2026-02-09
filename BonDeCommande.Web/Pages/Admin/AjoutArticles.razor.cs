@@ -175,7 +175,7 @@ namespace BonDeCommande.Web.Pages.Admin
             }
         }
 
-        protected void Cancel() => OnClose.InvokeAsync();
+        protected void Cancel() => DialogService.Close(null);
         protected bool ShowExtraFields { get; set; } = false;
 
 
@@ -226,18 +226,18 @@ namespace BonDeCommande.Web.Pages.Admin
                     DebutValidite1 = Model.Annexes.DebutValidite1,
                     Commentaires = Model.Annexes.Commentaires
                 };
-                var result = ArticleToEdit != null
+                var (success, message, savedArticle) = ArticleToEdit != null
                     ? await CatalogService.UpdateArticleAsync(article)
                     : await CatalogService.CreateArticleAsync(article);
 
-                if (result.Success)
+                if (success)
                 {
                     NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article enregistré !");
-                    await OnClose.InvokeAsync();
+                    DialogService.Close(savedArticle);
                 }
                 else
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", message);
                 }
             }
             catch (Exception ex)

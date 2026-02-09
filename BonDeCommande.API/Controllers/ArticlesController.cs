@@ -148,12 +148,12 @@ public class ArticlesController : ControllerBase
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
                     Pdc = a.Pdc,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation 
-                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1 
-                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2 
-                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3 
-                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls 
-                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine 
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation
+                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1
+                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2
+                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3
+                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls
+                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine
                         : (a.Pdc ?? string.Empty),
                     DepotPourU1 = a.DepotPourU1,
                     UnitePourU1 = a.UnitePourU1,
@@ -208,12 +208,12 @@ public class ArticlesController : ControllerBase
                     AvailableTo = a.EndDate,
                     Quantite = a.Quantite,
                     DepotOrigine = a.DepotOrigine,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation 
-                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1 
-                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2 
-                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3 
-                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls 
-                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine 
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation
+                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1
+                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2
+                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3
+                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls
+                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine
                         : (a.Pdc ?? string.Empty),
                 })
                 .ToListAsync();
@@ -327,12 +327,12 @@ public class ArticlesController : ControllerBase
                 DebutValidite2 = a.DebutValidite2,
                 IsArchived = a.IsArchived,
                 PreparationPostId = a.PreparationPostId,
-                PreparationPost = a.PreparationPost?.Designation 
-                    ?? a.DepotPourU1 
-                    ?? a.DepotPourU2 
-                    ?? a.DepotPourU3 
-                    ?? a.DepotPourCls 
-                    ?? a.DepotOrigine 
+                PreparationPost = a.PreparationPost?.Designation
+                    ?? a.DepotPourU1
+                    ?? a.DepotPourU2
+                    ?? a.DepotPourU3
+                    ?? a.DepotPourCls
+                    ?? a.DepotOrigine
                     ?? (a.Pdc ?? string.Empty),
                 FamilleId = a.FamilleId,
                 UniteId = a.UniteId,
@@ -760,7 +760,7 @@ public class ArticlesController : ControllerBase
                     string origText = GetValueRobustInternal(row, nk, _origDepotKeys);
 
                     var validWorkPosts = new List<WorkPost>();
-                    
+
                     void ResolvePosts(string? text)
                     {
                         if (string.IsNullOrWhiteSpace(text)) return;
@@ -768,10 +768,10 @@ public class ArticlesController : ControllerBase
                         foreach (var part in parts)
                         {
                             var trimmed = part.Trim();
-                            var found = workPostsCache.FirstOrDefault(wp => 
+                            var found = workPostsCache.FirstOrDefault(wp =>
                                 wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
                                 wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
-                            if (found != null && !validWorkPosts.Any(v => v.Id == found.Id)) 
+                            if (found != null && !validWorkPosts.Any(v => v.Id == found.Id))
                                 validWorkPosts.Add(found);
                         }
                     }
@@ -1054,7 +1054,25 @@ public class ArticlesController : ControllerBase
         try
         {
             await _context.SaveChangesAsync();
-            return Ok("Article mis à jour avec succès.");
+
+            var updatedDto = new ArticleDto
+            {
+                Id = existingArticle.Id,
+                Reference = existingArticle.Reference,
+                Designation = existingArticle.Designation,
+                Famille = existingArticle.Famille,
+                Unit = existingArticle.Unit,
+                Quantite = existingArticle.Quantite,
+                Pdc = existingArticle.Pdc,
+                PreparationPostIds = articleDto.PreparationPostIds, // Keep the IDs sent
+                AvailableFrom = existingArticle.StartDate,
+                AvailableTo = existingArticle.EndDate,
+                IsArchived = existingArticle.IsArchived,
+                // Add other necessary fields for summary
+                PreparationPost = existingArticle.Pdc // Use Pdc string as PreparationPost summary
+            };
+
+            return Ok(updatedDto);
         }
         catch (Exception ex)
         {
@@ -1211,7 +1229,21 @@ public class ArticlesController : ControllerBase
             await _context.SaveChangesAsync();
         }
 
-        return Ok("Article créé avec succès !");
+        return Ok(new ArticleDto
+        {
+            Id = article.Id,
+            Reference = article.Reference,
+            Designation = article.Designation,
+            Famille = article.Famille,
+            Unit = article.Unit,
+            Quantite = article.Quantite,
+            Pdc = article.Pdc,
+            PreparationPostIds = dto.PreparationPostIds,
+            AvailableFrom = article.StartDate,
+            AvailableTo = article.EndDate,
+            IsArchived = article.IsArchived,
+            PreparationPost = article.Pdc
+        });
     }
 
     private string GetValueRobust(IDictionary<string, object> r, params string[] keys)

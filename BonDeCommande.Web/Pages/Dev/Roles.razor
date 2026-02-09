@@ -23,7 +23,7 @@
                                     TextProperty="Name" TValue="User"
                                     AllowClear="false" Placeholder="Sélectionner un utilisateur">
                         <Template Context="u">
-                            @((u as User)?.Name) <span style="font-size: 0.8em; color: gray;">(@((u as User)?.Role?.Name ?? "Aucun rôle"))</span>
+                            @((u as User)?.Name) <span style="font-size: 0.8em; color: gray;">(ID: @((u as User)?.Id) - @((u as User)?.Role?.Name ?? "Aucun rôle"))</span>
                         </Template>
                     </RadzenDropDown>
                 }
@@ -69,8 +69,8 @@
         if (selectedUser != null && selectedUser.Role != null)
         {
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", "SimulatedRole", selectedUser.Role.Name);
-            // We also save the user name for potential future use or display
             await JSRuntime.InvokeVoidAsync("localStorage.setItem", "SimulatedUserName", selectedUser.Name);
+            await JSRuntime.InvokeVoidAsync("localStorage.setItem", "SimulatedUserId", selectedUser.Id.ToString());
             
             Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
         }

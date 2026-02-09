@@ -10,6 +10,7 @@ public sealed class OrderSummaryDto
     public List<string> Sites { get; set; } = new();
     public string PreparationPost { get; set; } = string.Empty;
     public string RequestedBy { get; set; } = string.Empty;
+    public int UserId { get; set; }
     public string Comment { get; set; } = string.Empty;
     public List<string> ProductionPosts { get; set; } = new();
 }
