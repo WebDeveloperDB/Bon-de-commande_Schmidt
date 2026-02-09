@@ -137,7 +137,14 @@
                                         }
                                         @if (isAvailable)
                                         {
-                                            <span class="badge bg-success">Disponible</span>
+                                            @if (IsOutOfStock(article))
+                                            {
+                                                <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success">Disponible</span>
+                                            }
                                         }
                                         else
                                         {
@@ -230,7 +237,14 @@
                                             }
                                             @if (isAvailable)
                                             {
-                                                <span class="badge bg-success">Disponible</span>
+                                                @if (IsOutOfStock(article))
+                                                {
+                                                    <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Disponible</span>
+                                                }
                                             }
                                             else
                                             {
@@ -362,6 +376,17 @@
                string.IsNullOrWhiteSpace(a.Designation) ||
                string.IsNullOrWhiteSpace(a.PreparationPost) ||
                string.IsNullOrWhiteSpace(a.Unit);
+    }
+
+    private static bool IsOutOfStock(ArticleSummaryDto article)
+    {
+        if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+        string rawQty = article.Quantite.Replace(",", ".");
+        if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+        {
+            return qte <= 0;
+        }
+        return false;
     }
 
     private IEnumerable<ArticleSummaryDto> QuarantinedArticles => _allArticlesSource.Where(a => a.IsArchived || IsIncomplete(a));
