@@ -455,9 +455,9 @@
                 IsArchived = ArticleToEdit.IsArchived
             };
 
-            var result = await CatalogService.UpdateArticleAsync(article);
+            var (success, message, _) = await CatalogService.UpdateArticleAsync(article);
 
-            if (result.Success)
+            if (success)
             {
                 NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article mis à jour !");
                 // Trigger Close via Callback
@@ -468,7 +468,7 @@
             }
             else
             {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", message);
             }
         }
         catch (Exception ex)
