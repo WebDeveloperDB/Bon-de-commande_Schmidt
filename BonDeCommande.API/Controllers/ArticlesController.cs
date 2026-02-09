@@ -132,6 +132,57 @@ public class ArticlesController : ControllerBase
                     !string.IsNullOrWhiteSpace(a.Unit) &&
                     (a.PreparationPostId != null || (a.Pdc != null && a.Pdc != ""))
                 );
+
+                // C. Filtre de Stock (Quantité > 0)
+                var allArticles = await query.ToListAsync();
+                var filtered = allArticles.Where(a =>
+                {
+                    if (string.IsNullOrWhiteSpace(a.Quantite)) return true;
+                    string rawQty = a.Quantite.Replace(",", ".");
+                    return double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double qte) && qte > 0;
+                }).ToList();
+
+                return Ok(filtered.Select(a => new ArticleDto
+                {
+                    Id = a.Id,
+                    Reference = a.Reference,
+                    Designation = a.Designation,
+                    Famille = a.Famille,
+                    Quantite = a.Quantite,
+                    Unit = a.Unit ?? string.Empty,
+                    AvailableFrom = a.StartDate,
+                    AvailableTo = a.EndDate,
+                    IsArchived = a.IsArchived,
+                    PreparationPostId = a.PreparationPostId,
+                    Pdc = a.Pdc,
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation
+                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1
+                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2
+                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3
+                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls
+                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine
+                        : (a.Pdc ?? string.Empty),
+                    DepotPourU1 = a.DepotPourU1,
+                    UnitePourU1 = a.UnitePourU1,
+                    DepotPourU2 = a.DepotPourU2,
+                    UnitePourU2 = a.UnitePourU2,
+                    DepotPourU3 = a.DepotPourU3,
+                    UnitePourU3 = a.UnitePourU3,
+                    DepotPourLvr = a.DepotPourLvr,
+                    UnitePourLvr = a.UnitePourLvr,
+                    DepotPourCls = a.DepotPourCls,
+                    UnitePourCls = a.UnitePourCls,
+                    DepotOrigine = a.DepotOrigine,
+                    UniteDepotOrigine = a.UniteDepotOrigine,
+                    LieuStockageU1 = a.LieuStockageU1,
+                    LieuStockageU2 = a.LieuStockageU2,
+                    LieuStockageU3 = a.LieuStockageU3,
+                    LieuStockageLvr = a.LieuStockageLvr,
+                    LieuStockageLvrQuinc = a.LieuStockageLvrQuinc,
+                    LieuStockageCls = a.LieuStockageCls,
+                    LieuStockageDepotOrigine = a.LieuStockageDepotOrigine,
+                    Commentaires = a.Commentaires
+                }).ToList());
             }
 
             var articles = await query

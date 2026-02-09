@@ -185,8 +185,8 @@ namespace BonDeCommande.Web.Pages
 
             if (_onlyAvailable)
             {
-                // Si on veut uniquement les disponibles, on masque aussi ceux en quarantaine (incomplets)
-                if (!IsAvailable(article, _today) || IsIncomplete(article))
+                // Si on veut uniquement les disponibles, on masque aussi ceux en quarantaine (incomplets) et ceux hors stock
+                if (!IsAvailable(article, _today) || IsIncomplete(article) || IsOutOfStock(article))
                 {
                     return false;
                 }
@@ -224,6 +224,28 @@ namespace BonDeCommande.Web.Pages
             }
 
             return true;
+        }
+
+        private static bool IsOutOfStock(ArticleDto article)
+        {
+            if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+            string rawQty = article.Quantite.Replace(",", ".");
+            if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+            {
+                return qte <= 0;
+            }
+            return false;
+        }
+
+        private static bool IsOutOfStockSummary(ArticleSummaryDto article)
+        {
+            if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+            string rawQty = article.Quantite.Replace(",", ".");
+            if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+            {
+                return qte <= 0;
+            }
+            return false;
         }
 
         private string AvailabilityLabel(ArticleDto article)

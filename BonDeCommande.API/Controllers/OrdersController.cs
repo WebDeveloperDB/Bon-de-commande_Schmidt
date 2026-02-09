@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
 using BonDeCommande.API.Pdf;
@@ -434,6 +435,30 @@ namespace BonDeCommande.API.Controllers
                     .Distinct()
                     .ToList()!;
 
+                var lowStockArticles = new List<string>();
+                foreach (var lineDto in dto.Lines)
+                {
+                    var art = articles.FirstOrDefault(a => a.Id == lineDto.ArticleId);
+                    if (art != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
+
+                        string rawQty = art.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            if (currentStock < (double)lineDto.Quantity)
+                            {
+                                lowStockArticles.Add($"{art.Reference} ({art.Designation}) : Stock {currentStock}, Demandé {lineDto.Quantity:0.##}");
+                            }
+                        }
+                    }
+                }
+
+                if (lowStockArticles.Any())
+                {
+                    return BadRequest($"Stock insuffisant pour les articles suivants :\n{string.Join("\n", lowStockArticles)}");
+                }
+
                 // Populate Location for the FULL PDF (Main DTO)
                 foreach (var line in dto.Lines)
                 {
@@ -463,6 +488,28 @@ namespace BonDeCommande.API.Controllers
                         Unit = lineDto.Unit,
                         CreatedAt = DateTime.Now
                     });
+
+                    var art = articles.FirstOrDefault(a => a.Id == lineDto.ArticleId);
+                    if (art != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
+
+                        string rawQty = art.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            double orderedQty = (double)lineDto.Quantity;
+                            double newStock = currentStock - orderedQty;
+                            
+                            art.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
+                            art.UpdatedAt = DateTime.Now;
+                            
+                            Console.WriteLine($"[STOCK] Article {art.Reference}: {currentStock} -> {newStock} (Commande de {orderedQty})");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"[WARNING] Impossible de parser le stock de l'article {art.Reference} ('{art.Quantite}'). Mise à jour ignorée.");
+                        }
+                    }
                 }
 
                 _context.Orders.Add(order);
@@ -666,6 +713,28 @@ namespace BonDeCommande.API.Controllers
 
                 if (order == null) return NotFound("Commande introuvable.");
 
+                var lowStockArticles = new List<string>();
+                foreach (var line in order.OrderLines)
+                {
+                    if (line.Article != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
+                        string rawQty = line.Article.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            if (currentStock < (double)line.Quantity)
+                            {
+                                lowStockArticles.Add($"{line.Article.Reference} ({line.Article.Designation}) : Stock {currentStock}, Demandé {line.Quantity:0.##}");
+                            }
+                        }
+                    }
+                }
+
+                if (lowStockArticles.Any())
+                {
+                    return BadRequest($"Impossible de débloquer : stock insuffisant pour :\n{string.Join("\n", lowStockArticles)}");
+                }
+
                 order.Status = "En attente";
 
                 var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
@@ -692,6 +761,22 @@ namespace BonDeCommande.API.Controllers
 
                     line.Article.PreparationPost = targetPost;
                     line.Article.PreparationPostId = targetPost?.Id;
+
+                    if (line.Article != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
+                        string rawQty = line.Article.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            double orderedQty = (double)line.Quantity;
+                            double newStock = currentStock - orderedQty;
+                            
+                            line.Article.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
+                            line.Article.UpdatedAt = DateTime.Now;
+                            
+                            Console.WriteLine($"[STOCK-UNBLOCK] Article {line.Article.Reference}: {currentStock} -> {newStock} (Commande de {orderedQty})");
+                        }
+                    }
                 }
 
                 if (order.PreparationPostId == null)

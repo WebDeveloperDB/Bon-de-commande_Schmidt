@@ -72,8 +72,10 @@
                         <RadzenDataGridColumn TItem="ArticleDto" Title="Action" Width="130px" Filterable="false">
                             <Template Context="item">
                                 <RadzenButton Icon="add_shopping_cart" Size="ButtonSize.Medium" Variant="Variant.Text"
-                                    ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(item, _today) || IsIncomplete(item))"
-                                    Click="@(() => AddToCart(item))" Tooltip="@(IsIncomplete(item) ? "Article en quarantaine" : "Ajouter au panier")" />
+                                    ButtonStyle="ButtonStyle.Primary" 
+                                    Disabled="@(!IsAvailable(item, _today) || IsIncomplete(item) || IsOutOfStock(item))"
+                                    Click="@(() => AddToCart(item))" 
+                                    Tooltip="@(IsIncomplete(item) ? "Article en quarantaine" : (IsOutOfStock(item) ? "Aucun en stock" : "Ajouter au panier"))" />
                             </Template>
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px"
@@ -84,18 +86,32 @@
                         <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unite" Width="120px" />
                         <RadzenDataGridColumn TItem="ArticleDto" Property="AvailabilityStatus" Title="Disponibilite"
                             Width="190px">
-                            <Template Context="item">
-                                @if (IsIncomplete(item))
-                                {
-                                    <span class="badge bg-warning text-dark">Quarantaine</span>
-                                    <div class="bdc-muted" style="font-size: 0.8em; color: red;">Info manquante</div>
-                                }
-                                else
-                                {
-                                    <div>@AvailabilityLabel(item)</div>
-                                    <div class="bdc-muted">@AvailabilityRange(item)</div>
-                                }
-                            </Template>
+                                    <Template Context="item">
+                                        @if (IsIncomplete(item))
+                                        {
+                                            <span class="badge bg-warning text-dark">Quarantaine</span>
+                                            <div class="bdc-muted" style="font-size: 0.8em; color: red;">Info manquante</div>
+                                        }
+                                        else
+                                        {
+                                            @if (IsAvailable(item, _today))
+                                            {
+                                                @if (IsOutOfStock(item))
+                                                {
+                                                    <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Disponible</span>
+                                                }
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-danger">Indisp.</span>
+                                            }
+                                            <div class="bdc-muted">@AvailabilityRange(item)</div>
+                                        }
+                                    </Template>
                         </RadzenDataGridColumn>
                         <RadzenDataGridColumn TItem="ArticleDto" Title="Dépôt" Width="150px" Filterable="false">
                             <Template Context="article">
@@ -137,8 +153,8 @@
                                             }
                                         </div>
                                     </div>
-                                    <RadzenBadge BadgeStyle="@(IsAvailable(article, _today) ? BadgeStyle.Success : BadgeStyle.Light)" 
-                                        Text="@(IsAvailable(article, _today) ? "Dispo" : "Indispo")" />
+                                    <RadzenBadge BadgeStyle="@(IsAvailable(article, _today) ? (IsOutOfStock(article) ? BadgeStyle.Warning : BadgeStyle.Success) : BadgeStyle.Light)" 
+                                        Text="@(IsAvailable(article, _today) ? (IsOutOfStock(article) ? "Stock 0" : "Dispo") : "Indispo")" />
                                 </div>
 
                                 <div class="user-details">
@@ -163,8 +179,9 @@
                                 </div>
 
                                 <div class="user-actions">
-                                    <RadzenButton Icon="add_shopping_cart" Text="Ajouter" Size="ButtonSize.Medium" 
-                                        ButtonStyle="ButtonStyle.Primary" Disabled="@(!IsAvailable(article, _today))"
+                                    <RadzenButton Icon="add_shopping_cart" Text="@(IsOutOfStock(article) ? "Stock épuisé" : "Ajouter")" Size="ButtonSize.Medium" 
+                                        ButtonStyle="ButtonStyle.Primary" 
+                                        Disabled="@(!IsAvailable(article, _today) || IsOutOfStock(article))"
                                         Click="@(() => AddToCart(article))" class="w-100" />
                                 </div>
                             </div>
