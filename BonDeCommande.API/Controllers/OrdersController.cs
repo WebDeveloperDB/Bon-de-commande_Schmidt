@@ -34,11 +34,22 @@ namespace BonDeCommande.API.Controllers
         /// </summary>
         private async Task<List<string>> GetAdminEmailsAsync()
         {
-            // RoleId 1 = Administrateur (voir RoleCatalog)
+            // Filtrer par le nom du rôle "Administrateur" au lieu de l'ID
             var adminEmails = await _context.Users
-                .Where(u => u.RoleId == 1 && u.IsActive && !string.IsNullOrEmpty(u.Email) && u.Email.Contains("@"))
+                .Include(u => u.Role)
+                .Where(u => u.Role != null && 
+                           u.Role.Name.ToLower().Contains("admin") &&
+                           u.IsActive && 
+                           !string.IsNullOrEmpty(u.Email) && 
+                           u.Email.Contains("@"))
                 .Select(u => u.Email)
                 .ToListAsync();
+
+            Console.WriteLine($"[DEBUG] GetAdminEmailsAsync: {adminEmails.Count} admin(s) trouvé(s).");
+            foreach (var email in adminEmails)
+            {
+                Console.WriteLine($"[DEBUG] Admin email: {email}");
+            }
 
             // Fallback sur l'email par défaut si aucun admin n'est trouvé
             if (!adminEmails.Any())
