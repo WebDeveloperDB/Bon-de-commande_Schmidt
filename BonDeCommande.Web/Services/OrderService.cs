@@ -249,7 +249,7 @@ public class OrderService
         }
     }
 
-    public async Task UnblockOrderAsync(string orderNumber)
+    public async Task<(bool Success, string? ErrorMessage)> UnblockOrderAsync(string orderNumber)
     {
         try
         {
@@ -257,6 +257,7 @@ public class OrderService
             
             if (!response.IsSuccessStatusCode)
             {
+<<<<<<< HEAD
                 var errorContent = await response.Content.ReadAsStringAsync();
                 
                 // Tenter de parser l'erreur structurée
@@ -285,6 +286,18 @@ public class OrderService
         catch (Exception ex)
         {
             Console.WriteLine($"[ERROR] Erreur déblocage : {ex.Message}");
+=======
+                var error = await response.Content.ReadAsStringAsync();
+                return (false, error);
+            }
+            
+            return (true, null);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Erreur déblocage : {ex.Message}");
+            return (false, $"Erreur : {ex.Message}");
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
         }
     }
 

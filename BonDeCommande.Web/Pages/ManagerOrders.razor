@@ -175,6 +175,12 @@
                                     case OrderStatus.Ready:
                                         <span class="badge bg-primary">Prêt</span>
                                         break;
+                                    case OrderStatus.Delivered:
+                                        <span class="badge bg-success">Livré</span>
+                                        break;
+                                    case OrderStatus.Canceled:
+                                        <span class="badge bg-danger">Annulé</span>
+                                        break;
                                     case OrderStatus.Blocked:
                                         <span class="badge bg-secondary">Bloqué</span>
                                         break;
@@ -281,7 +287,9 @@
             new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
             new StatusOption { Label = "En preparation", Value = (int)OrderStatus.Preparing },
             new StatusOption { Label = "Pret", Value = (int)OrderStatus.Ready },
-            new StatusOption { Label = "Bloque", Value = (int)OrderStatus.Blocked }
+            new StatusOption { Label = "Bloqué", Value = (int)OrderStatus.Blocked },
+            new StatusOption { Label = "Livré", Value = (int)OrderStatus.Delivered },
+            new StatusOption { Label = "Annulé", Value = (int)OrderStatus.Canceled }
         };
 
         try
@@ -317,16 +325,11 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
-        // Base filter: Only Active orders
-        if (order.Status == OrderStatus.Delivered || order.Status == OrderStatus.Canceled)
-        {
-            return false;
-        }
-
         // Dropdown status filter
-        if (_statusFilter != -1 && (int)order.Status != _statusFilter)
+        if (_statusFilter != -1)
         {
-            return false;
+            if ((int)order.Status != _statusFilter)
+                return false;
         }
 
         // Search text
@@ -421,7 +424,7 @@
         {
             { "OnOrderUnblocked", EventCallback.Factory.Create(this, async () => await OrderService.GetOrdersAsync(true)) }
         },
-        new Radzen.DialogOptions() { Width = "700px", Height = "600px", Resizable = false, Draggable = false });
+        new Radzen.DialogOptions() { Width = "100%", Height = "auto", Resizable = false, Draggable = false, Style = "max-width: calc(100vw - 2rem); margin: 0 auto;" });
     }
 }
 

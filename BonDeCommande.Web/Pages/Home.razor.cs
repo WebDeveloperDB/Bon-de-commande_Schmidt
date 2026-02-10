@@ -320,14 +320,21 @@ namespace BonDeCommande.Web.Pages
         {
             if (article == null) return "-";
 
-            // Logique de priorité pour déterminer le dépôt de destination
-            // (même ordre que dans OrdersController.cs)
-            var depot = article.DepotPourU1
-                     ?? article.DepotPourU2
-                     ?? article.DepotPourU3
-                     ?? article.DepotPourLvr
-                     ?? article.DepotPourCls
-                     ?? article.DepotOrigine;
+            // Logique de priorité qui ignore les chaînes vides ou nulles et les tirets
+            string? depot = null;
+
+            if (!string.IsNullOrWhiteSpace(article.DepotPourU1) && article.DepotPourU1 != "-") depot = article.DepotPourU1;
+            else if (!string.IsNullOrWhiteSpace(article.DepotPourU2) && article.DepotPourU2 != "-") depot = article.DepotPourU2;
+            else if (!string.IsNullOrWhiteSpace(article.DepotPourU3) && article.DepotPourU3 != "-") depot = article.DepotPourU3;
+            else if (!string.IsNullOrWhiteSpace(article.DepotPourLvr) && article.DepotPourLvr != "-") depot = article.DepotPourLvr;
+            else if (!string.IsNullOrWhiteSpace(article.DepotPourCls) && article.DepotPourCls != "-") depot = article.DepotPourCls;
+            else if (!string.IsNullOrWhiteSpace(article.DepotOrigine) && article.DepotOrigine != "-") depot = article.DepotOrigine;
+
+            // Fallback: Si aucun dépôt spécifique n'est défini, utiliser le poste de préparation par défaut
+            if (string.IsNullOrWhiteSpace(depot))
+            {
+                depot = article.PreparationPost;
+            }
 
             // Si le dépôt trouvé est le même que le poste de l'utilisateur,
             // rediriger vers DepotOrigine (éviter l'auto-commande)

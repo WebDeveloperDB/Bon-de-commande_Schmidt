@@ -9,9 +9,9 @@
 <div class="p-3">
     @if (isLoading)
     {
-        <div class="text-center">
-            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" />
-            <p class="mt-2">Analyse de la commande...</p>
+        <div class="text-center py-5">
+            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" Value="100" ShowValue="false" Style="margin-bottom: 20px;" />
+            <p class="mt-2 text-muted">@loadingMessage</p>
         </div>
     }
     else if (missingArticles.Count == 0)
@@ -28,10 +28,11 @@
     {
         <div class="alert alert-warning">
             <span class="material-icons align-middle me-2">warning</span>
-            Les articles suivants n'ont pas de poste de préparation (Magasin) défini.
+            Les articles suivants n'ont pas de charge défini.
             Veuillez les assigner pour pouvoir débloquer la commande.
         </div>
 
+<<<<<<< HEAD
         @if (!string.IsNullOrEmpty(errorMessage))
         {
             <div class="alert alert-danger mt-2">
@@ -41,6 +42,9 @@
         }
 
         <div class="mb-4" style="max-height: 500px; overflow-y: auto;">
+=======
+        <div class="mb-3" style="max-height: 500px; overflow-y: auto;">
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
             @foreach (var item in missingArticles)
             {
                 <div class="card mb-3 border-warning shadow-sm">
@@ -48,8 +52,8 @@
                         <small class="fw-bold">@item.Line.Article?.Reference</small> - <small>@item.Line.Article?.Designation</small>
                     </div>
                     <div class="card-body p-3">
-                        <div class="row g-2">
-                            <div class="col-md-3">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
                                 <label class="small text-muted d-block mb-1">Dépôt Prioritaire (U1)</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
@@ -61,7 +65,7 @@
                                                 AllowFiltering="true"
                                                 AllowClear="true" />
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="small text-muted d-block mb-1">Dépôt 2 (U2)</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
@@ -73,7 +77,7 @@
                                                 AllowFiltering="true"
                                                 AllowClear="true" />
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="small text-muted d-block mb-1">Dépôt 3 (U3)</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
@@ -85,13 +89,39 @@
                                                 AllowFiltering="true"
                                                 AllowClear="true" />
                             </div>
-                            <div class="col-md-3">
-                                <label class="small text-muted d-block mb-1">PDC (Défaut)</label>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="small text-muted d-block mb-1">Dépôt LVR</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
                                                 ValueProperty="PostCharge" 
-                                                @bind-Value="item.Pdc" 
-                                                Placeholder="PDC..." 
+                                                @bind-Value="item.Lvr" 
+                                                Placeholder="LVR..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted d-block mb-1">Dépôt CLS</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.Cls" 
+                                                Placeholder="CLS..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted d-block mb-1">Dépôt Origine</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.Origine" 
+                                                Placeholder="Origine..." 
                                                 Style="width: 100%;"
                                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                                 AllowFiltering="true"
@@ -114,6 +144,7 @@
     [Parameter] public string OrderNumber { get; set; } = string.Empty;
 
     private bool isLoading = true;
+    private string loadingMessage = "Analyse de la commande...";
     private List<WorkPost> workPosts = new();
     private List<MissingArticleItem> missingArticles = new();
     private string? errorMessage = null;
@@ -124,7 +155,9 @@
         public string? U1 { get; set; }
         public string? U2 { get; set; }
         public string? U3 { get; set; }
-        public string? Pdc { get; set; }
+        public string? Lvr { get; set; }
+        public string? Cls { get; set; }
+        public string? Origine { get; set; }
     }
 
     protected override async Task OnInitializedAsync()
@@ -134,8 +167,15 @@
 
     private async Task LoadData()
     {
+        Console.WriteLine($"[CorrectionDialog] Loading data for Order: {OrderNumber}");
         isLoading = true;
+<<<<<<< HEAD
         errorMessage = null;
+=======
+        loadingMessage = "Analyse de la commande...";
+        StateHasChanged();
+        await Task.Delay(100); 
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
         
         try
         {
@@ -143,12 +183,18 @@
             var order = await OrderService.GetOrderDetailsAsync(OrderNumber);
             if (order == null)
             {
+<<<<<<< HEAD
                 errorMessage = $"Impossible de charger la commande '{OrderNumber}'. Elle n'existe peut-être plus ou a été supprimée.";
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", errorMessage);
+=======
+                Console.WriteLine("[CorrectionDialog] Order not found");
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger la commande.");
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
                 DialogService.Close(false);
                 return;
             }
 
+<<<<<<< HEAD
             // Charger les postes de travail
             var result = await UserService.GetWorkPostsAsync();
             
@@ -168,6 +214,16 @@
                     NotificationService.Notify(NotificationSeverity.Warning, "Aucun poste", errorMessage);
                 }
             }
+=======
+            loadingMessage = "Récupération des dépôts...";
+            StateHasChanged();
+            
+            workPosts = await UserService.GetWorkPostsAsync();
+            Console.WriteLine($"[CorrectionDialog] Loaded {workPosts.Count} workposts");
+
+            loadingMessage = "Analyse des articles...";
+            StateHasChanged();
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
 
             // Identifier les articles problématiques
             missingArticles.Clear();
@@ -175,7 +231,7 @@
             {
                 foreach (var line in order.OrderLines)
                 {
-                    if (line.Article != null && (line.Article.PreparationPostId == null))
+                    if (line.Article != null && line.Article.PreparationPostId == null)
                     {
                         missingArticles.Add(new MissingArticleItem
                         {
@@ -183,11 +239,14 @@
                             U1 = line.Article.DepotPourU1,
                             U2 = line.Article.DepotPourU2,
                             U3 = line.Article.DepotPourU3,
-                            Pdc = line.Article.Pdc
+                            Lvr = line.Article.DepotPourLvr,
+                            Cls = line.Article.DepotPourCls,
+                            Origine = line.Article.DepotOrigine,
                         });
                     }
                 }
             }
+<<<<<<< HEAD
 
             if (missingArticles.Any())
             {
@@ -199,14 +258,29 @@
             errorMessage = $"Erreur inattendue lors du chargement: {ex.Message}";
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
             Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.LoadData: {ex.Message}");
+=======
+            Console.WriteLine($"[CorrectionDialog] Found {missingArticles.Count} missing articles");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CorrectionDialog] Error: {ex.Message}");
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur chargement: {ex.Message}");
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
         }
         finally
         {
             isLoading = false;
+            StateHasChanged();
         }
     }
 
-    private bool AnyFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.U1) || !string.IsNullOrEmpty(x.U2) || !string.IsNullOrEmpty(x.U3) || !string.IsNullOrEmpty(x.Pdc));
+    private bool AnyFixed => missingArticles.All(x => 
+        !string.IsNullOrEmpty(x.U1) || 
+        !string.IsNullOrEmpty(x.U2) || 
+        !string.IsNullOrEmpty(x.U3) ||
+        !string.IsNullOrEmpty(x.Lvr) ||
+        !string.IsNullOrEmpty(x.Cls) ||
+        !string.IsNullOrEmpty(x.Origine));
 
     private async Task SaveAndUnblock()
     {
@@ -235,7 +309,9 @@
                 fullArticle.DepotPourU1 = item.U1;
                 fullArticle.DepotPourU2 = item.U2;
                 fullArticle.DepotPourU3 = item.U3;
-                fullArticle.Pdc = item.Pdc;
+                fullArticle.DepotPourLvr = item.Lvr;
+                fullArticle.DepotPourCls = item.Cls;
+                fullArticle.DepotOrigine = item.Origine;
 
                 var (success, message, _) = await CatalogService.UpdateArticleAsync(fullArticle);
                 
@@ -253,6 +329,7 @@
                 }
             }
 
+<<<<<<< HEAD
             // Si des erreurs se sont produites, afficher un récapitulatif
             if (failureCount > 0)
             {
@@ -279,6 +356,18 @@
             NotificationService.Notify(NotificationSeverity.Success, $"Dépôts mis à jour ({successCount} article(s)) et commande débloquée !", "Succès");
             Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée avec succès après correction de {successCount} article(s)");
             
+=======
+            var (unblockSuccess, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            
+            if (!unblockSuccess)
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                isLoading = false;
+                return;
+            }
+            
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Dépôts mis à jour et commande débloquée !");
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
             DialogService.Close(true);
         }
         catch (Exception ex)
@@ -292,19 +381,39 @@
 
     private async Task UnblockDirectly()
     {
+<<<<<<< HEAD
         try
         {
             isLoading = true;
             await OrderService.UnblockOrderAsync(OrderNumber);
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
             Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée directement (pas d'articles problématiques)");
+=======
+        isLoading = true;
+        try
+        {
+            var (success, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            
+            if (!success)
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                isLoading = false;
+                return;
+            }
+            
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
             DialogService.Close(true);
         }
         catch (Exception ex)
         {
+<<<<<<< HEAD
             errorMessage = $"Erreur lors du déblocage: {ex.Message}";
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
             Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.UnblockDirectly: {ex.Message}");
+=======
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur: {ex.Message}");
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
             isLoading = false;
         }
     }

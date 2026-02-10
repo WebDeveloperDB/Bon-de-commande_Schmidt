@@ -394,6 +394,7 @@ public sealed class CatalogService
     {
         return new ArticleSummaryDto
         {
+<<<<<<< HEAD
             Id = article.Id,
             Reference = article.Reference,
             Designation = article.Designation,
@@ -408,6 +409,25 @@ public sealed class CatalogService
             DepotOrigine = article.DepotOrigine,
             IsArchived = article.IsArchived,
             PreparationPost = article.PreparationPost
+=======
+            Id = dto.Id,
+            Reference = dto.Reference,
+            Designation = dto.Designation,
+            Unit = dto.Unit,
+            Quantite = dto.Quantite,
+            AvailableFrom = dto.AvailableFrom,
+            AvailableTo = dto.AvailableTo,
+            IsArchived = dto.IsArchived,
+            PreparationPost = dto.PreparationPost ?? string.Empty,
+            Famille = dto.Famille,
+            Pdc = dto.Pdc,
+            DepotPourU1 = dto.DepotPourU1,
+            DepotPourU2 = dto.DepotPourU2,
+            DepotPourU3 = dto.DepotPourU3,
+            DepotPourLvr = dto.DepotPourLvr,
+            DepotPourCls = dto.DepotPourCls,
+            DepotOrigine = dto.DepotOrigine
+>>>>>>> f2496a41eb6622bd748f659c4636f38659389570
         };
     }
 }

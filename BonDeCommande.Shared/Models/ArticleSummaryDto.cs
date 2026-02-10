@@ -14,6 +14,9 @@ public sealed class ArticleSummaryDto
     public string? Quantite { get; set; }
     public string? DepotPourU1 { get; set; }
     public string? DepotPourU2 { get; set; }
+    public string? DepotPourU3 { get; set; }
+    public string? DepotPourLvr { get; set; }
+    public string? DepotPourCls { get; set; }
     public string? DepotOrigine { get; set; }
     public bool IsArchived { get; set; }
 }
