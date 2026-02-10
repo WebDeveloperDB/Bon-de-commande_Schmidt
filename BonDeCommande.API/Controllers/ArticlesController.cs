@@ -258,6 +258,11 @@ public class ArticlesController : ControllerBase
                     AvailableFrom = a.StartDate,
                     AvailableTo = a.EndDate,
                     Quantite = a.Quantite,
+                    DepotPourU1 = a.DepotPourU1,
+                    DepotPourU2 = a.DepotPourU2,
+                    DepotPourU3 = a.DepotPourU3,
+                    DepotPourLvr = a.DepotPourLvr,
+                    DepotPourCls = a.DepotPourCls,
                     DepotOrigine = a.DepotOrigine,
                     PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation
                         : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1
@@ -300,6 +305,9 @@ public class ArticlesController : ControllerBase
                     Quantite = a.Quantite,
                     DepotPourU1 = a.DepotPourU1,
                     DepotPourU2 = a.DepotPourU2,
+                    DepotPourU3 = a.DepotPourU3,
+                    DepotPourLvr = a.DepotPourLvr,
+                    DepotPourCls = a.DepotPourCls,
                     DepotOrigine = a.DepotOrigine,
                     IsArchived = a.IsArchived,
                     PreparationPost = a.Authorizations.Any()
@@ -1088,7 +1096,7 @@ public class ArticlesController : ControllerBase
                 .Select(p => p.PostCharge)
                 .ToListAsync();
 
-            existingArticle.Pdc = string.Join("-", postNames) + "-";
+            existingArticle.Pdc = postNames.Any() ? string.Join("-", postNames) + "-" : null;
 
             // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
             existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
@@ -1276,7 +1284,7 @@ public class ArticlesController : ControllerBase
                 .Select(p => p.PostCharge)
                 .ToListAsync();
 
-            article.Pdc = string.Join("-", postNames) + "-";
+            article.Pdc = postNames.Any() ? string.Join("-", postNames) + "-" : null;
             await _context.SaveChangesAsync();
         }
 

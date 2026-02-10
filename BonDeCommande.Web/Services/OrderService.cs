@@ -155,15 +155,24 @@ public class OrderService
         }
     }
 
-    public async Task UnblockOrderAsync(string orderNumber)
+    public async Task<(bool Success, string? ErrorMessage)> UnblockOrderAsync(string orderNumber)
     {
         try
         {
-            await _http.PutAsync($"api/v1/orders/{orderNumber}/unblock", null);
+            var response = await _http.PutAsync($"api/v1/orders/{orderNumber}/unblock", null);
+            
+            if (!response.IsSuccessStatusCode)
+            {
+                var error = await response.Content.ReadAsStringAsync();
+                return (false, error);
+            }
+            
+            return (true, null);
         }
         catch (Exception ex)
         {
             Console.WriteLine($"Erreur déblocage : {ex.Message}");
+            return (false, $"Erreur : {ex.Message}");
         }
     }
 

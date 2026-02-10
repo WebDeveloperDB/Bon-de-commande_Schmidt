@@ -241,6 +241,9 @@ public sealed class CatalogService
             Pdc = dto.Pdc,
             DepotPourU1 = dto.DepotPourU1,
             DepotPourU2 = dto.DepotPourU2,
+            DepotPourU3 = dto.DepotPourU3,
+            DepotPourLvr = dto.DepotPourLvr,
+            DepotPourCls = dto.DepotPourCls,
             DepotOrigine = dto.DepotOrigine
         };
     }

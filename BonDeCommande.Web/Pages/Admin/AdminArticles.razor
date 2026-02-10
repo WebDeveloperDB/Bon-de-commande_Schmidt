@@ -338,8 +338,17 @@
                             Info manquante: 
                             @if(string.IsNullOrWhiteSpace(article.Reference)) { <span>Ref, </span> }
                             @if(string.IsNullOrWhiteSpace(article.Designation)) { <span>Désign., </span> }
-                            @if(string.IsNullOrWhiteSpace(article.Unit)) { <span>Unité, </span> }
-                            @if(string.IsNullOrWhiteSpace(article.PreparationPost)) { <span>Poste</span> }
+                            @if(string.IsNullOrWhiteSpace(article.Unit) || article.Unit == "-") { <span>Unité, </span> }
+                            @if(string.IsNullOrWhiteSpace(article.Pdc) || article.Pdc == "-") { <span>Poste, </span> }
+                            @{
+                                bool noDepot = (string.IsNullOrWhiteSpace(article.DepotPourU1) || article.DepotPourU1 == "-") &&
+                                               (string.IsNullOrWhiteSpace(article.DepotPourU2) || article.DepotPourU2 == "-") &&
+                                               (string.IsNullOrWhiteSpace(article.DepotPourU3) || article.DepotPourU3 == "-") &&
+                                               (string.IsNullOrWhiteSpace(article.DepotPourLvr) || article.DepotPourLvr == "-") &&
+                                               (string.IsNullOrWhiteSpace(article.DepotPourCls) || article.DepotPourCls == "-") &&
+                                               (string.IsNullOrWhiteSpace(article.DepotOrigine) || article.DepotOrigine == "-");
+                            }
+                            @if(noDepot) { <span>Dépôt</span> }
                         </div>
                     }
 
@@ -377,10 +386,18 @@
 
     private bool IsIncomplete(ArticleSummaryDto a)
     {
-        return string.IsNullOrWhiteSpace(a.Reference) ||
-               string.IsNullOrWhiteSpace(a.Designation) ||
-               string.IsNullOrWhiteSpace(a.PreparationPost) ||
-               string.IsNullOrWhiteSpace(a.Unit);
+        bool hasNoDepot = (string.IsNullOrWhiteSpace(a.DepotPourU1) || a.DepotPourU1 == "-") &&
+                          (string.IsNullOrWhiteSpace(a.DepotPourU2) || a.DepotPourU2 == "-") &&
+                          (string.IsNullOrWhiteSpace(a.DepotPourU3) || a.DepotPourU3 == "-") &&
+                          (string.IsNullOrWhiteSpace(a.DepotPourLvr) || a.DepotPourLvr == "-") &&
+                          (string.IsNullOrWhiteSpace(a.DepotPourCls) || a.DepotPourCls == "-") &&
+                          (string.IsNullOrWhiteSpace(a.DepotOrigine) || a.DepotOrigine == "-");
+
+        return string.IsNullOrWhiteSpace(a.Reference) || a.Reference == "-" ||
+               string.IsNullOrWhiteSpace(a.Designation) || a.Designation == "-" ||
+               string.IsNullOrWhiteSpace(a.Pdc) || a.Pdc == "-" ||
+               string.IsNullOrWhiteSpace(a.Unit) || a.Unit == "-" ||
+               hasNoDepot;
     }
 
     private static bool IsOutOfStock(ArticleSummaryDto article)
@@ -710,6 +727,9 @@
             Pdc = dto.Pdc,
             DepotPourU1 = dto.DepotPourU1,
             DepotPourU2 = dto.DepotPourU2,
+            DepotPourU3 = dto.DepotPourU3,
+            DepotPourLvr = dto.DepotPourLvr,
+            DepotPourCls = dto.DepotPourCls,
             DepotOrigine = dto.DepotOrigine
         };
     }
