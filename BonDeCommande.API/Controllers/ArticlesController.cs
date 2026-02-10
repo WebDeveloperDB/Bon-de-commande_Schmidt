@@ -1088,7 +1088,7 @@ public class ArticlesController : ControllerBase
                 .Select(p => p.PostCharge)
                 .ToListAsync();
 
-            existingArticle.Pdc = string.Join("-", postNames) + "-";
+            existingArticle.Pdc = postNames.Any() ? string.Join("-", postNames) + "-" : null;
 
             // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
             existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
@@ -1276,7 +1276,7 @@ public class ArticlesController : ControllerBase
                 .Select(p => p.PostCharge)
                 .ToListAsync();
 
-            article.Pdc = string.Join("-", postNames) + "-";
+            article.Pdc = postNames.Any() ? string.Join("-", postNames) + "-" : null;
             await _context.SaveChangesAsync();
         }
 

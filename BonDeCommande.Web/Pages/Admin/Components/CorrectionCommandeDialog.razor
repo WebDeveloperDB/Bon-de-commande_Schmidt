@@ -28,11 +28,11 @@
     {
         <div class="alert alert-warning">
             <span class="material-icons align-middle me-2">warning</span>
-            Les articles suivants n'ont pas de poste de préparation (Magasin) défini.
+            Les articles suivants n'ont pas de charge défini.
             Veuillez les assigner pour pouvoir débloquer la commande.
         </div>
 
-        <div class="mb-4" style="max-height: 500px; overflow-y: auto;">
+        <div class="mb-3" style="max-height: 500px; overflow-y: auto;">
             @foreach (var item in missingArticles)
             {
                 <div class="card mb-3 border-warning shadow-sm">
@@ -77,18 +77,6 @@
                                                 AllowFiltering="true"
                                                 AllowClear="true" />
                             </div>
-                            <div class="col-md-3">
-                                <label class="small text-muted d-block mb-1">PDC (Défaut)</label>
-                                <RadzenDropDown Data="@workPosts" 
-                                                TextProperty="PostCharge" 
-                                                ValueProperty="PostCharge" 
-                                                @bind-Value="item.Pdc" 
-                                                Placeholder="PDC..." 
-                                                Style="width: 100%;"
-                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                                                AllowFiltering="true"
-                                                AllowClear="true" />
-                            </div>
                         </div>
                     </div>
                 </div>
@@ -115,7 +103,6 @@
         public string? U1 { get; set; }
         public string? U2 { get; set; }
         public string? U3 { get; set; }
-        public string? Pdc { get; set; }
     }
 
     protected override async Task OnInitializedAsync()
@@ -151,7 +138,6 @@
                             U1 = line.Article.DepotPourU1,
                             U2 = line.Article.DepotPourU2,
                             U3 = line.Article.DepotPourU3,
-                            Pdc = line.Article.Pdc
                         });
                     }
                 }
@@ -167,7 +153,7 @@
         }
     }
 
-    private bool AnyFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.U1) || !string.IsNullOrEmpty(x.U2) || !string.IsNullOrEmpty(x.U3) || !string.IsNullOrEmpty(x.Pdc));
+    private bool AnyFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.U1) || !string.IsNullOrEmpty(x.U2) || !string.IsNullOrEmpty(x.U3));
 
     private async Task SaveAndUnblock()
     {
@@ -182,7 +168,6 @@
                 fullArticle.DepotPourU1 = item.U1;
                 fullArticle.DepotPourU2 = item.U2;
                 fullArticle.DepotPourU3 = item.U3;
-                fullArticle.Pdc = item.Pdc;
 
                 var (success, _, _) = await CatalogService.UpdateArticleAsync(fullArticle);
                 if (!success)

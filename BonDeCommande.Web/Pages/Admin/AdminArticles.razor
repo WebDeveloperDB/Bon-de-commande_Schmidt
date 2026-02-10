@@ -333,8 +333,8 @@
                             Info manquante: 
                             @if(string.IsNullOrWhiteSpace(article.Reference)) { <span>Ref, </span> }
                             @if(string.IsNullOrWhiteSpace(article.Designation)) { <span>Désign., </span> }
-                            @if(string.IsNullOrWhiteSpace(article.Unit)) { <span>Unité, </span> }
-                            @if(string.IsNullOrWhiteSpace(article.PreparationPost)) { <span>Poste</span> }
+                            @if(string.IsNullOrWhiteSpace(article.Unit) || article.Unit == "-") { <span>Unité, </span> }
+                            @if(string.IsNullOrWhiteSpace(article.Pdc) || article.Pdc == "-") { <span>Poste</span> }
                         </div>
                     }
 
@@ -372,10 +372,10 @@
 
     private bool IsIncomplete(ArticleSummaryDto a)
     {
-        return string.IsNullOrWhiteSpace(a.Reference) ||
-               string.IsNullOrWhiteSpace(a.Designation) ||
-               string.IsNullOrWhiteSpace(a.PreparationPost) ||
-               string.IsNullOrWhiteSpace(a.Unit);
+        return string.IsNullOrWhiteSpace(a.Reference) || a.Reference == "-" ||
+               string.IsNullOrWhiteSpace(a.Designation) || a.Designation == "-" ||
+               string.IsNullOrWhiteSpace(a.Pdc) || a.Pdc == "-" ||
+               string.IsNullOrWhiteSpace(a.Unit) || a.Unit == "-";
     }
 
     private static bool IsOutOfStock(ArticleSummaryDto article)
