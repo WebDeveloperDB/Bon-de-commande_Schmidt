@@ -9,9 +9,9 @@
 <div class="p-3">
     @if (isLoading)
     {
-        <div class="text-center">
-            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" />
-            <p class="mt-2">Analyse de la commande...</p>
+        <div class="text-center py-5">
+            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" Value="100" ShowValue="false" Style="margin-bottom: 20px;" />
+            <p class="mt-2 text-muted">@loadingMessage</p>
         </div>
     }
     else if (missingArticles.Count == 0)
@@ -132,6 +132,7 @@
     [Parameter] public string OrderNumber { get; set; } = string.Empty;
 
     private bool isLoading = true;
+    private string loadingMessage = "Analyse de la commande...";
     private List<WorkPost> workPosts = new();
     private List<MissingArticleItem> missingArticles = new();
 
@@ -153,25 +154,38 @@
 
     private async Task LoadData()
     {
+        Console.WriteLine($"[CorrectionDialog] Loading data for Order: {OrderNumber}");
         isLoading = true;
+        loadingMessage = "Analyse de la commande...";
+        StateHasChanged();
+        await Task.Delay(100); 
+        
         try
         {
             var order = await OrderService.GetOrderDetailsAsync(OrderNumber);
             if (order == null)
             {
+                Console.WriteLine("[CorrectionDialog] Order not found");
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger la commande.");
                 DialogService.Close(false);
                 return;
             }
 
+            loadingMessage = "Récupération des dépôts...";
+            StateHasChanged();
+            
             workPosts = await UserService.GetWorkPostsAsync();
+            Console.WriteLine($"[CorrectionDialog] Loaded {workPosts.Count} workposts");
+
+            loadingMessage = "Analyse des articles...";
+            StateHasChanged();
 
             missingArticles.Clear();
             if (order.OrderLines != null)
             {
                 foreach (var line in order.OrderLines)
                 {
-                    if (line.Article != null && (line.Article.PreparationPostId == null))
+                    if (line.Article != null && line.Article.PreparationPostId == null)
                     {
                         missingArticles.Add(new MissingArticleItem
                         {
@@ -186,14 +200,17 @@
                     }
                 }
             }
+            Console.WriteLine($"[CorrectionDialog] Found {missingArticles.Count} missing articles");
         }
         catch (Exception ex)
         {
+            Console.WriteLine($"[CorrectionDialog] Error: {ex.Message}");
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur chargement: {ex.Message}");
         }
         finally
         {
             isLoading = false;
+            StateHasChanged();
         }
     }
 

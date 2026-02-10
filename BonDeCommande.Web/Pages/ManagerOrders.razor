@@ -538,11 +538,12 @@
     {
         var result = await DialogService.OpenAsync<CorrectionCommandeDialog>($"Débloquer Commande {orderNumber}",
         new Dictionary<string, object> { { "OrderNumber", orderNumber } },
-        new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = true });
+        new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
             await LoadBlockedOrders();
+            await OrderService.GetOrdersAsync(true);
         }
     }
 }
