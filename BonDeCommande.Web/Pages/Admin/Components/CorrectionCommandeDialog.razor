@@ -40,8 +40,8 @@
                         <small class="fw-bold">@item.Line.Article?.Reference</small> - <small>@item.Line.Article?.Designation</small>
                     </div>
                     <div class="card-body p-3">
-                        <div class="row g-2">
-                            <div class="col-md-3">
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
                                 <label class="small text-muted d-block mb-1">Dépôt Prioritaire (U1)</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
@@ -53,7 +53,7 @@
                                                 AllowFiltering="true"
                                                 AllowClear="true" />
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="small text-muted d-block mb-1">Dépôt 2 (U2)</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
@@ -65,13 +65,51 @@
                                                 AllowFiltering="true"
                                                 AllowClear="true" />
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-4">
                                 <label class="small text-muted d-block mb-1">Dépôt 3 (U3)</label>
                                 <RadzenDropDown Data="@workPosts" 
                                                 TextProperty="PostCharge" 
                                                 ValueProperty="PostCharge" 
                                                 @bind-Value="item.U3" 
                                                 Placeholder="U3..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-md-4">
+                                <label class="small text-muted d-block mb-1">Dépôt LVR</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.Lvr" 
+                                                Placeholder="LVR..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted d-block mb-1">Dépôt CLS</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.Cls" 
+                                                Placeholder="CLS..." 
+                                                Style="width: 100%;"
+                                                FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                                AllowFiltering="true"
+                                                AllowClear="true" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="small text-muted d-block mb-1">Dépôt Origine</label>
+                                <RadzenDropDown Data="@workPosts" 
+                                                TextProperty="PostCharge" 
+                                                ValueProperty="PostCharge" 
+                                                @bind-Value="item.Origine" 
+                                                Placeholder="Origine..." 
                                                 Style="width: 100%;"
                                                 FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
                                                 AllowFiltering="true"
@@ -103,6 +141,9 @@
         public string? U1 { get; set; }
         public string? U2 { get; set; }
         public string? U3 { get; set; }
+        public string? Lvr { get; set; }
+        public string? Cls { get; set; }
+        public string? Origine { get; set; }
     }
 
     protected override async Task OnInitializedAsync()
@@ -138,6 +179,9 @@
                             U1 = line.Article.DepotPourU1,
                             U2 = line.Article.DepotPourU2,
                             U3 = line.Article.DepotPourU3,
+                            Lvr = line.Article.DepotPourLvr,
+                            Cls = line.Article.DepotPourCls,
+                            Origine = line.Article.DepotOrigine,
                         });
                     }
                 }
@@ -153,7 +197,13 @@
         }
     }
 
-    private bool AnyFixed => missingArticles.All(x => !string.IsNullOrEmpty(x.U1) || !string.IsNullOrEmpty(x.U2) || !string.IsNullOrEmpty(x.U3));
+    private bool AnyFixed => missingArticles.All(x => 
+        !string.IsNullOrEmpty(x.U1) || 
+        !string.IsNullOrEmpty(x.U2) || 
+        !string.IsNullOrEmpty(x.U3) ||
+        !string.IsNullOrEmpty(x.Lvr) ||
+        !string.IsNullOrEmpty(x.Cls) ||
+        !string.IsNullOrEmpty(x.Origine));
 
     private async Task SaveAndUnblock()
     {
@@ -168,6 +218,9 @@
                 fullArticle.DepotPourU1 = item.U1;
                 fullArticle.DepotPourU2 = item.U2;
                 fullArticle.DepotPourU3 = item.U3;
+                fullArticle.DepotPourLvr = item.Lvr;
+                fullArticle.DepotPourCls = item.Cls;
+                fullArticle.DepotOrigine = item.Origine;
 
                 var (success, _, _) = await CatalogService.UpdateArticleAsync(fullArticle);
                 if (!success)
