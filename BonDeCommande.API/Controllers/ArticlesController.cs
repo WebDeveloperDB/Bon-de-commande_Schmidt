@@ -1020,7 +1020,7 @@ public class ArticlesController : ControllerBase
                 }
             }
 
-            // ...existing mapping code...
+            // Mapping des propriétés
             existingArticle.Reference = articleDto.Reference;
             existingArticle.Designation = articleDto.Designation;
             existingArticle.Famille = articleDto.Famille;
@@ -1071,12 +1071,12 @@ public class ArticlesController : ControllerBase
                 if (famille != null) existingArticle.Famille = famille.Nom;
             }
 
-        // Lookup Unite name if ID is present
-        if (articleDto.UniteId > 0)
-        {
-             var unite = await _context.Unites.FindAsync(articleDto.UniteId);
-             if (unite != null) existingArticle.Unit = unite.Nom_unites;
-        }
+            // Lookup Unite name if ID is present
+            if (articleDto.UniteId > 0)
+            {
+                var unite = await _context.Unites.FindAsync(articleDto.UniteId);
+                if (unite != null) existingArticle.Unit = unite.Nom_unites;
+            }
 
             if (articleDto.PreparationPostIds != null)
             {
@@ -1089,34 +1089,34 @@ public class ArticlesController : ControllerBase
                 var toRemove = currentAuths.Where(a => !articleDto.PreparationPostIds.Contains(a.WorkPostId)).ToList();
                 _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove);
 
-            // Ajouter les nouveaux
-            var existingIds = currentAuths.Select(a => a.WorkPostId).ToList();
-            var newIds = articleDto.PreparationPostIds.Where(id => !existingIds.Contains(id)).ToList();
-            foreach (var newId in newIds)
-            {
-                 // Vérifier existence WorkPost
-                 if (await _context.WorkPosts.AnyAsync(w => w.Id == newId))
-                 {
-                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                // Ajouter les nouveaux
+                var existingIds = currentAuths.Select(a => a.WorkPostId).ToList();
+                var newIds = articleDto.PreparationPostIds.Where(id => !existingIds.Contains(id)).ToList();
+                foreach (var newId in newIds)
+                {
+                    // Vérifier existence WorkPost
+                    if (await _context.WorkPosts.AnyAsync(w => w.Id == newId))
                     {
-                        ArticleId = id,
-                        WorkPostId = newId,
-                        IsAuthorized = true
-                    });
-                 }
-            }
-            
-            // 2. Mettre à jour la colonne texte PDC avec les noms des postes
-             await _context.SaveChangesAsync(); // Save first to insure auths are valid if needed, but here we need names.
-             
-             // Récupérer les noms des postes actuels
-             var postNames = await _context.WorkPosts
-                 .Where(p => articleDto.PreparationPostIds.Contains(p.Id))
-                 .OrderBy(p => p.PostCharge)
-                 .Select(p => p.PostCharge)
-                 .ToListAsync();
-                 
-             existingArticle.Pdc = string.Join("-", postNames) + "-";
+                        _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
+                        {
+                            ArticleId = id,
+                            WorkPostId = newId,
+                            IsAuthorized = true
+                        });
+                    }
+                }
+                
+                // 2. Mettre à jour la colonne texte PDC avec les noms des postes
+                await _context.SaveChangesAsync(); // Save first to insure auths are valid
+                
+                // Récupérer les noms des postes actuels
+                var postNames = await _context.WorkPosts
+                    .Where(p => articleDto.PreparationPostIds.Contains(p.Id))
+                    .OrderBy(p => p.PostCharge)
+                    .Select(p => p.PostCharge)
+                    .ToListAsync();
+                    
+                existingArticle.Pdc = string.Join("-", postNames) + "-";
 
                 // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
                 existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
@@ -1128,16 +1128,40 @@ public class ArticlesController : ControllerBase
         }
         catch (DbUpdateConcurrencyException)
         {
-             // Si pas de liste fournie (null), on ne fait rien ? Ou on considère comme vide ? 
-             // Dans le DTO c'est init à new(), donc vide si pas de séléction.
-             // On assume que le frontend envoie toujours la liste.
+            if (!await _context.Articles.AnyAsync(a => a.Id == id))
+            {
+                return NotFound(new
+                {
+                    message = $"L'article avec l'ID {id} n'existe plus. Il a peut-être été supprimé par un autre utilisateur.",
+                    errorType = "ConcurrencyError"
+                });
+            }
+            
+            return Problem(
+                detail: "L'article a été modifié par un autre utilisateur. Veuillez recharger les données et réessayer.",
+                statusCode: 409,
+                title: "Conflit de modification"
+            );
         }
-
-
-        try
+        catch (DbUpdateException dbEx)
         {
-            await _context.SaveChangesAsync();
-            return Ok("Article mis à jour avec succès.");
+            var innerMessage = dbEx.InnerException?.Message ?? dbEx.Message;
+            
+            if (innerMessage.Contains("UNIQUE") || innerMessage.Contains("duplicate"))
+            {
+                return BadRequest(new
+                {
+                    message = "La modification crée un doublon (référence déjà existante).",
+                    errorType = "DuplicateKey",
+                    details = innerMessage
+                });
+            }
+            
+            return Problem(
+                detail: $"Erreur de base de données lors de la mise à jour: {innerMessage}",
+                statusCode: 500,
+                title: "Erreur de mise à jour"
+            );
         }
         catch (Exception ex)
         {
@@ -1296,7 +1320,7 @@ public class ArticlesController : ControllerBase
         catch (DbUpdateException dbEx)
         {
             return Problem(
-                detail: $"Erreur de base de données lors du désarchivage: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                detail: $"Erreur de base de données lors de la désarchivage: {dbEx.InnerException?.Message ?? dbEx.Message}",
                 statusCode: 500,
                 title: "Erreur de désarchivage"
             );

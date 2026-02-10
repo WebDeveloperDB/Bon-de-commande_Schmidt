@@ -124,26 +124,29 @@ namespace BonDeCommande.Web.Pages
                 Console.WriteLine($"Error loading user context: {ex.Message}");
             }
 
-            string? usernameToSend = null;
-            if (AuthenticationStateProvider != null)
-            {
-                var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-                usernameToSend = authState.User?.Identity?.Name;
-            }
-
-            _articles = (await Catalog.GetArticlesAsync(false, false, usernameToSend)).ToList();
+            // Charger les articles (sans le 3ème paramètre)
+            _articles = await Catalog.GetArticlesAsync(false, false);
 
             // Charger les WorkPosts pour pouvoir afficher les sites
             try
             {
-                _workPosts = (await UserService.GetWorkPostsAsync()).ToList();
+                var workPostsResult = await UserService.GetWorkPostsAsync();
+                if (workPostsResult.Success)
+                {
+                    _workPosts = workPostsResult.Data ?? new List<WorkPost>();
+                }
+                else
+                {
+                    Console.WriteLine($"Error loading work posts: {workPostsResult.Message}");
+                    _workPosts = new List<WorkPost>();
+                }
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error loading work posts: {ex.Message}");
+                _workPosts = new List<WorkPost>();
             }
 
-            _articles = (await Catalog.GetArticlesAsync()).ToList();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -279,7 +282,7 @@ namespace BonDeCommande.Web.Pages
             StateHasChanged();
             await Task.Delay(500);
 
-            _articles = (await Catalog.GetArticlesAsync(true)).Data ?? new List<ArticleDto>();
+            _articles = await Catalog.GetArticlesAsync(true);
             RefreshFilteredArticles();
 
             _isLoading = false;
