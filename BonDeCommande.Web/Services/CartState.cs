@@ -12,7 +12,8 @@ public sealed class CartState
     private readonly UserService _userService;
     private readonly List<CartLineDto> _lines = new();
     private bool _isInitialized;
-    private const string StorageKey = "bondecommande_cart";
+    private const string BaseStorageKey = "bondecommande_cart";
+    private string? _currentUserKey;
 
     public event Action? OnChange;
 
@@ -24,9 +25,15 @@ public sealed class CartState
     }
 
     public IReadOnlyList<CartLineDto> Lines => _lines;
-    public string? Site { get; set; } = "Site Mulhouse";
-    public string? Workstation { get; set; } = "Réception";
-    public string? PreparationPost { get; set; } = "Préparation";
+
+    public string? Site => _lines.Any()
+        ? string.Join(" - ", _lines.Select(l => l.DestinationSite).Where(s => !string.IsNullOrEmpty(s) && s != "-").Distinct())
+        : "N/A";
+
+    public string? PreparationPost => _lines.Any()
+        ? string.Join(" - ", _lines.Select(l => l.DestinationDepot).Where(d => !string.IsNullOrEmpty(d) && d != "-").Distinct())
+        : "Préparation";
+
     public string RequestedBy { get; set; } = string.Empty;
     public string? Comment { get; set; }
     public string? LastOrderMessage { get; set; }
@@ -37,70 +44,53 @@ public sealed class CartState
 
     /// <summary>
     /// Initialise le panier en chargeant les données depuis le localStorage.
-    /// Doit être appelé une fois au démarrage de l'application.
     /// </summary>
     public async Task InitializeAsync()
     {
-        if (_isInitialized) return;
+        // Toujours recharger si l'utilisateur change, donc on enlève le check _isInitialized strict ou on le gère mieux.
+        // Ici on va re-vérifier l'utilisateur à chaque init pour être sûr.
 
-        RequestedBy = string.Empty; // Toujours vide au démarrage (demande user)
+        var newKey = await GetStorageKey();
 
-        try
+        // Si la clé change (changement d'user) ou si pas initialisé
+        if (_currentUserKey != newKey || !_isInitialized)
         {
-            var authState = await _authProvider.GetAuthenticationStateAsync();
-            if (authState.User.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(authState.User.Identity.Name))
-            {
-                // RequestedBy = authState.User.Identity.Name;
+            _currentUserKey = newKey;
+            _lines.Clear();
+            Comment = null;
+            RequestedBy = string.Empty;
 
-                try
+            try
+            {
+                var json = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", _currentUserKey);
+                if (!string.IsNullOrEmpty(json))
                 {
-                    var users = await _userService.GetUsersAsync();
-                    var user = users.FirstOrDefault(u => u.Name == authState.User.Identity.Name);
-                    if (user != null)
+                    var state = JsonSerializer.Deserialize<CartStorageState>(json);
+                    if (state != null)
                     {
-                        if (user.Site != null) Site = user.Site.Name;
-                        if (user.WorkPost != null) Workstation = user.WorkPost.Designation;
+                        _lines.AddRange(state.Lines ?? new List<CartLineDto>());
+                        Comment = state.Comment;
                     }
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Error syncing user info: {ex.Message}");
-                }
             }
-
-            var json = await _jsRuntime.InvokeAsync<string?>("localStorage.getItem", StorageKey);
-            if (!string.IsNullOrEmpty(json))
+            catch
             {
-                var state = JsonSerializer.Deserialize<CartStorageState>(json);
-                if (state != null)
-                {
-                    _lines.Clear();
-                    _lines.AddRange(state.Lines ?? new List<CartLineDto>());
-
-
-                    if (Site == "Site Mulhouse") Site = state.Site ?? "CEN";
-                    if (Workstation == "Réception") Workstation = state.Workstation ?? "Poste A1";
-
-                    PreparationPost = state.PreparationPost ?? "Magasin Central";
-                    Comment = state.Comment;
-                }
+                // Empty
             }
-        }
-        catch
-        {
-            // En cas d'erreur de lecture, on commence avec un panier vide
-        }
 
-        _isInitialized = true;
-        Notify();
+            _isInitialized = true;
+            Notify();
+        }
     }
 
-    public void AddArticle(ArticleDto article)
+    public void AddArticle(ArticleDto article, string depot, string site)
     {
         var line = _lines.FirstOrDefault(l => l.ArticleId == article.Id);
         if (line != null)
         {
             line.Quantity += 1m;
+            line.DestinationDepot = depot;
+            line.DestinationSite = site;
         }
         else
         {
@@ -110,7 +100,9 @@ public sealed class CartState
                 Reference = article.Reference,
                 Designation = article.Designation,
                 Unit = article.Unit,
-                Quantity = 1m
+                Quantity = 1m,
+                DestinationDepot = depot,
+                DestinationSite = site
             });
         }
 
@@ -120,10 +112,7 @@ public sealed class CartState
     public void UpdateQuantity(int articleId, decimal quantity)
     {
         var line = _lines.FirstOrDefault(l => l.ArticleId == articleId);
-        if (line == null)
-        {
-            return;
-        }
+        if (line == null) return;
 
         if (quantity <= 0m)
         {
@@ -178,30 +167,38 @@ public sealed class CartState
             var state = new CartStorageState
             {
                 Lines = _lines.ToList(),
-                Site = Site,
-                Workstation = Workstation,
-                PreparationPost = PreparationPost,
                 RequestedBy = RequestedBy,
                 Comment = Comment
             };
             var json = JsonSerializer.Serialize(state);
-            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", StorageKey, json);
+            var key = await GetStorageKey();
+            await _jsRuntime.InvokeVoidAsync("localStorage.setItem", key, json);
         }
         catch
         {
-            // Ignorer les erreurs de sauvegarde
+            // Empty
         }
     }
 
-    /// <summary>
-    /// Classe interne pour la sérialisation de l'état du panier
-    /// </summary>
+    private async Task<string> GetStorageKey()
+    {
+        try
+        {
+            var authState = await _authProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+            if (user.Identity?.IsAuthenticated == true && !string.IsNullOrEmpty(user.Identity.Name))
+            {
+                return $"{BaseStorageKey}_{user.Identity.Name}";
+            }
+        }
+        catch { }
+
+        return $"{BaseStorageKey}_anonymous";
+    }
+
     private class CartStorageState
     {
         public List<CartLineDto>? Lines { get; set; }
-        public string? Site { get; set; }
-        public string? Workstation { get; set; }
-        public string? PreparationPost { get; set; }
         public string? RequestedBy { get; set; }
         public string? Comment { get; set; }
     }

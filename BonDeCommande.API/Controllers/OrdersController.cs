@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using BonDeCommande.API.Context;
 using BonDeCommande.API.Models;
 using BonDeCommande.API.Pdf;
@@ -29,6 +30,38 @@ namespace BonDeCommande.API.Controllers
             _emailService = emailService;
         }
 
+        /// <summary>
+        /// Récupère les emails de tous les administrateurs actifs
+        /// </summary>
+        private async Task<List<string>> GetAdminEmailsAsync()
+        {
+            // Filtrer par le nom du rôle "Administrateur" au lieu de l'ID
+            var adminEmails = await _context.Users
+                .Include(u => u.Role)
+                .Where(u => u.Role != null && 
+                           u.Role.Name.ToLower().Contains("admin") &&
+                           u.IsActive && 
+                           !string.IsNullOrEmpty(u.Email) && 
+                           u.Email.Contains("@"))
+                .Select(u => u.Email)
+                .ToListAsync();
+
+            Console.WriteLine($"[DEBUG] GetAdminEmailsAsync: {adminEmails.Count} admin(s) trouvé(s).");
+            foreach (var email in adminEmails)
+            {
+                Console.WriteLine($"[DEBUG] Admin email: {email}");
+            }
+
+            // Fallback sur l'email par défaut si aucun admin n'est trouvé
+            if (!adminEmails.Any())
+            {
+                Console.WriteLine("[WARNING] Aucun admin trouvé en base, utilisation de l'email par défaut.");
+                adminEmails.Add("pourcommandesss@gmail.com");
+            }
+
+            return adminEmails;
+        }
+
         [HttpGet]
         [AllowAnonymous]
         public async Task<ActionResult<IEnumerable<OrderSummaryDto>>> Get()
@@ -52,6 +85,7 @@ namespace BonDeCommande.API.Controllers
                     CreatedAt = o.CreatedDate,
                     Status = MapStatus(o.Status),
                     LineCount = o.OrderLines.Count,
+                    UserId = o.UserId,
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                     PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = !string.IsNullOrEmpty(o.RequestedBy) ? o.RequestedBy : (o.User != null ? o.User.Name : "Inconnu"),
@@ -141,7 +175,6 @@ namespace BonDeCommande.API.Controllers
             var dto = new CartPdfDto
             {
                 Site = order.PreparationPost?.Site?.Name ?? "N/A",
-                Workstation = order.WorkPost?.Designation ?? "N/A",
                 RequestedBy = !string.IsNullOrEmpty(order.RequestedBy) ? order.RequestedBy : (order.User?.Name ?? "N/A"),
                 PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                 Comment = order.Comments,
@@ -181,17 +214,38 @@ namespace BonDeCommande.API.Controllers
             {
                 // On récupère l'utilisateur qui fait la demande.
                 // Si on ne le trouve pas (cas improbable mais possible), on prend le premier user de la base par défaut pour éviter de planter.
-                var user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
+                User? user = null;
+
+                if (dto.UserId > 0)
+                {
+                    user = await _context.Users.FirstOrDefaultAsync(u => u.Id == dto.UserId);
+                    if (user != null)
+                    {
+                        Console.WriteLine($"[INFO] Utilisateur trouvé par ID ({dto.UserId}) : {user.Name}");
+                    }
+                }
+
+                if (user == null && !string.IsNullOrEmpty(dto.RequestedBy))
+                {
+                    user = await _context.Users.FirstOrDefaultAsync(u => u.Name == dto.RequestedBy);
+                    if (user != null)
+                    {
+                         Console.WriteLine($"[INFO] Utilisateur trouvé par Nom ({dto.RequestedBy}) : {user.Name} (ID: {user.Id})");
+                    }
+                }
+
                 if (user == null)
                 {
+                    Console.WriteLine("[WARNING] Aucun utilisateur trouvé par ID ou Nom. Utilisation du premier user par défaut.");
                     user = await _context.Users.FirstOrDefaultAsync() ?? throw new Exception("Aucun utilisateur trouvé en base");
                 }
 
-                // De même pour le poste de travail : on cherche celui indiqué, sinon on prend le premier qui vient.
-                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Designation == dto.Workstation);
+                var workPost = await _context.WorkPosts.FirstOrDefaultAsync(wp => wp.Id == user.WorkPostId)
+                            ?? await _context.WorkPosts.FirstOrDefaultAsync();
+
                 if (workPost == null)
                 {
-                    workPost = await _context.WorkPosts.FirstOrDefaultAsync() ?? throw new Exception("Aucun poste de travail trouvé en base");
+                    throw new Exception("Aucun poste de travail trouvé en base");
                 }
 
                 // On récupère tous les articles de la commande pour vérifier leurs infos.
@@ -201,6 +255,43 @@ namespace BonDeCommande.API.Controllers
                     .ThenInclude(p => p!.Site)
                     .Where(a => articleIds.Contains(a.Id))
                     .ToListAsync();
+
+                var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
+
+                foreach (var article in articles)
+                {
+                    WorkPost? targetPost = null;
+
+                    WorkPost? FindPost(string? name)
+                    {
+                        if (string.IsNullOrWhiteSpace(name)) return null;
+                        var trimmed = name.Trim();
+                        return allWorkPosts.FirstOrDefault(wp =>
+                            wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                            wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+                    }
+
+                    targetPost = FindPost(article.DepotPourU1)
+                              ?? FindPost(article.DepotPourU2)
+                              ?? FindPost(article.DepotPourU3)
+                              ?? FindPost(article.DepotPourLvr)
+                              ?? FindPost(article.DepotPourCls)
+                              ?? FindPost(article.DepotOrigine);
+
+                    // On met à jour le poste de préparation de l'article pour cette commande.
+                    // Si targetPost est null, l'article sera marqué comme invalide ci-dessous.
+                    article.PreparationPost = targetPost;
+                    article.PreparationPostId = targetPost?.Id;
+
+                    if (targetPost != null)
+                    {
+                        Console.WriteLine($"[INFO] Routing article {article.Reference} to {targetPost.Designation} (Found via routing logic)");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"[WARNING] No routing found for article {article.Reference}. DepotU1='{article.DepotPourU1}', PDC='{article.Pdc}'");
+                    }
+                }
 
                 // Ici c'est la validation critique : on liste les articles qui n'ont pas de "Poste de préparation" associé.
                 // Ce sont eux qui bloquent la commande.
@@ -240,8 +331,8 @@ namespace BonDeCommande.API.Controllers
                     _context.Orders.Add(blockedOrder);
                     await _context.SaveChangesAsync();
 
-                    // ALERTE ADMIN : On envoie un mail pour prévenir qu'une commande est bloquée.
-                    var adminEmail = "pourcommandesss@gmail.com";
+                    // ALERTE ADMIN : On envoie un mail à tous les admins pour prévenir qu'une commande est bloquée.
+                    var adminEmails = await GetAdminEmailsAsync();
                     var subject = $"ALERTE : Commande bloquée {blockedOrder.OrderNumber}";
                     var body = $@"
                         <h3>Une commande a été bloquée</h3>
@@ -253,7 +344,8 @@ namespace BonDeCommande.API.Controllers
                         <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/articles?showBlocked=true'>Gérer les commandes bloquées</a></p>
                     ";
 
-                    await _emailService.SendEmailAsync(adminEmail, subject, body);
+                    await _emailService.SendEmailToMultipleAsync(adminEmails, subject, body);
+                    Console.WriteLine($"[INFO] Email d'alerte commande bloquée envoyé à {adminEmails.Count} admin(s): {string.Join(", ", adminEmails)}");
 
                     if (!string.IsNullOrEmpty(user.Email) && user.Email.Contains("@"))
                     {
@@ -343,6 +435,30 @@ namespace BonDeCommande.API.Controllers
                     .Distinct()
                     .ToList()!;
 
+                var lowStockArticles = new List<string>();
+                foreach (var lineDto in dto.Lines)
+                {
+                    var art = articles.FirstOrDefault(a => a.Id == lineDto.ArticleId);
+                    if (art != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
+
+                        string rawQty = art.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            if (currentStock < (double)lineDto.Quantity)
+                            {
+                                lowStockArticles.Add($"{art.Reference} ({art.Designation}) : Stock {currentStock}, Demandé {lineDto.Quantity:0.##}");
+                            }
+                        }
+                    }
+                }
+
+                if (lowStockArticles.Any())
+                {
+                    return BadRequest($"Stock insuffisant pour les articles suivants :\n{string.Join("\n", lowStockArticles)}");
+                }
+
                 // Populate Location for the FULL PDF (Main DTO)
                 foreach (var line in dto.Lines)
                 {
@@ -372,6 +488,28 @@ namespace BonDeCommande.API.Controllers
                         Unit = lineDto.Unit,
                         CreatedAt = DateTime.Now
                     });
+
+                    var art = articles.FirstOrDefault(a => a.Id == lineDto.ArticleId);
+                    if (art != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
+
+                        string rawQty = art.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            double orderedQty = (double)lineDto.Quantity;
+                            double newStock = currentStock - orderedQty;
+                            
+                            art.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
+                            art.UpdatedAt = DateTime.Now;
+                            
+                            Console.WriteLine($"[STOCK] Article {art.Reference}: {currentStock} -> {newStock} (Commande de {orderedQty})");
+                        }
+                        else
+                        {
+                            Console.WriteLine($"[WARNING] Impossible de parser le stock de l'article {art.Reference} ('{art.Quantite}'). Mise à jour ignorée.");
+                        }
+                    }
                 }
 
                 _context.Orders.Add(order);
@@ -416,7 +554,7 @@ namespace BonDeCommande.API.Controllers
                     if (!groupLines.Any()) continue;
 
                     var postName = post.Designation ?? "Inconnu";
-                    var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+                    var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : (await GetAdminEmailsAsync()).FirstOrDefault() ?? "pourcommandesss@gmail.com";
 
                     // Populate Location for each line (Specific to this split post's site)
                     foreach (var line in groupLines)
@@ -430,7 +568,6 @@ namespace BonDeCommande.API.Controllers
                     var splitDto = new CartPdfDto
                     {
                         Site = post.Site?.Name ?? dto.Site,
-                        Workstation = dto.Workstation,
                         RequestedBy = dto.RequestedBy,
                         PreparationPost = postName,
                         Comment = dto.Comment,
@@ -532,6 +669,7 @@ namespace BonDeCommande.API.Controllers
                     CreatedAt = o.CreatedDate,
                     Status = o.Status.Contains("Bloqu", StringComparison.OrdinalIgnoreCase) ? OrderStatus.Blocked : MapStatus(o.Status),
                     LineCount = o.OrderLines.Count,
+                    UserId = o.UserId,
                     Site = o.PreparationPost != null && o.PreparationPost.Site != null ? o.PreparationPost.Site.Name : "N/A",
                     PreparationPost = o.PreparationPost != null ? o.PreparationPost.Designation : "N/A",
                     RequestedBy = !string.IsNullOrEmpty(o.RequestedBy) ? o.RequestedBy : (o.User != null ? o.User.Name : "Inconnu"),
@@ -575,22 +713,82 @@ namespace BonDeCommande.API.Controllers
 
                 if (order == null) return NotFound("Commande introuvable.");
 
+                var lowStockArticles = new List<string>();
+                foreach (var line in order.OrderLines)
+                {
+                    if (line.Article != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
+                        string rawQty = line.Article.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            if (currentStock < (double)line.Quantity)
+                            {
+                                lowStockArticles.Add($"{line.Article.Reference} ({line.Article.Designation}) : Stock {currentStock}, Demandé {line.Quantity:0.##}");
+                            }
+                        }
+                    }
+                }
+
+                if (lowStockArticles.Any())
+                {
+                    return BadRequest($"Impossible de débloquer : stock insuffisant pour :\n{string.Join("\n", lowStockArticles)}");
+                }
+
                 order.Status = "En attente";
+
+                var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
+
+                WorkPost? FindPost(string? name)
+                {
+                    if (string.IsNullOrWhiteSpace(name)) return null;
+                    var trimmed = name.Trim();
+                    return allWorkPosts.FirstOrDefault(wp =>
+                        wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
+                        wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
+                }
+
+                foreach (var line in order.OrderLines)
+                {
+                    if (line.Article == null) continue;
+
+                    var targetPost = FindPost(line.Article.DepotPourU1)
+                                  ?? FindPost(line.Article.DepotPourU2)
+                                  ?? FindPost(line.Article.DepotPourU3)
+                                  ?? FindPost(line.Article.DepotPourLvr)
+                                  ?? FindPost(line.Article.DepotPourCls)
+                                  ?? FindPost(line.Article.DepotOrigine);
+
+                    line.Article.PreparationPost = targetPost;
+                    line.Article.PreparationPostId = targetPost?.Id;
+
+                    if (line.Article != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
+                        string rawQty = line.Article.Quantite.Replace(",", ".");
+                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        {
+                            double orderedQty = (double)line.Quantity;
+                            double newStock = currentStock - orderedQty;
+                            
+                            line.Article.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
+                            line.Article.UpdatedAt = DateTime.Now;
+                            
+                            Console.WriteLine($"[STOCK-UNBLOCK] Article {line.Article.Reference}: {currentStock} -> {newStock} (Commande de {orderedQty})");
+                        }
+                    }
+                }
 
                 if (order.PreparationPostId == null)
                 {
-                    var uniquePosts = order.OrderLines
-                        .Where(ol => ol.Article?.PreparationPost != null)
-                        .Select(ol => ol.Article!.PreparationPost!)
-                        .GroupBy(p => p.Id)
-                        .OrderByDescending(g => g.Count())
-                        .Select(g => g.First())
-                        .ToList();
+                    var firstValidPost = order.OrderLines
+                        .Select(ol => ol.Article?.PreparationPost)
+                        .FirstOrDefault(p => p != null);
 
-                    if (uniquePosts.Any())
+                    if (firstValidPost != null)
                     {
-                        order.PreparationPostId = uniquePosts.First().Id;
-                        order.PreparationPost = uniquePosts.First();
+                        order.PreparationPostId = firstValidPost.Id;
+                        order.PreparationPost = firstValidPost;
                     }
                 }
 
@@ -599,7 +797,6 @@ namespace BonDeCommande.API.Controllers
                 var dto = new CartPdfDto
                 {
                     Site = order.PreparationPost?.Site?.Name ?? "N/A",
-                    Workstation = order.WorkPost?.Designation ?? "N/A",
                     RequestedBy = !string.IsNullOrEmpty(order.RequestedBy) ? order.RequestedBy : (order.User?.Name ?? "N/A"),
                     PreparationPost = order.PreparationPost?.Designation ?? "N/A",
                     Comment = order.Comments,
@@ -634,13 +831,15 @@ namespace BonDeCommande.API.Controllers
                 {
                     Console.WriteLine($"[WARNING] Aucun poste de préparation pour {order.OrderNumber}. Email admin.");
                     var fullDoc = new BonDeCommandeDocument(dto);
-                    await _emailService.SendEmailWithAttachmentAsync(
-                        "pourcommandesss@gmail.com",
+                    var adminEmails = await GetAdminEmailsAsync();
+                    await _emailService.SendEmailWithAttachmentToMultipleAsync(
+                        adminEmails,
                         $"[ADMIN] Déblocage {order.OrderNumber}",
                         "Déblocage effectué mais aucun poste de préparation trouvé.",
                         fullDoc.GeneratePdf(),
                         $"commande_{order.OrderNumber}.pdf"
                     );
+                    Console.WriteLine($"[INFO] Email de déblocage envoyé à {adminEmails.Count} admin(s): {string.Join(", ", adminEmails)}");
                 }
                 else
                 {
@@ -701,12 +900,11 @@ namespace BonDeCommande.API.Controllers
         private async Task SendSplitOrderEmail(string orderNumber, DateTime createdAt, WorkPost post, List<CartLinePdfDto> lines, CartPdfDto baseDto, string subjectPrefix, string body)
         {
             var postName = post.Designation ?? "Inconnu";
-            var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : "pourcommandesss@gmail.com";
+            var recipientEmail = !string.IsNullOrEmpty(post.Email) ? post.Email : (await GetAdminEmailsAsync()).FirstOrDefault() ?? "pourcommandesss@gmail.com";
 
             var splitDto = new CartPdfDto
             {
                 Site = post.Site?.Name ?? baseDto.Site,
-                Workstation = baseDto.Workstation,
                 RequestedBy = baseDto.RequestedBy,
                 PreparationPost = postName,
                 Comment = baseDto.Comment,

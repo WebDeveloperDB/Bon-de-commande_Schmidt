@@ -40,7 +40,7 @@
                     </div>
 
                     <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
-                        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleDto" AllowPaging="@FilteredArticles.Any()"
+                        <RadzenDataGrid Data="@FilteredArticles" TItem="ArticleSummaryDto" AllowPaging="@FilteredArticles.Any()"
                             PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false" PageSizeText=""
                             PagerAlwaysVisible="@(!_isLoading)" PageSizeChanged="@OnPageSizeChanged" IsLoading="@_isLoading"
                             AllowFiltering="true" FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
@@ -59,30 +59,30 @@
                                 </div>
                             </EmptyTemplate>
                             <Columns>
-                                <RadzenDataGridColumn TItem="ArticleDto" Title="Actions" Width="100px" Filterable="false" Sortable="false">
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Title="Actions" Width="100px" Filterable="false" Sortable="false">
                                     <Template Context="article">
                                         <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text" Size="ButtonSize.Medium"
                                             Click="@(() => OpenEditStorage(article))" @onclick:stopPropagation="true" />
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Reference" Title="Ref" Width="120px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Designation" Title="Désignation"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Reference" Title="Ref" Width="120px" />
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Designation" Title="Désignation"
                                     Width="250px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Unit" Title="Unité" Width="100px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="Quantite" Title="Quantité"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Unit" Title="Unité" Width="100px" />
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="Quantite" Title="Quantité"
                                     Width="100px" />
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableFrom" Title="Début"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="AvailableFrom" Title="Début"
                                     Width="120px">
                                     <Template Context="article">
                                         @(article.AvailableFrom?.ToString("dd/MM/yyyy") ?? "-")
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="AvailableTo" Title="Fin" Width="120px">
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="AvailableTo" Title="Fin" Width="120px">
                                     <Template Context="article">
                                         @(article.AvailableTo?.ToString("dd/MM/yyyy") ?? "-")
                                     </Template>
                                 </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="ArticleDto" Title="Disponibilité" Width="130px"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Title="Disponibilité" Width="130px"
                                     Filterable="false" Sortable="false">
                                     <Template Context="article">
                                         @{
@@ -94,7 +94,14 @@
                                         }
                                         @if (isAvailable)
                                         {
-                                            <span class="badge bg-success">Disponible</span>
+                                            @if (IsOutOfStock(article))
+                                            {
+                                                <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-success">Disponible</span>
+                                            }
                                         }
                                         else
                                         {
@@ -103,7 +110,7 @@
                                     </Template>
                                 </RadzenDataGridColumn>
 
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="IsArchived" Title="Statut" Width="120px">
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="IsArchived" Title="Statut" Width="120px">
                                     <Template Context="article">
                                         @if (article.IsArchived)
                                         {
@@ -116,7 +123,7 @@
                                     </Template>
                                 </RadzenDataGridColumn>
 
-                                <RadzenDataGridColumn TItem="ArticleDto" Property="PreparationPost" Title="Poste"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Property="PreparationPost" Title="Poste"
                                     Width="150px" />
                                 
                             </Columns>
@@ -187,7 +194,14 @@
                                             }
                                             @if (isAvailable)
                                             {
-                                                <span class="badge bg-success">Disponible</span>
+                                                @if (IsOutOfStock(article))
+                                                {
+                                                    <span class="badge bg-warning text-dark">Aucun en stock</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Disponible</span>
+                                                }
                                             }
                                             else
                                             {
@@ -218,19 +232,30 @@
 </div>
 
 @code {
-    private List<ArticleDto> _allArticlesSource = new();
-    private List<ArticleDto> _articles = new();
+    private List<ArticleSummaryDto> _allArticlesSource = new();
+    private List<ArticleSummaryDto> _articles = new();
     
     private bool _isLoading = false;
     private string _searchText = "";
     private bool _showArchived = false;
     private int _mobileCurrentPage = 1;
     private const int _mobilePageSize = 10;
-    private List<ArticleDto> _filteredArticlesCache = new();
+    private List<ArticleSummaryDto> _filteredArticlesCache = new();
     private IEnumerable<int> _pageSizeOptions = new int[] { 10, 20, 30, 40, 50, 100 };
     
     [Inject]
     public required CatalogService CatalogService { get; set; }
+
+    private static bool IsOutOfStock(ArticleSummaryDto article)
+    {
+        if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+        string rawQty = article.Quantite.Replace(",", ".");
+        if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+        {
+            return qte <= 0;
+        }
+        return false;
+    }
 
     [Inject]
     public required ArticleService ArticleService { get; set; }
@@ -247,30 +272,20 @@
         _isLoading = true;
         if (forceReload)
         {
-            _articles = new List<ArticleDto>();
+            _articles = new List<ArticleSummaryDto>();
             StateHasChanged();
         }
 
         try
         {
-            var result = await CatalogService.GetArticlesAsync(forceReload, includeArchived: true);
-            
-            if (!result.Success)
-            {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", result.Message);
-                _articles = new List<ArticleDto>();
-                _allArticlesSource = new List<ArticleDto>();
-                return;
-            }
-            
-            _allArticlesSource = result.Data ?? new List<ArticleDto>();
+            _allArticlesSource = await CatalogService.GetArticlesAsync(forceReload, includeArchived: true);
             ApplyGridFilter();
         }
         catch (Exception ex)
         {
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur lors du chargement des articles : {ex.Message}");
-            _articles = new List<ArticleDto>();
-            _allArticlesSource = new List<ArticleDto>();
+            _articles = new List<ArticleSummaryDto>();
+            _allArticlesSource = new List<ArticleSummaryDto>();
         }
         finally
         {
@@ -315,11 +330,11 @@
         ApplyGridFilter();
     }
 
-    private IEnumerable<ArticleDto> FilteredArticles => _filteredArticlesCache;
+    private IEnumerable<ArticleSummaryDto> FilteredArticles => _filteredArticlesCache;
 
     private int MobileTotalPages => (int)Math.Ceiling((double)FilteredArticles.Count() / _mobilePageSize);
 
-    private IEnumerable<ArticleDto> PaginatedArticles => FilteredArticles
+    private IEnumerable<ArticleSummaryDto> PaginatedArticles => FilteredArticles
         .Skip((_mobileCurrentPage - 1) * _mobilePageSize)
         .Take(_mobilePageSize);
 
@@ -349,16 +364,27 @@
     private bool _isDialogOpen = false;
 
 
-    async Task OpenEditStorage(ArticleDto article)
+    async Task OpenEditStorage(ArticleSummaryDto articleSummary)
     {
         if (_isDialogOpen) return;
         
         _isDialogOpen = true;
+        _isLoading = true;
+        StateHasChanged();
+        
         try
         {
+            var fullArticle = await CatalogService.GetArticleByIdAsync(articleSummary.Id);
+
+            if (fullArticle == null)
+            {
+               NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger les détails de l'article.");
+               return;
+            }
+
             var result = await DialogService.OpenAsync<EditArticleStorageDialog>(
-                $"Modifier Stockage - {article.Reference}",
-                new Dictionary<string, object> { { "ArticleToEdit", article } },
+                $"Modifier Stockage - {fullArticle.Reference}",
+                new Dictionary<string, object> { { "ArticleToEdit", fullArticle } },
                 new Radzen.DialogOptions { Width = "800px", Height = "auto", Resizable = false, Draggable = false }
             );
 
@@ -373,7 +399,9 @@
         }
         finally
         {
+            _isLoading = false;
             _isDialogOpen = false;
+            StateHasChanged();
         }
     }
 }

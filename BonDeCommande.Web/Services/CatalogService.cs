@@ -19,14 +19,19 @@ public sealed class CatalogService
         _http = httpClient;
     }
 
-    public async Task<(bool Success, string Message, List<ArticleDto>? Data)> GetArticlesAsync(bool forceReload = false, bool includeArchived = false)
+    public async Task<List<ArticleDto>> GetArticlesAsync(bool forceReload = false, bool includeArchived = false)
     {
         try
         {
             // On recharge si : forceReload OU pas de cache OU on veut les archivés mais le cache ne les a pas
             if (forceReload || _cachedArticles == null || (includeArchived && !_cacheIncludesArchived))
             {
-                var url = includeArchived ? "api/articles?includeArchived=true" : "api/articles?includeArchived=false";
+                var url = $"api/articles?includeArchived={includeArchived}";
+                if (!string.IsNullOrEmpty(actingUser))
+                {
+                    url += $"&actingUser={Uri.EscapeDataString(actingUser)}";
+                }
+
                 var articles = await _http.GetFromJsonAsync<List<ArticleDto>>(url);
                 _cachedArticles = articles ?? new List<ArticleDto>();
                 _cacheIncludesArchived = includeArchived;
@@ -162,157 +167,90 @@ public sealed class CatalogService
 
             if (response.IsSuccessStatusCode)
             {
-                _cachedArticles = null; // Invalidate cache
-                
-                // Parser le résultat pour un message plus clair
-                try
-                {
-                    var result = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                    if (result != null && result.ContainsKey("Message"))
-                    {
-                        return (true, result["Message"].ToString() ?? "Import réussi");
-                    }
-                }
-                catch { }
-                
-                return (true, contentStr.Length > 200 ? "Articles importés avec succès!" : contentStr);
+                _cachedArticles = null; 
+                _cachedSummaries = null; // Invalidate cache
+                return (true, contentStr);
             }
-
-            // Parser l'erreur structurée
-            try
-            {
-                var errorObj = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                if (errorObj != null && errorObj.ContainsKey("message"))
-                {
-                    var msg = errorObj["message"].ToString() ?? contentStr;
-                    
-                    // Ajouter suggestion si disponible
-                    if (errorObj.ContainsKey("suggestion"))
-                    {
-                        msg += $"\n\n💡 {errorObj["suggestion"]}";
-                    }
-                    
-                    return (false, msg);
-                }
-            }
-            catch { }
-            
-            return (false, contentStr.Length > 300 ? "Erreur d'import. Consultez les logs." : contentStr);
-        }
-        catch (HttpRequestException httpEx)
-        {
-            return (false, $"Erreur de connexion lors de l'import: {httpEx.Message}");
-        }
-        catch (TaskCanceledException)
-        {
-            return (false, "Import annulé. Le fichier est trop volumineux ou le serveur ne répond pas.");
+            return (false, contentStr);
         }
         catch (Exception ex)
         {
             return (false, $"Erreur inattendue lors de l'import: {ex.Message}");
         }
     }
-
     public async Task<(bool Success, string Message)> CreateArticleAsync(ArticleDto article)
     {
         try
         {
             var response = await _http.PostAsJsonAsync("api/articles", article);
-            var contentStr = await response.Content.ReadAsStringAsync();
-            
+
             if (response.IsSuccessStatusCode)
             {
-                _cachedArticles = null; // Invalidate cache
-                
-                // Parser le message de succès
-                try
+                var createdArticle = await response.Content.ReadFromJsonAsync<ArticleDto>();
+                if (createdArticle != null)
                 {
-                    var result = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                    if (result != null && result.ContainsKey("message"))
+                    // Update Cache if valid
+                    if (_cachedArticles != null)
                     {
-                        return (true, result["message"].ToString() ?? "Article créé avec succès");
+                        _cachedArticles.Add(createdArticle);
+                    }
+                    if (_cachedSummaries != null)
+                    {
+                        _cachedSummaries.Add(MapToSummary(createdArticle));
                     }
                 }
-                catch { }
-                
-                return (true, "Article créé avec succès");
+                return (true, "Article créé avec succès !", createdArticle);
             }
 
-            // Parser l'erreur
-            try
-            {
-                var errorObj = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                if (errorObj != null && errorObj.ContainsKey("message"))
-                {
-                    return (false, errorObj["message"].ToString() ?? contentStr);
-                }
-            }
-            catch { }
-            
-            return (false, contentStr);
-        }
-        catch (HttpRequestException httpEx)
-        {
-            return (false, $"Erreur de connexion: {httpEx.Message}");
+            var contentStr = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode) { _cachedArticles = null; _cachedSummaries = null; } // Invalidate cache
+            return (response.IsSuccessStatusCode, contentStr);
         }
         catch (Exception ex)
         {
-            return (false, $"Erreur lors de la création: {ex.Message}");
+            Console.WriteLine($"Erreur création article: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 
-    public async Task<(bool Success, string Message)> UpdateArticleAsync(ArticleDto article)
+    public async Task<(bool Success, string Message, ArticleDto? Article)> UpdateArticleAsync(ArticleDto article)
     {
         try
         {
             var response = await _http.PutAsJsonAsync($"api/articles/{article.Id}", article);
-            var contentStr = await response.Content.ReadAsStringAsync();
-            
+
             if (response.IsSuccessStatusCode)
             {
-                _cachedArticles = null; // Invalidate cache
-                
-                try
+                var updatedArticle = await response.Content.ReadFromJsonAsync<ArticleDto>();
+                if (updatedArticle != null)
                 {
-                    var result = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                    if (result != null && result.ContainsKey("message"))
+                    // Update cache manually
+                    if (_cachedArticles != null)
                     {
-                        return (true, result["message"].ToString() ?? "Article mis à jour");
+                        var index = _cachedArticles.FindIndex(a => a.Id == updatedArticle.Id);
+                        if (index != -1) _cachedArticles[index] = updatedArticle;
+                        else _cachedArticles.Add(updatedArticle);
+                    }
+
+                    if (_cachedSummaries != null)
+                    {
+                        var summary = MapToSummary(updatedArticle);
+                        var index = _cachedSummaries.FindIndex(a => a.Id == updatedArticle.Id);
+                        if (index != -1) _cachedSummaries[index] = summary;
+                        else _cachedSummaries.Add(summary);
                     }
                 }
-                catch { }
-                
-                return (true, "Article mis à jour avec succès");
+                return (true, "Article mis à jour avec succès !", updatedArticle);
             }
 
-            // Parser l'erreur
-            try
-            {
-                var errorObj = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                if (errorObj != null && errorObj.ContainsKey("message"))
-                {
-                    return (false, errorObj["message"].ToString() ?? contentStr);
-                }
-            }
-            catch { }
-            
-            string message = response.StatusCode switch
-            {
-                HttpStatusCode.NotFound => "L'article n'existe plus ou a été supprimé.",
-                HttpStatusCode.Conflict => $"Conflit de modification: {contentStr}",
-                HttpStatusCode.BadRequest => $"Données invalides: {contentStr}",
-                _ => contentStr
-            };
-            
-            return (false, message);
-        }
-        catch (HttpRequestException httpEx)
-        {
-            return (false, $"Erreur de connexion: {httpEx.Message}");
+            var contentStr = await response.Content.ReadAsStringAsync();
+            if (response.IsSuccessStatusCode) { _cachedArticles = null; _cachedSummaries = null; } // Invalidate cache
+            return (response.IsSuccessStatusCode, contentStr);
         }
         catch (Exception ex)
         {
-            return (false, $"Erreur lors de la mise à jour: {ex.Message}");
+            Console.WriteLine($"Erreur mise à jour article: {ex.Message}");
+            return (false, ex.Message);
         }
     }
 
@@ -321,58 +259,8 @@ public sealed class CatalogService
         try
         {
             var response = await _http.DeleteAsync($"api/articles/{id}");
-            
-            if (response.IsSuccessStatusCode)
-            {
-                _cachedArticles = null; // Invalidate cache
-                
-                var contentStr = await response.Content.ReadAsStringAsync();
-                try
-                {
-                    var result = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(contentStr);
-                    if (result != null && result.ContainsKey("message"))
-                    {
-                        return (true, result["message"].ToString() ?? "Article supprimé");
-                    }
-                }
-                catch { }
-                
-                return (true, "Article supprimé avec succès");
-            }
-
-            var errorContent = await response.Content.ReadAsStringAsync();
-            
-            // Parser l'erreur structurée
-            try
-            {
-                var errorObj = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, object>>(errorContent);
-                if (errorObj != null && errorObj.ContainsKey("message"))
-                {
-                    var msg = errorObj["message"].ToString() ?? errorContent;
-                    
-                    // Ajouter suggestion
-                    if (errorObj.ContainsKey("suggestion"))
-                    {
-                        msg += $"\n\n💡 {errorObj["suggestion"]}";
-                    }
-                    
-                    return (false, msg);
-                }
-            }
-            catch { }
-            
-            string message = response.StatusCode switch
-            {
-                HttpStatusCode.NotFound => "L'article n'existe pas ou a déjà été supprimé.",
-                HttpStatusCode.BadRequest => $"Suppression impossible: {errorContent}",
-                _ => errorContent
-            };
-            
-            return (false, message);
-        }
-        catch (HttpRequestException httpEx)
-        {
-            return (false, $"Erreur de connexion: {httpEx.Message}");
+            if (response.IsSuccessStatusCode) { _cachedArticles = null; _cachedSummaries = null; } // Invalidate cache
+            return response.IsSuccessStatusCode;
         }
         catch (Exception ex)
         {
@@ -384,4 +272,5 @@ public sealed class CatalogService
     {
         return await _http.GetFromJsonAsync<List<WorkPost>>("api/WorkPosts") ?? new List<WorkPost>();
     }
+
 }

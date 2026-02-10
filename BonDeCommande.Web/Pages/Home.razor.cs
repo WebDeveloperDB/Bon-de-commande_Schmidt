@@ -41,8 +41,10 @@ namespace BonDeCommande.Web.Pages
         private bool _showCartPanel = false;
         private int _mobilePageSize = 10;
         private int _mobileCurrentPage = 1;
+        private bool _isAdmin = false;
 
         private string? _currentUserWorkPostCharge;
+        private List<WorkPost> _workPosts = new();
 
         private int AvailableArticlesCount => _articles.Count(a => IsAvailable(a, _today));
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
@@ -83,7 +85,6 @@ namespace BonDeCommande.Web.Pages
                 if (userPrincipal.Identity != null && userPrincipal.Identity.IsAuthenticated)
                 {
                     var userName = userPrincipal.Identity.Name;
-                    Console.WriteLine($"[Home AUTH] Connected user: {userName}");
 
                     if (!string.IsNullOrEmpty(userName))
                     {
@@ -96,41 +97,23 @@ namespace BonDeCommande.Web.Pages
                         {
                             if (currentUser.WorkPost != null)
                             {
-                                Console.WriteLine($"[Home POST] WorkPost loaded via Include. PostCharge='{currentUser.WorkPost.PostCharge}'");
                                 _currentUserWorkPostCharge = currentUser.WorkPost.PostCharge;
                             }
                             else if (currentUser.WorkPostId.HasValue)
                             {
-                                Console.WriteLine($"[Home POST] WorkPost navigation is null. Fetching manually by ID {currentUser.WorkPostId.Value}...");
                                 var fetchedPost = await UserService.GetWorkPostByIdAsync(currentUser.WorkPostId.Value);
                                 if (fetchedPost != null)
                                 {
-                                    Console.WriteLine($"[Home POST] WorkPost fetched manually. PostCharge='{fetchedPost.PostCharge}'");
                                     _currentUserWorkPostCharge = fetchedPost.PostCharge;
                                 }
                             }
 
-                            Notification.Notify(new NotificationMessage
+                            // Si Admin, on veut voir les indisponibles par défaut
+                            if (currentUser.Role != null &&
+                                currentUser.Role.Name.Contains("Admin", StringComparison.OrdinalIgnoreCase))
                             {
-                                Severity = NotificationSeverity.Info,
-                                Summary = "Debug Filtrage",
-                                Detail = $"User: {currentUser.Name}, Post: {_currentUserWorkPostCharge ?? "AUCUN"}",
-                                Duration = 10000
-                            });
-                        }
-                        else
-                        {
-                            Notification.Notify(new NotificationMessage
-                            {
-                                Severity = NotificationSeverity.Warning,
-                                Summary = "Debug",
-                                Detail = $"Utilisateur non trouvé en base. Auth: '{userName}'",
-                                Duration = 10000
-                            });
-                            Console.WriteLine($"[Home USER] User '{userName}' NOT found in DB. Available users: {users?.Count ?? 0}");
-                            if (users != null)
-                            {
-                                foreach (var u in users.Take(5)) Console.WriteLine($" - DB User: '{u.Name}' / '{u.Email}'");
+                                _isAdmin = true;
+                                _onlyAvailable = false;
                             }
                         }
                     }
@@ -141,7 +124,26 @@ namespace BonDeCommande.Web.Pages
                 Console.WriteLine($"Error loading user context: {ex.Message}");
             }
 
-            _articles = (await Catalog.GetArticlesAsync()).Data ?? new List<ArticleDto>();
+            string? usernameToSend = null;
+            if (AuthenticationStateProvider != null)
+            {
+                var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+                usernameToSend = authState.User?.Identity?.Name;
+            }
+
+            _articles = (await Catalog.GetArticlesAsync(false, false, usernameToSend)).ToList();
+
+            // Charger les WorkPosts pour pouvoir afficher les sites
+            try
+            {
+                _workPosts = (await UserService.GetWorkPostsAsync()).ToList();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error loading work posts: {ex.Message}");
+            }
+
+            _articles = (await Catalog.GetArticlesAsync()).ToList();
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
@@ -182,9 +184,13 @@ namespace BonDeCommande.Web.Pages
                 }
             }
 
-            if (_onlyAvailable && !IsAvailable(article, _today))  // Vérification de la disponibilité
+            if (_onlyAvailable)
             {
-                return false;
+                // Si on veut uniquement les disponibles, on masque aussi ceux en quarantaine (incomplets) et ceux hors stock
+                if (!IsAvailable(article, _today) || IsIncomplete(article) || IsOutOfStock(article))
+                {
+                    return false;
+                }
             }
 
 
@@ -221,6 +227,28 @@ namespace BonDeCommande.Web.Pages
             return true;
         }
 
+        private static bool IsOutOfStock(ArticleDto article)
+        {
+            if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+            string rawQty = article.Quantite.Replace(",", ".");
+            if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+            {
+                return qte <= 0;
+            }
+            return false;
+        }
+
+        private static bool IsOutOfStockSummary(ArticleSummaryDto article)
+        {
+            if (string.IsNullOrWhiteSpace(article.Quantite)) return false;
+            string rawQty = article.Quantite.Replace(",", ".");
+            if (double.TryParse(rawQty, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double qte))
+            {
+                return qte <= 0;
+            }
+            return false;
+        }
+
         private string AvailabilityLabel(ArticleDto article)
         {
             return IsAvailable(article, _today) ? "Disponible" : "Indisponible";
@@ -235,7 +263,9 @@ namespace BonDeCommande.Web.Pages
 
         private void AddToCart(ArticleDto article)
         {
-            Cart.AddArticle(article);
+            var depot = GetArticleDestinationDepot(article);
+            var site = GetArticleDestinationSite(article);
+            Cart.AddArticle(article, depot, site);
         }
 
         private async Task ResetFilters()
@@ -283,7 +313,51 @@ namespace BonDeCommande.Web.Pages
             _isLoading = false;
         }
 
+        private string GetArticleDestinationDepot(ArticleDto article)
+        {
+            if (article == null) return "-";
 
+            // Logique de priorité pour déterminer le dépôt de destination
+            // (même ordre que dans OrdersController.cs)
+            var depot = article.DepotPourU1
+                     ?? article.DepotPourU2
+                     ?? article.DepotPourU3
+                     ?? article.DepotPourLvr
+                     ?? article.DepotPourCls
+                     ?? article.DepotOrigine;
+
+            // Si le dépôt trouvé est le même que le poste de l'utilisateur,
+            // rediriger vers DepotOrigine (éviter l'auto-commande)
+            if (!string.IsNullOrEmpty(depot) &&
+                !string.IsNullOrEmpty(_currentUserWorkPostCharge) &&
+                depot.Equals(_currentUserWorkPostCharge, StringComparison.OrdinalIgnoreCase))
+            {
+                // Redirection vers DepotOrigine
+                if (!string.IsNullOrEmpty(article.DepotOrigine) &&
+                    !article.DepotOrigine.Equals(_currentUserWorkPostCharge, StringComparison.OrdinalIgnoreCase))
+                {
+                    return article.DepotOrigine;
+                }
+                // Si DepotOrigine est aussi égal au poste utilisateur ou invalide, retourner "-"
+                return "-";
+            }
+
+
+            return depot ?? "-";
+        }
+
+        private string GetArticleDestinationSite(ArticleDto article)
+        {
+            var depot = GetArticleDestinationDepot(article);
+            if (string.IsNullOrEmpty(depot) || depot == "-") return "-";
+
+            // Trouver le WorkPost correspondant au dépôt
+            var workPost = _workPosts.FirstOrDefault(wp =>
+                wp.PostCharge != null &&
+                wp.PostCharge.Equals(depot, StringComparison.OrdinalIgnoreCase));
+
+            return workPost?.Site?.Name ?? "-";
+        }
 
         public void Dispose()
         {

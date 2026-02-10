@@ -103,7 +103,7 @@
                             </div>
                         </Template>
                     </RadzenDataGridColumn>
-                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Poste(s) Prép." Width="220px" Sortable="true">
+                    <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Dépôt(s)" Width="220px" Sortable="true">
                         <Template Context="order">
                             <div style="display: flex; flex-wrap: wrap; gap: 4px;">
                                 @if (order.ProductionPosts != null && order.ProductionPosts.Any())
@@ -157,11 +157,23 @@
                             <div>
                                 @switch (order.Status)
                                 {
+                                    case OrderStatus.Pending:
+                                        <span class="badge bg-warning text-dark">En attente</span>
+                                        break;
+                                    case OrderStatus.Preparing:
+                                        <span class="badge bg-info text-dark">En préparation</span>
+                                        break;
+                                    case OrderStatus.Ready:
+                                        <span class="badge bg-primary">Prêt</span>
+                                        break;
                                     case OrderStatus.Delivered:
                                         <span class="badge bg-success">Livré</span>
                                         break;
                                     case OrderStatus.Canceled:
                                         <span class="badge bg-danger">Annulé</span>
+                                        break;
+                                    case OrderStatus.Blocked:
+                                        <span class="badge bg-secondary">Bloqué</span>
                                         break;
                                     default:
                                         <span class="badge bg-light text-dark">@order.Status</span>
@@ -180,11 +192,11 @@
                                 <span>@order.LineCount</span>
                             </div>
                             <div class="detail-row">
-                                <span class="detail-label">Site(s):</span>
+                                <span class="detail-label">Dépôt(s):</span>
                                 <span>
-                                    @if (order.Sites != null && order.Sites.Any())
+                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
                                     {
-                                        @string.Join(", ", order.Sites)
+                                        @string.Join(", ", order.ProductionPosts)
                                     }
                                     else
                                     {
@@ -193,11 +205,11 @@
                                 </span>
                             </div>
                             <div class="detail-row">
-                                <span class="detail-label">Poste(s):</span>
+                                <span class="detail-label">Site(s):</span>
                                 <span>
-                                    @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                    @if (order.Sites != null && order.Sites.Any())
                                     {
-                                        @string.Join(", ", order.ProductionPosts)
+                                        @string.Join(", ", order.Sites)
                                     }
                                     else
                                     {
@@ -253,6 +265,8 @@
     public required AuthenticationStateProvider AuthProvider { get; set; }
 
     private string _currentUserName = string.Empty;
+    private int _currentUserId = 0;
+    private bool _isAdmin = false;
 
     protected override async Task OnInitializedAsync()
     {
@@ -262,18 +276,29 @@
         if (authState.User.Identity?.IsAuthenticated == true)
         {
             _currentUserName = authState.User.Identity.Name ?? string.Empty;
+            _isAdmin = authState.User.IsInRole("Administrateur");
+            
+            var userIdClaim = authState.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+            if (userIdClaim != null && int.TryParse(userIdClaim.Value, out int id))
+            {
+                _currentUserId = id;
+            }
         }
 
         _statusOptions = new List<StatusOption>
         {
             new StatusOption { Label = "Tous", Value = -1 },
-            new StatusOption { Label = "Livre", Value = (int)OrderStatus.Delivered },
-            new StatusOption { Label = "Annule", Value = (int)OrderStatus.Canceled }
+            new StatusOption { Label = "En attente", Value = (int)OrderStatus.Pending },
+            new StatusOption { Label = "En préparation", Value = (int)OrderStatus.Preparing },
+            new StatusOption { Label = "Prêt", Value = (int)OrderStatus.Ready },
+            new StatusOption { Label = "Livré", Value = (int)OrderStatus.Delivered },
+            new StatusOption { Label = "Annulé", Value = (int)OrderStatus.Canceled },
+            new StatusOption { Label = "Bloqué", Value = (int)OrderStatus.Blocked }
         };
 
         try
         {
-            await OrderService.GetOrdersAsync();
+            await OrderService.GetOrdersAsync(true);
         }
         finally
         {
@@ -305,16 +330,12 @@
 
     private bool MatchesFilter(OrderSummaryDto order)
     {
-        // STRICT FILTER: History only shows completed orders (Delivered or Canceled)
-        if (order.Status != OrderStatus.Delivered && order.Status != OrderStatus.Canceled)
+        // Base filter check
+        // (Removed strict filter that only showed Delivered/Canceled)
+
+        if (_currentUserId == 0 || order.UserId != _currentUserId)
         {
             return false;
-        }
-
-        if (!string.IsNullOrEmpty(_currentUserName) && 
-            !string.Equals(order.RequestedBy, _currentUserName, StringComparison.OrdinalIgnoreCase))
-        {
-             return false;
         }
 
         // Status filter
@@ -352,7 +373,7 @@
     {
         var builder = new System.Text.StringBuilder();
         // UTF-8 BOM is added by GetPreamble below, but CSV needs to be semicolon separated for Excel in many regions
-        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Poste preparation;Demandeur");
+        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Depot;Demandeur");
 
         foreach (var order in FilteredOrders)
         {

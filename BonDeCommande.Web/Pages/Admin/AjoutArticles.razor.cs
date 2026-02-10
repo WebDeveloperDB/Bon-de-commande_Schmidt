@@ -27,6 +27,7 @@ namespace BonDeCommande.Web.Pages.Admin
             public string Name { get; set; } = string.Empty;
 
             public string Designation { get; set; } = string.Empty;
+            public string PostCharge { get; set; } = string.Empty;
         }
 
         // Listes pour les données filtrées
@@ -49,7 +50,13 @@ namespace BonDeCommande.Web.Pages.Admin
             Familles = await FamillesService.GetFamillesAsync();
             Unites = await UnitesService.GetUnitesAsync();
             PreparationPosts = (await CatalogService.GetWorkPostsAsync())
-                .Select(p => new PrepPostItem { Id = p.Id, Designation = p.Designation })
+                .Select(p => new PrepPostItem
+                {
+                    Id = p.Id,
+                    Designation = p.Designation,
+                    PostCharge = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation,
+                    Name = !string.IsNullOrEmpty(p.PostCharge) ? p.PostCharge.Trim() : p.Designation
+                })
                 .ToList();
 
             DepotOrigineOptions = new List<string> { "Poste de production" };
@@ -61,7 +68,7 @@ namespace BonDeCommande.Web.Pages.Admin
 
             if (ArticleToEdit != null)
             {
-               
+
                 Model.Reference = ArticleToEdit.Reference;
                 Model.Designation = ArticleToEdit.Designation;
                 Model.Unit = ArticleToEdit.Unit;
@@ -131,12 +138,12 @@ namespace BonDeCommande.Web.Pages.Admin
 
                 if (Model.PreparationPostIds != null && Model.PreparationPostIds.Any())
                 {
-                     var selectedPosts = PreparationPosts.Where(p => Model.PreparationPostIds.Contains(p.Id)).ToList();
-                     foreach(var p in selectedPosts)
-                     {
-                         PreparationPosts.Remove(p);
-                     }
-                     PreparationPosts.InsertRange(0, selectedPosts);
+                    var selectedPosts = PreparationPosts.Where(p => Model.PreparationPostIds.Contains(p.Id)).ToList();
+                    foreach (var p in selectedPosts)
+                    {
+                        PreparationPosts.Remove(p);
+                    }
+                    PreparationPosts.InsertRange(0, selectedPosts);
                 }
             }
         }
@@ -160,7 +167,7 @@ namespace BonDeCommande.Web.Pages.Admin
         protected void OnPermanentChanged(bool value)
         {
             Model.Permanent = value;
-    
+
             if (value)
             {
                 Model.AvailableFrom = null;
@@ -168,7 +175,7 @@ namespace BonDeCommande.Web.Pages.Admin
             }
         }
 
-        protected void Cancel() => OnClose.InvokeAsync();
+        protected void Cancel() => DialogService.Close(null);
         protected bool ShowExtraFields { get; set; } = false;
 
 
@@ -189,7 +196,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     PreparationPostIds = Model.PreparationPostIds?.ToList() ?? new List<int>(),
                     AvailableFrom = Model.Permanent ? null : Model.AvailableFrom,
                     AvailableTo = Model.Permanent ? null : Model.AvailableTo,
-             
+
                     // Données annexes - Dépôts
                     DepotPourU1 = Model.Annexes.DepotPourU1,
                     DepotPourU2 = Model.Annexes.DepotPourU2,
@@ -197,14 +204,14 @@ namespace BonDeCommande.Web.Pages.Admin
                     DepotPourLvr = Model.Annexes.DepotPourLvr,
                     DepotPourCls = Model.Annexes.DepotPourCls,
                     DepotOrigine = Model.Annexes.DepotOrigine,
-                    
+
                     // Données annexes - Unités
                     UnitePourU1 = Model.Annexes.UnitePourU1,
                     UnitePourU2 = Model.Annexes.UnitePourU2,
                     UnitePourU3 = Model.Annexes.UnitePourU3,
                     UnitePourCls = Model.Annexes.UnitePourCls,
                     UniteDepotOrigine = Model.Annexes.UniteDepotOrigine,
-                    
+
                     // Données annexes - Lieux de stockage
                     LieuStockageU1 = Model.Annexes.LieuStockageU1,
                     LieuStockageU2 = Model.Annexes.LieuStockageU2,
@@ -213,24 +220,24 @@ namespace BonDeCommande.Web.Pages.Admin
                     LieuStockageLvrQuinc = Model.Annexes.LieuStockageLvrQuinc,
                     LieuStockageCls = Model.Annexes.LieuStockageCls,
                     LieuStockageDepotOrigine = Model.Annexes.LieuStockageDepotOrigine,
-                    
+
                     // Données annexes - Autres
                     StatutArticle1 = Model.Annexes.StatutArticle1,
                     DebutValidite1 = Model.Annexes.DebutValidite1,
                     Commentaires = Model.Annexes.Commentaires
                 };
-                var result = ArticleToEdit != null
+                var (success, message, savedArticle) = ArticleToEdit != null
                     ? await CatalogService.UpdateArticleAsync(article)
                     : await CatalogService.CreateArticleAsync(article);
 
-                if (result.Success)
+                if (success)
                 {
                     NotificationService.Notify(NotificationSeverity.Success, "Succès", "Article enregistré !");
-                    await OnClose.InvokeAsync();
+                    DialogService.Close(savedArticle);
                 }
                 else
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", message);
                 }
             }
             catch (Exception ex)

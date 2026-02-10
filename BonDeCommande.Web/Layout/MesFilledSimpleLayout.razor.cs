@@ -16,6 +16,8 @@ namespace BonDeCommande.Web.Layout
         public NavigationManager? Navigation { get; set; }
         [Inject]
         public required BaseLogService Logger { get; set; }
+        [Inject]
+        public required BonDeCommande.Web.Services.CartState CartState { get; set; }
 
         private bool _initialized = false;
 
@@ -31,6 +33,7 @@ namespace BonDeCommande.Web.Layout
             {
                 var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
                 ClaimsIdentity = (ClaimsIdentity?)authState.User.Identity ?? throw new NullReferenceException("Unable to get authenticated user");
+                await CartState.InitializeAsync();
                 Logger.SendDebugSynced("Identity OK");
             }
             catch (Exception ex)
@@ -120,7 +123,7 @@ namespace BonDeCommande.Web.Layout
                 // [AJOUT] Menu Administrateur (Simulé)
                 if (ClaimsIdentity != null && ClaimsIdentity.Claims.Any(c => c.Value == "Administrateur"))
                 {
-                    SideBarMenu adminMenu = new SideBarMenu("settings", "", ""); 
+                    SideBarMenu adminMenu = new SideBarMenu("settings", "", "");
                     var adminPages = new List<PageInfos>
                     {
                         new PageInfos("dashboard", "Vue d'ensemble", "admin"),

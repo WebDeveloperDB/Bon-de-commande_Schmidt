@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using BonDeCommande.Shared.Models;
 using Microsoft.JSInterop;
+using Microsoft.AspNetCore.Components.Authorization;
 
 namespace BonDeCommande.Web.Services;
 
@@ -11,12 +12,15 @@ public class OrderService
     private readonly CartState _cart;
     private readonly OrderHistoryStore _history;
 
-    public OrderService(HttpClient http, IJSRuntime js, CartState cart, OrderHistoryStore history)
+    private readonly AuthenticationStateProvider _authProvider;
+
+    public OrderService(HttpClient http, IJSRuntime js, CartState cart, OrderHistoryStore history, AuthenticationStateProvider authProvider)
     {
         _http = http;
         _js = js;
         _cart = cart;
         _history = history;
+        _authProvider = authProvider;
     }
 
     public async Task DownloadOrderPdfAsync(string orderNumber)
@@ -70,13 +74,26 @@ public class OrderService
 
         try
         {
+            int currentUserId = 0;
+            var authState = await _authProvider.GetAuthenticationStateAsync();
+            var user = authState.User;
+
+            if (user.Identity?.IsAuthenticated == true)
+            {
+                var userIdClaim = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier);
+                if (userIdClaim != null && int.TryParse(userIdClaim.Value, out int id))
+                {
+                    currentUserId = id;
+                }
+            }
+
             var dto = new CartPdfDto
             {
                 Site = _cart.Site ?? string.Empty,
-                Workstation = _cart.Workstation ?? string.Empty,
                 RequestedBy = _cart.RequestedBy ?? string.Empty,
                 PreparationPost = _cart.PreparationPost ?? string.Empty,
                 Comment = _cart.Comment,
+                UserId = currentUserId,
                 Lines = _cart.Lines.Select(l => new CartLinePdfDto
                 {
                     ArticleId = l.ArticleId,
