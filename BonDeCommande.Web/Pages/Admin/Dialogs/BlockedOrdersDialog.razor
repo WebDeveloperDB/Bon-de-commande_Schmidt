@@ -7,83 +7,164 @@
 @inject DialogService DialogService
 @inject NotificationService NotificationService
 
-<div style="display: flex; flex-direction: column; height: 100%; max-height: 70vh;">
-    <div style="flex: 1 1 auto; overflow-y: auto; min-height: 0;">
+<div class="dialog-manager-container">
+    <div class="dialog-toolbar">
+        <RadzenTextBox @bind-Value="@_searchText" @oninput="@(args => { _searchText = $"{args.Value}"; })"
+            Placeholder="Rechercher nom, numéro ou commentaire" Style="width: 100%" />
+        <div class="dialog-toolbar-actions">
+            <RadzenButton Text="Réinitialiser" Icon="restart_alt" ButtonStyle="ButtonStyle.Light"
+                Click="@ResetFilters" Class="me-2" />
+             <!-- Refresh button optional, can be useful -->
+             <RadzenButton Icon="refresh" ButtonStyle="ButtonStyle.Light" Click="@LoadBlockedOrders" />
+        </div>
+    </div>
+
+    <div class="dialog-content">
         @if (_isLoading)
         {
             <div class="d-flex justify-content-center p-3">
                 <RadzenProgressBar Value="100" ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
             </div>
         }
-        else if (blockedOrders == null || !blockedOrders.Any())
+        else if (!FilteredOrders.Any() && string.IsNullOrEmpty(_searchText))
         {
             <div class="alert alert-success">Aucune commande bloquée pour le moment.</div>
         }
         else
         {
-            @foreach (var order in blockedOrders)
-            {
-                <div class="card mb-3 border-danger">
-                    <div class="card-header bg-danger text-white d-flex justify-content-between">
-                        <strong>@order.OrderNumber</strong>
-                        <small>@order.CreatedAt.ToShortDateString()</small>
-                    </div>
-                    <div class="card-body">
-                        <p class="mb-1"><strong>Demandeur:</strong> @order.RequestedBy</p>
-                        <p class="mb-1"><strong>Commentaire:</strong> @order.Comment</p>
-                        <p class="mb-1"><strong>Sites:</strong></p>
-                        <div class="mb-2 d-flex flex-wrap gap-1">
-                            @if (order.Sites != null && order.Sites.Any())
-                            {
-                                @foreach (var site in order.Sites)
-                                {
-                                    <span class="badge bg-light text-dark border">@site</span>
-                                }
-                            }
-                            else
-                            {
-                                <span class="text-muted small">Aucun site détecté</span>
-                            }
+            <!-- Desktop View: DataGrid -->
+            <div class="desktop-view">
+                <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="false" AllowSorting="true" AllowFiltering="true"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive" ColumnWidth="150px" Style="height: 100%;"
+                    FilterText="Filtrer" ContainsText="Contient" DoesNotContainText="Ne contient pas"
+                    StartsWithText="Commence par" EndsWithText="Se termine par" EqualsText="Est égal à"
+                    NotEqualsText="N'est pas égal à" ClearFilterText="Effacer" ApplyFilterText="Appliquer" AndOperatorText="Et"
+                    OrOperatorText="Ou" LessThanText="Inférieur à" LessThanOrEqualsText="Inférieur ou égal à"
+                    GreaterThanText="Supérieur à" GreaterThanOrEqualsText="Supérieur ou égal à" IsNullText="Est nul"
+                    IsNotNullText="N'est pas nul" IsEmptyText="Est vide" IsNotEmptyText="N'est pas vide"
+                    EmptyText="Aucune commande trouvée">
+                    <EmptyTemplate>
+                         <div style="text-align: center; padding: 2rem;">
+                            <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                            <div style="color: var(--rz-text-disabled-color);">Aucune commande trouvée</div>
                         </div>
-                        <p class="mb-1"><strong>Magasins:</strong></p>
-                        <div class="mb-2 d-flex flex-wrap gap-1">
-                            @if (order.ProductionPosts != null && order.ProductionPosts.Any())
-                            {
-                                @foreach (var post in order.ProductionPosts)
-                                {
-                                    <span class="badge bg-light text-dark border">@post</span>
-                                }
-                            }
-                            else
-                            {
-                                <span class="text-muted small">Aucun assigné</span>
-                            }
-                        </div>
-                        <p class="mb-2 text-muted small">Articles: @order.LineCount</p>
+                    </EmptyTemplate>
+                    <Columns>
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="70px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
+                            <Template Context="order">
+                                <RadzenButton Icon="lock_open" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Text" Size="ButtonSize.Medium"
+                                    Click="@(() => UnblockOrder(order.OrderNumber))"
+                                    Tooltip="Débloquer & Repasser en attente" />
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="N°" Width="130px" Sortable="true" FilterOperator="FilterOperator.Contains" />
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="100px" Sortable="true">
+                            <Template Context="order">
+                                @order.CreatedAt.ToString("dd/MM/yyyy")
+                            </Template>
+                        </RadzenDataGridColumn>
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="120px" Sortable="true" FilterOperator="FilterOperator.Contains" />
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Art." Width="60px" Sortable="true" TextAlign="TextAlign.Center" Filterable="false" />
+                        <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Comment" Title="Commentaire" Width="180px" Sortable="false" Filterable="false">
+                            <Template Context="order">
+                                <span title="@order.Comment">@(string.IsNullOrWhiteSpace(order.Comment) ? "-" : (order.Comment.Length > 25 ? order.Comment.Substring(0, 25) + "..." : order.Comment))</span>
+                            </Template>
+                        </RadzenDataGridColumn>
+                    </Columns>
+                </RadzenDataGrid>
+            </div>
 
-                        <button class="btn btn-warning w-100" @onclick="() => UnblockOrder(order.OrderNumber)">
-                            <span class="material-icons align-middle" style="font-size:16px;">lock_open</span>
-                            Débloquer & Repasser en attente
-                        </button>
+            <!-- Mobile View: Cards -->
+            <div class="mobile-view">
+                @if (!FilteredOrders.Any()) 
+                {
+                     <div style="text-align: center; padding: 2rem;">
+                        <RadzenIcon Icon="search_off" Style="font-size: 2rem; color: var(--rz-text-disabled-color); margin-bottom: 0.5rem;" />
+                        <div style="color: var(--rz-text-disabled-color);">Aucune commande trouvée</div>
                     </div>
-                </div>
-            }
+                }
+                else 
+                {
+                    @foreach (var order in FilteredOrders)
+                    {
+                        <div class="user-card">
+                            <div class="user-card-header">
+                                <div class="user-avatar" style="background: var(--rz-warning); color: white;">
+                                    <span class="material-icons" style="font-size: 18px;">report_problem</span>
+                                </div>
+                                <div class="user-info">
+                                    <div class="user-name">@order.OrderNumber</div>
+                                    <div class="user-email">@order.CreatedAt.ToString("dd/MM/yyyy HH:mm")</div>
+                                </div>
+                                <span class="badge bg-secondary">Bloqué</span>
+                            </div>
+
+                            <div class="user-details">
+                                <div class="detail-row">
+                                    <span class="detail-label">Demandeur:</span>
+                                    <span>@(order.RequestedBy ?? "-")</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Articles:</span>
+                                    <span>@order.LineCount</span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Dépôt(s):</span>
+                                    <span>
+                                        @if (order.ProductionPosts != null && order.ProductionPosts.Any())
+                                        {
+                                            @string.Join(", ", order.ProductionPosts)
+                                        }
+                                        else
+                                        {
+                                            <text>-</text>
+                                        }
+                                    </span>
+                                </div>
+                                <div class="detail-row">
+                                    <span class="detail-label">Site(s):</span>
+                                    <span>
+                                        @if (order.Sites != null && order.Sites.Any())
+                                        {
+                                            @string.Join(", ", order.Sites)
+                                        }
+                                        else
+                                        {
+                                            <text>-</text>
+                                        }
+                                    </span>
+                                </div>
+                                @if (!string.IsNullOrWhiteSpace(order.Comment))
+                                {
+                                    <div class="detail-row">
+                                        <span class="detail-label">Commentaire:</span>
+                                        <span>@order.Comment</span>
+                                    </div>
+                                }
+                            </div>
+
+                            <div class="user-actions">
+                                <RadzenButton Icon="lock_open" Text="Débloquer" ButtonStyle="ButtonStyle.Warning" 
+                                    Variant="Variant.Outlined" Size="ButtonSize.Medium"
+                                    Click="@(() => UnblockOrder(order.OrderNumber))" Style="flex: 1" />
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
         }
     </div>
 
-    <div style="flex: 0 0 auto; padding: 15px 0 0 0; background: white; border-top: 1px solid #dee2e6; margin-top: auto;">
-        <div class="row">
-            <div class="col-12 text-end">
-                <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
-                    Click="@((args) => DialogService.Close(true))" />
-            </div>
-        </div>
+    <div class="dialog-footer">
+        <RadzenButton Text="Fermer" ButtonStyle="ButtonStyle.Light"
+            Click="@((args) => DialogService.Close(true))" />
     </div>
 </div>
 
 @code {
     List<OrderSummaryDto> blockedOrders = new();
     bool _isLoading = true;
+    string _searchText = "";
 
     [Parameter]
     public EventCallback OnOrderUnblocked { get; set; }
@@ -110,11 +191,36 @@
         }
     }
 
+    IEnumerable<OrderSummaryDto> FilteredOrders
+    {
+        get
+        {
+             var query = blockedOrders.AsEnumerable();
+
+            if (!string.IsNullOrWhiteSpace(_searchText))
+            {
+                query = query.Where(o =>
+                    (o.OrderNumber != null && o.OrderNumber.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (o.RequestedBy != null && o.RequestedBy.Contains(_searchText, StringComparison.OrdinalIgnoreCase)) ||
+                    (o.Comment != null && o.Comment.Contains(_searchText, StringComparison.OrdinalIgnoreCase))
+                );
+            }
+
+            return query;
+        }
+    }
+
+    void ResetFilters()
+    {
+        _searchText = "";
+        StateHasChanged();
+    }
+
     async Task UnblockOrder(string orderNumber)
     {
         var result = await DialogService.OpenAsync<CorrectionCommandeDialog>($"Débloquer Commande {orderNumber}",
             new Dictionary<string, object> { { "OrderNumber", orderNumber } },
-            new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = true });
+            new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = false });
 
         if (result == true)
         {
