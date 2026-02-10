@@ -85,11 +85,14 @@
                                 </div>
                             </EmptyTemplate>
                             <Columns>
-                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Title="Actions" Width="150px" Filterable="false"
+                                <RadzenDataGridColumn TItem="ArticleSummaryDto" Title="Actions" Width="200px" Filterable="false"
                                     Sortable="false">
                                     <Template Context="article">
                                         <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Primary" Variant="Variant.Text"
                                             Size="ButtonSize.Medium" Click="@(() => OpenEditArticle(article))" />
+
+                                        <RadzenButton Icon="content_copy" ButtonStyle="ButtonStyle.Info" Variant="Variant.Text"
+                                            Size="ButtonSize.Medium" Click="@(() => DuplicateArticle(article))" Tooltip="Dupliquer" />
 
                                         @if (article.IsArchived)
                                         {
@@ -256,6 +259,8 @@
                                     <div class="user-actions">
                                         <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Secondary" Variant="Variant.Outlined"
                                             Size="ButtonSize.Medium" Click="@(() => OpenEditArticle(article))" Style="flex: 1" />
+                                        <RadzenButton Icon="content_copy" ButtonStyle="ButtonStyle.Info" Variant="Variant.Outlined"
+                                            Size="ButtonSize.Medium" Click="@(() => DuplicateArticle(article))" Style="flex: 1" Tooltip="Dupliquer" />
                                         @if (article.IsArchived)
                                         {
                                             <RadzenButton Icon="unarchive" ButtonStyle="ButtonStyle.Success" Variant="Variant.Outlined"
@@ -662,6 +667,46 @@
                 ApplyGridFilter();
                 StateHasChanged();
             }
+        }
+    }
+
+    async Task DuplicateArticle(ArticleSummaryDto articleSummary)
+    {
+        _isLoading = true;
+        StateHasChanged();
+
+        var fullArticle = await CatalogService.GetArticleByIdAsync(articleSummary.Id);
+        _isLoading = false;
+        StateHasChanged();
+
+        if (fullArticle == null)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger les détails de l'article.");
+            return;
+        }
+
+        var result = await DialogService.OpenAsync<AjoutArticles>(
+        "Dupliquer l'article",
+        new Dictionary<string, object>
+        {
+            { "ArticleToEdit", fullArticle },
+            { "IsDuplicate", true }
+        },
+        new Radzen.DialogOptions
+        {
+            Width = "750px",
+            Height = "auto",
+            Resizable = false,
+            Draggable = false
+        }
+        );
+
+        if (result is ArticleDto newArticle)
+        {
+            var summary = MapToSummary(newArticle);
+            _allArticlesSource.Insert(0, summary);
+            ApplyGridFilter();
+            StateHasChanged();
         }
     }
 
