@@ -213,7 +213,6 @@ namespace BonDeCommande.API.Controllers
             try
             {
                 // On récupère l'utilisateur qui fait la demande.
-                // Si on ne le trouve pas (cas improbable mais possible), on prend le premier user de la base par défaut pour éviter de planter.
                 User? user = null;
 
                 if (dto.UserId > 0)
@@ -248,8 +247,10 @@ namespace BonDeCommande.API.Controllers
                     throw new Exception("Aucun poste de travail trouvé en base");
                 }
 
-                // On récupère tous les articles de la commande pour vérifier leurs infos.
+                // On récupère les IDs des articles concernés
                 var articleIds = dto.Lines.Select(l => l.ArticleId).ToList();
+                
+                // On récupère tous les articles de la commande pour vérifier leurs infos (Stock, Dépôt, etc.)
                 var articles = await _context.Articles
                     .Include(a => a.PreparationPost)
                     .ThenInclude(p => p!.Site)
@@ -258,6 +259,32 @@ namespace BonDeCommande.API.Controllers
 
                 var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
 
+                // --- 1. VERIFICATION DU STOCK (Priorité 1) ---
+                var lowStockArticles = new List<string>();
+                foreach (var lineDto in dto.Lines)
+                {
+                    var art = articles.FirstOrDefault(a => a.Id == lineDto.ArticleId);
+                    if (art != null)
+                    {
+                        if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
+
+                        string rawQty = art.Quantite.Replace(",", ".");
+                        if (decimal.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal currentStock))
+                        {
+                            if (currentStock < lineDto.Quantity)
+                            {
+                                lowStockArticles.Add($"{art.Reference} ({art.Designation}) : Stock {currentStock}, Demandé {lineDto.Quantity:0.##}");
+                            }
+                        }
+                    }
+                }
+
+                if (lowStockArticles.Any())
+                {
+                    return BadRequest($"Stock insuffisant pour les articles suivants :\n{string.Join("\n", lowStockArticles)}");
+                }
+
+                // --- 2. VERIFICATION DU DEPOT ET ROUTAGE (Priorité 2) ---
                 foreach (var article in articles)
                 {
                     WorkPost? targetPost = null;
@@ -279,17 +306,12 @@ namespace BonDeCommande.API.Controllers
                               ?? FindPost(article.DepotOrigine);
 
                     // On met à jour le poste de préparation de l'article pour cette commande.
-                    // Si targetPost est null, l'article sera marqué comme invalide ci-dessous.
                     article.PreparationPost = targetPost;
                     article.PreparationPostId = targetPost?.Id;
 
                     if (targetPost != null)
                     {
-                        Console.WriteLine($"[INFO] Routing article {article.Reference} to {targetPost.Designation} (Found via routing logic)");
-                    }
-                    else
-                    {
-                        Console.WriteLine($"[WARNING] No routing found for article {article.Reference}. DepotU1='{article.DepotPourU1}', PDC='{article.Pdc}'");
+                        Console.WriteLine($"[INFO] Routing article {article.Reference} to {targetPost.Designation} (Found via U1-Origine logic)");
                     }
                 }
 
@@ -341,7 +363,7 @@ namespace BonDeCommande.API.Controllers
                         <ul>
                             {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
                         </ul>
-                        <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/admin/articles?showBlocked=true'>Gérer les commandes bloquées</a></p>
+                        <p>Vous pouvez accéder à la commande via ce lien : <a href='https://localhost:7080/manager/orders?showBlocked=true'>Gérer les commandes bloquées</a></p>
                     ";
 
                     await _emailService.SendEmailToMultipleAsync(adminEmails, subject, body);
@@ -435,29 +457,7 @@ namespace BonDeCommande.API.Controllers
                     .Distinct()
                     .ToList()!;
 
-                var lowStockArticles = new List<string>();
-                foreach (var lineDto in dto.Lines)
-                {
-                    var art = articles.FirstOrDefault(a => a.Id == lineDto.ArticleId);
-                    if (art != null)
-                    {
-                        if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
-
-                        string rawQty = art.Quantite.Replace(",", ".");
-                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
-                        {
-                            if (currentStock < (double)lineDto.Quantity)
-                            {
-                                lowStockArticles.Add($"{art.Reference} ({art.Designation}) : Stock {currentStock}, Demandé {lineDto.Quantity:0.##}");
-                            }
-                        }
-                    }
-                }
-
-                if (lowStockArticles.Any())
-                {
-                    return BadRequest($"Stock insuffisant pour les articles suivants :\n{string.Join("\n", lowStockArticles)}");
-                }
+                // (La vérification de stock a été déplacée en haut de la méthode)
 
                 // Populate Location for the FULL PDF (Main DTO)
                 foreach (var line in dto.Lines)
@@ -495,10 +495,10 @@ namespace BonDeCommande.API.Controllers
                         if (string.IsNullOrWhiteSpace(art.Quantite)) continue;
 
                         string rawQty = art.Quantite.Replace(",", ".");
-                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        if (decimal.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal currentStock))
                         {
-                            double orderedQty = (double)lineDto.Quantity;
-                            double newStock = currentStock - orderedQty;
+                            decimal orderedQty = lineDto.Quantity;
+                            decimal newStock = currentStock - orderedQty;
                             
                             art.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
                             art.UpdatedAt = DateTime.Now;
@@ -720,21 +720,53 @@ namespace BonDeCommande.API.Controllers
                     {
                         if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
                         string rawQty = line.Article.Quantite.Replace(",", ".");
-                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        if (decimal.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal currentStock))
                         {
-                            if (currentStock < (double)line.Quantity)
+                            if (currentStock < line.Quantity)
                             {
                                 lowStockArticles.Add($"{line.Article.Reference} ({line.Article.Designation}) : Stock {currentStock}, Demandé {line.Quantity:0.##}");
                             }
+                        }
+                        else
+                        {
+                            Console.WriteLine($"[STOCK-UNBLOCK] WARNING: Could not parse stock for article {line.Article.Reference} during validation: '{line.Article.Quantite}'");
                         }
                     }
                 }
 
                 if (lowStockArticles.Any())
                 {
-                    return BadRequest($"Impossible de débloquer : stock insuffisant pour :\n{string.Join("\n", lowStockArticles)}");
+                    order.Status = "Annulé";
+                    await _context.SaveChangesAsync();
+
+                    if (!string.IsNullOrEmpty(order.User?.Email) && order.User.Email.Contains("@"))
+                    {
+                        try
+                        {
+                            var subject = $"Commande annulée {order.OrderNumber} - Stock insuffisant";
+                            var body = $@"
+                                <h3>Votre commande a été annulée</h3>
+                                <p>Bonjour {order.User.Name},</p>
+                                <p>Nous sommes au regret de vous informer que votre commande <strong>{order.OrderNumber}</strong> a été annulée car certains articles ne sont plus disponibles en stock :</p>
+                                <ul>
+                                    {string.Join("", lowStockArticles.Select(a => $"<li>{a}</li>"))}
+                                </ul>
+                                <p>La commande est maintenant marquée comme 'Annulée' dans votre historique.</p>
+                                <p>Merci de votre compréhension.</p>";
+
+                            await _emailService.SendEmailAsync(order.User.Email, subject, body);
+                            Console.WriteLine($"[INFO] Email d'annulation envoyé à {order.User.Email} pour la commande {order.OrderNumber}");
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[WARNING] Failed to send cancellation email: {ex.Message}");
+                        }
+                    }
+
+                    return BadRequest($"La commande {order.OrderNumber} a été annulée car le stock est insuffisant. L'utilisateur a été prévenu par email.");
                 }
 
+                bool wasBlocked = order.Status.Contains("Bloqu", StringComparison.OrdinalIgnoreCase);
                 order.Status = "En attente";
 
                 var allWorkPosts = await _context.WorkPosts.Include(wp => wp.Site).ToListAsync();
@@ -773,23 +805,42 @@ namespace BonDeCommande.API.Controllers
                     return BadRequest($"Impossible de débloquer : les articles suivants n'ont aucun dépôt configuré (U1, U2, U3, Lvr, Cls, ou Dépôt Origine) :\n{string.Join("\n", articlesWithoutDepot)}");
                 }
 
-                foreach (var line in order.OrderLines)
+                // Mise à jour des stocks seulement si la commande était bloquée 
+                // (pour éviter de déduire deux fois si on appelle deux fois l'unblock)
+                if (wasBlocked)
                 {
-                    if (line.Article != null)
+                    Console.WriteLine($"[STOCK-UNBLOCK] Processing stock reduction for order {order.OrderNumber}");
+                    foreach (var line in order.OrderLines)
                     {
-                        if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
-                        string rawQty = line.Article.Quantite.Replace(",", ".");
-                        if (double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double currentStock))
+                        if (line.Article != null)
                         {
-                            double orderedQty = (double)line.Quantity;
-                            double newStock = currentStock - orderedQty;
-                            
-                            line.Article.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
-                            line.Article.UpdatedAt = DateTime.Now;
-                            
-                            Console.WriteLine($"[STOCK-UNBLOCK] Article {line.Article.Reference}: {currentStock} -> {newStock} (Commande de {orderedQty})");
+                            if (string.IsNullOrWhiteSpace(line.Article.Quantite))
+                            {
+                                Console.WriteLine($"[STOCK-UNBLOCK] Article {line.Article.Reference} has no quantity defined. Skipping.");
+                                continue;
+                            }
+
+                            string rawQty = line.Article.Quantite.Replace(",", ".");
+                            if (decimal.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out decimal currentStock))
+                            {
+                                decimal orderedQty = line.Quantity;
+                                decimal newStock = currentStock - orderedQty;
+                                
+                                line.Article.Quantite = newStock.ToString(CultureInfo.InvariantCulture);
+                                line.Article.UpdatedAt = DateTime.Now;
+                                
+                                Console.WriteLine($"[STOCK-UNBLOCK] Article {line.Article.Reference}: {currentStock} -> {newStock} (Commande de {orderedQty})");
+                            }
+                            else
+                            {
+                                Console.WriteLine($"[STOCK-UNBLOCK] WARNING: Could not parse stock for article {line.Article.Reference}: '{line.Article.Quantite}'");
+                            }
                         }
                     }
+                }
+                else
+                {
+                    Console.WriteLine($"[STOCK-UNBLOCK] Order {order.OrderNumber} was not blocked (Status: {order.Status}). Skipping stock reduction.");
                 }
 
                 if (order.PreparationPostId == null)
