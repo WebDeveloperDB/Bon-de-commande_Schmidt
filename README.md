@@ -1,115 +1,87 @@
-# BonDeCommande
+﻿# BonDeCommande
 
-## Contexte
-Application web interne pour gerer des bons de commande (BdC) entre postes de travail et magasins.  
-Objectif: remplacer un fichier Excel/VBA par une appli web securisee, multi-utilisateur, avec historique et envoi automatique d'un PDF par email.
+Application web interne pour gerer des bons de commande (BdC) entre postes de travail et magasins. Objectif: remplacer un fichier Excel/VBA par une appli web securisee, multi-utilisateur, avec historique et generation de PDF.
 
-## Documents sources
-- `Docs/docs.txt` : backlog et decoupage par epics/US (MVP et nice-to-have)
-- `Docs/CDC Appli BDC.pdf` : cahier des charges fonctionnel
-- `Docs/BDC - Prez UHA.pdf` : schema des acteurs et du flux
-- `Docs/Exemple BonDeCommande Actuel.pdf` : exemple de BdC actuel (format PDF)
+## Analyse du projet (etat actuel)
+- Perimetre fonctionnel: catalogue articles, panier, historique, gestion referentiels, creation de commande et generation PDF cote API.
+- API: CRUD articles/sites/postes/users/roles/unites/familles, routage de commande, PDF, envoi email, Swagger, logs SQL.
+- Web: Blazor WASM avec catalogue, historique, gestionnaire, ecrans admin; authentification simulee en dev.
+- Donnees: schema metier via EF Core, tables de logs via scripts SQL, seed en DEBUG.
+- Maturite: base fonctionnelle pour un MVP technique, mais SSO reel, regles metier completes, et processus de prod restent a finaliser.
+- Risques/points durs: dependance SMTP (erreurs 500 en dev sans SMTP), peu de tests automatises, plusieurs warnings de nullabilite.
 
-## Resume fonctionnel (MVP)
-- Catalogue d'articles filtrable (droits, periode de disponibilite)
-- Panier multi-articles + saisie quantites + validations
-- Routage automatique vers poste de preparation (par site et regles)
-- Generation PDF + envoi email automatique
-- Historique des commandes selon droits
-- Administration: sites, postes, articles, roles, regles de preparation
+## Architecture
+- .NET 8 (cible `net8.0-windows`, Windows obligatoire).
+- Backend: `BonDeCommande.API` (ASP.NET Core, EF Core, JWT, Swagger, logs SQL).
+- Frontend: `BonDeCommande.Web` (Blazor WASM + Radzen + MES components).
+- Partage: `BonDeCommande.Shared` (DTO et enums partages).
+- Import: `BonDeCommande.ArticlesImport` (import Excel vers SQL).
+- DLLs internes: `Library/` (MES.*). Indispensable pour build/run.
 
-Contraintes techniques:
-- Front: Blazor WASM .NET 8
-- API: ASP.NET Core .NET 8
-- DB: SQL Server + Entity Framework
-- Hebergement: IIS + Web Deploy package
-- Auth: SSO (tokens ou API d'auth)
+## Donnees et base SQL
+- SGBD: SQL Server (LocalDB par defaut).
+- Bases attendues:
+  - `DB_BonDeCommande` (metier)
+  - `DB_BonDeCommande_LOG` (logs API)
+- Migrations EF Core: `BonDeCommande.API/Migrations`.
+- Scripts logs: `ScriptsSQL/01-NOYAU/CEN/CENT/06-LOG/10_Tables/*`.
+- Seed en DEBUG: declenche au demarrage de l API (`BonDeCommande.API/Data/DbSeeder.cs`).
 
-## Etat actuel du code
-- API: squelette + logs, 1 route GET `OrdersController`, pas de Health/Version
-- Modele DB: une entite `Order` mappee sur une table MES existante, pas de modele BdC
-- Web: UI MVP en place (catalogue, panier, historique) avec donnees mockees + etat en memoire
-- Shared: DTOs de base (articles, lignes panier, resume commande, statuts)
-- SQL: scripts uniquement pour tables de logs
-- Config env: OK en DEBUG; `appsettings.variables.json` attendu en non-DEBUG mais absent
+## API (backend)
+- URL locale: `https://localhost:7070`.
+- Swagger: `https://localhost:7070/swagger`.
+- Routes principales:
+  - `api/v1/orders/*` (creation commande, PDF, blocage/deblocage)
+  - `api/articles/*` (catalogue, import, archive)
+  - `api/sites`, `api/workposts`, `api/users`, `api/roles`, `api/familles`, `api/unites`
+  - `api/testconnection/*` (tests lecture DB)
+- Auth: JWT configure, mais usage mock en dev.
+- Logs: middleware MES vers tables SQL (necessite tables log).
+- Email: SMTP via `SmtpSettings`.
 
-## Ecarts principaux (par rapport au CDC)
-- Absence du modele de donnees metier (sites, postes, articles, commandes, lignes, droits, etc.)
-- Pas de CRUD referentiels ni logique de creation de commande
-- Pas d'integration SSO/roles/policies
-- Pas de generation PDF / envoi email / notifications
-- UI MVP non branchee a l'API (mock + pas de persistance)
+## Web (frontend)
+- URL locale: `https://localhost:7080`.
+- Pages principales:
+  - Catalogue: `/` ou `/catalogue`
+  - Historique: `/historique`
+  - Gestionnaire: `/manager/orders`
+  - Admin: `/admin/*` (articles, sites, postes, users, droits)
+- Auth: `TestAuthenticationStateProvider` + `MesClient` en mode mock.
+- Services: appels API pour articles/commandes/referentiels + cache local.
 
-## Etape suivante conseillee (ordre propose)
-1) Cadrer le modele de donnees et les regles (routage, droits, statuts)
-2) Creer le schema DB + migrations EF + seed minimal
-3) Construire le socle API (Health/Version + CRUD referentiels + creation commande)
-4) Brancher l'UI MVP sur l'API (remplacer les mocks)
-5) Brancher SSO et policies (roles)
-6) PDF + email (template, stockage, SMTP, alertes admin)
+## Configuration
+- API:
+  - `BonDeCommande.API/appsettings.json` (SMTP par defaut, logging)
+  - `BonDeCommande.API/appsettings.DEBUG.json` (LocalDB + JWT)
+  - `BonDeCommande.API/appsettings.variables.json` (utilise hors DEBUG)
+- Web:
+  - `BonDeCommande.Web/wwwroot/appsettings.DEBUGAPI.json` (URL API/Auth)
+- Variables attendues (hors DEBUG): `MES_ENVIRONMENT`, `MES_SITE`, `MES_LEVEL`.
+- CORS API: `https://localhost:7080` et `http://localhost:5288`.
 
-## Informations manquantes a valider
-- Details SSO (endpoints, claims, mapping roles)
-- Serveur SMTP / comptes / templates email
-- Donnees initiales (sites, postes, magasins, articles, unites)
-- Regles de routage (priorites, fallback, blocage)
-- Gabarit PDF (logo, champs obligatoires, stockage)
-- Format d'export (Excel) et champs requis
+## SMTP en dev (pour eviter les 500)
+- Flag: `SmtpSettings.Enabled`.
+- En DEBUG/DEV, il est desactive par defaut pour court-circuiter l envoi.
+- Fichiers:
+  - `BonDeCommande.API/appsettings.DEBUG.json`
+  - `BonDeCommande.API/appsettings.DEV.json`
 
-## Structure du repo
-- `BonDeCommande.API/` : API .NET 8
-- `BonDeCommande.Web/` : Blazor WASM
-- `BonDeCommande.Shared/` : contrats partages (DTOs de base)
-- `Docs/` : docs fonctionnelles
-- `ScriptsSQL/` : scripts SQL (logs seulement)
-- `Library/` : DLLs utilitaires MES
+## Demarrage premiere fois
+- Voir `firstStart.md` pour toutes les commandes (DB, migrations, import, run, verifs).
+- Ports a ouvrir: 7070 (API HTTPS), 7080 (Web HTTPS).
 
-## Demarrage premiere fois (Windows + Visual Studio)
-1) Prerequis
-   - Visual Studio 2022 (workload "ASP.NET and web development")
-   - .NET 8 SDK
-   - Acces a un SQL Server (local ou dev) pour les bases Log/Data
-2) Ouvrir la solution `BonDeCommande.sln` dans Visual Studio
-3) Laisser Visual Studio restaurer les packages (ou "Restore NuGet Packages")
-4) Configurer les bases SQL (etape par etape)
-   - Ouvrir SQL Server Management Studio (SSMS)
-   - Se connecter au serveur SQL (local ou dev)
-   - Mettre a jour `BonDeCommande.API/appsettings.DEBUG.json` avec des connection strings valides
-     Exemple:
-     ```json
-     "ConnectionStrings_CEN": {
-       "Log": "Data Source=TON_SERVEUR;Initial Catalog=TON_DB_LOG;Integrated Security=True;TrustServerCertificate=True",
-       "Data": "Data Source=TON_SERVEUR;Initial Catalog=TON_DB_DATA;Integrated Security=True;TrustServerCertificate=True"
-     }
-     ```
-   - Creer la base log si elle n'existe pas:
-     ```sql
-     CREATE DATABASE TON_DB_LOG;
-     ```
-   - Executer les scripts de logs dans la base log:
-     - `ScriptsSQL/01-NOYAU/CEN/CENT/06-LOG/10_Tables/10_001_TAB_LOG_BonDeCommande.sql`
-     - `ScriptsSQL/01-NOYAU/CEN/CENT/06-LOG/10_Tables/10_002_TAB_LOG_BonDeCommande_IncomingMessages.sql`
-     - `ScriptsSQL/01-NOYAU/CEN/CENT/06-LOG/10_Tables/10_003_TAB_LOG_BonDeCommande_OutgoingMessages.sql`
-   - (Optionnel) Executer la procedure de purge:
-     - `ScriptsSQL/01-NOYAU/CEN/CENT/06-LOG/35_ProceduresStockees/35_999_spSALM_purge_BonDeCommande.sql`
-   - Verifier la creation:
-     ```sql
-     SELECT TOP 10 * FROM dbo.TAB_LOG_BonDeCommande;
-     ```
-5) Configurer les projets de demarrage
-   - Solution > Properties > "Multiple startup projects"
-   - `BonDeCommande.API` : profile `DEBUG`
-   - `BonDeCommande.Web` : profile `DEBUGAPI` (pointe sur l API locale)
-6) (Optionnel) Trust du certificat HTTPS si besoin
-   - `dotnet dev-certs https --trust`
-7) Lancer en debug (F5)
-   - API: `https://localhost:7070/swagger`
-   - Web: `https://localhost:7080/` (Catalogue)
+## Import articles (Excel)
+- Outil: `BonDeCommande.ArticlesImport`.
+- Detecte un unique fichier `.xlsx` a la racine si `--excel` non fourni.
+- Feuille par defaut: `BaseArticle`.
+- Par defaut, l import remplace les articles (delete + reseed). Utiliser `--no-replace` pour conserver.
 
-## Lancement local (socle)
-- API: `BonDeCommande.API` avec `launchSettings` profile DEBUG
-- Web: `BonDeCommande.Web` avec `launchSettings` profile DEBUG ou DEBUGAPI
-- Variables env: `MES_ENVIRONMENT`, `MES_SITE`, `MES_LEVEL`
-- Routes UI MVP: `/` (catalogue), `/panier`, `/historique`
+## Documentation
+- `Docs/` contient CDC, backlog, schemas et exemples.
+- `BD-setup.md` detaille la creation des bases et l import.
 
-Note: une page Health/Version est attendue pour verifier la connexion DB (a implementer).
+## Roadmap courte (suggestion)
+- SSO/roles/policies reelles.
+- CRUD metier complet (commandes, lignes, regles de routage).
+- Tests (API + UI) et monitoring.
+- Templates PDF + email definitifs.
