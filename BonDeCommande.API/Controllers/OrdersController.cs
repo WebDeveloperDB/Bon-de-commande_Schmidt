@@ -337,7 +337,7 @@ namespace BonDeCommande.API.Controllers
                     var body = $@"
                         <h3>Une commande a été bloquée</h3>
                         <p><strong>Numéro de commande :</strong> {blockedOrder.OrderNumber}</p>
-                        <p><strong>Raison :</strong> Les articles suivants n'ont pas de poste de préparation configuré :</p>
+                        <p><strong>Raison :</strong> Les articles suivants n'ont pas de dépôt configuré :</p>
                         <ul>
                             {string.Join("", invalidArticles.Select(a => $"<li>{a}</li>"))}
                         </ul>
@@ -371,7 +371,7 @@ namespace BonDeCommande.API.Controllers
                     }
 
                     // Et on renvoie une erreur au client pour qu'il sache pourquoi ça ne passe pas.
-                    return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de poste de préparation configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
+                    return BadRequest($"Impossible de commander. Les articles suivants n'ont pas de dépôt configuré : {string.Join(", ", invalidArticles)}. Un mail a été envoyé à l'administrateur.");
                 }
 
                 var prepPost = await _context.WorkPosts
@@ -761,7 +761,20 @@ namespace BonDeCommande.API.Controllers
 
                     line.Article.PreparationPost = targetPost;
                     line.Article.PreparationPostId = targetPost?.Id;
+                }
 
+                var articlesWithoutDepot = order.OrderLines
+                    .Where(ol => ol.Article != null && ol.Article.PreparationPostId == null)
+                    .Select(ol => $"{ol.Article!.Reference} - {ol.Article.Designation}")
+                    .ToList();
+
+                if (articlesWithoutDepot.Any())
+                {
+                    return BadRequest($"Impossible de débloquer : les articles suivants n'ont aucun dépôt configuré (U1, U2, U3, Lvr, Cls, ou Dépôt Origine) :\n{string.Join("\n", articlesWithoutDepot)}");
+                }
+
+                foreach (var line in order.OrderLines)
+                {
                     if (line.Article != null)
                     {
                         if (string.IsNullOrWhiteSpace(line.Article.Quantite)) continue;
