@@ -18,18 +18,9 @@
                 <div class="bdc-muted">Vue d'ensemble de toutes les commandes.</div>
             </div>
             <div class="bdc-cart-summary d-flex gap-2 align-items-center">
-                <!-- Desktop: Toggle panel -->
-                <div class="desktop-view">
-                    <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                        Click="ToggleBlockedPanel" />
-                </div>
-                <!-- Mobile: Open dialog -->
-                <div class="mobile-view w-100">
-                    <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
-                        Click="OpenBlockedOrdersDialog" />
-                </div>
-
-                 <RadzenButton Icon="get_app" Text="Exporter Excel" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
+                <RadzenButton Text="Commandes bloquées" Icon="report_problem" ButtonStyle="ButtonStyle.Warning"
+                    Click="OpenBlockedOrdersDialog" />
+                <RadzenButton Icon="get_app" Text="Exporter Excel" ButtonStyle="ButtonStyle.Success" Click="ExportToCsv" />
             </div>
         </div>
 
@@ -40,8 +31,8 @@
         </div>
 
 
-        <div class="d-flex position-relative" style="overflow-x: hidden;">
-            <div class="flex-grow-1 transition-all" style="@(showBlockedPanel ? "width: 65%;" : "width: 100%;")">
+            <div>
+                <div>
                 <div class="desktop-view bdc-grid-container @(_isLoading ? "loading-state" : "")">
             <RadzenDataGrid Data="@FilteredOrders" TItem="OrderSummaryDto" AllowPaging="@FilteredOrders.Any()"
                     PageSize="10" PageSizeOptions="@_pageSizeOptions" ShowPagingSummary="false"
@@ -249,90 +240,17 @@
             }
         </div>
     </div>
-
-    <div class="desktop-view">
-        @if (showBlockedPanel)
-        {
-            <div class="shadow-lg border-start bg-white p-3 d-flex flex-column"
-                style="width: 45%; min-width: 500px; height: auto; max-height: 70vh; animation: slideIn 0.3s forwards;">
-
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h4 class="text-danger m-0"><span
-                            class="material-icons align-middle me-2">report_problem</span>Commandes Bloquées</h4>
-                    <button class="btn btn-sm btn-close" @onclick="ToggleBlockedPanel"></button>
-                </div>
-
-                <div style="flex-grow: 1; overflow-y: auto;">
-                    @if (blockedOrders == null || !blockedOrders.Any())
-                    {
-                        <div class="alert alert-success">Aucune commande bloquée pour le moment.</div>
-                    }
-                    else
-                    {
-                        <RadzenDataGrid Data="@blockedOrders" TItem="OrderSummaryDto" AllowPaging="@(blockedOrders.Count > 5)"
-                            PageSize="5" ShowPagingSummary="false"
-                            PagerAlwaysVisible="false" AllowSorting="true"
-                            Density="Density.Compact" Style="width: 100%;">
-                            <EmptyTemplate>
-                                <div style="text-align: center; padding: 1rem;">
-                                    <RadzenIcon Icon="check_circle" Style="font-size: 1.5rem; color: var(--rz-success);" />
-                                    <div style="color: var(--rz-text-disabled-color);">Aucune commande bloquée</div>
-                                </div>
-                            </EmptyTemplate>
-                            <Columns>
-                                <RadzenDataGridColumn TItem="OrderSummaryDto" Title="Actions" Width="50px" TextAlign="TextAlign.Center" Filterable="false" Sortable="false">
-                                    <Template Context="order">
-                                        <RadzenButton Icon="lock_open" ButtonStyle="ButtonStyle.Warning" Variant="Variant.Text" Size="ButtonSize.Small"
-                                            Click="@(() => UnblockOrder(order.OrderNumber))"
-                                            Tooltip="Débloquer" />
-                                    </Template>
-                                </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="OrderNumber" Title="N°" Width="100px" Sortable="true" />
-                                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="CreatedAt" Title="Date" Width="90px" Sortable="true">
-                                    <Template Context="order">
-                                        @order.CreatedAt.ToString("dd/MM")
-                                    </Template>
-                                </RadzenDataGridColumn>
-                                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="RequestedBy" Title="Demandeur" Width="120px" Sortable="true" />
-                                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="LineCount" Title="Art." Width="50px" TextAlign="TextAlign.Center" />
-                                <RadzenDataGridColumn TItem="OrderSummaryDto" Property="Comment" Title="Commentaire" Width="150px">
-                                    <Template Context="order">
-                                        <span title="@order.Comment">@(string.IsNullOrWhiteSpace(order.Comment) ? "-" : (order.Comment.Length > 20 ? order.Comment.Substring(0, 20) + "..." : order.Comment))</span>
-                                    </Template>
-                                </RadzenDataGridColumn>
-                            </Columns>
-                        </RadzenDataGrid>
-                    }
-                </div>
-            </div>
-        }
-    </div>
 </div>
 
     </section>
 </div>
 
-<style>
-    @@keyframes slideIn {
-        from {
-            transform: translateX(100%);
-        }
 
-        to {
-            transform: translateX(0);
-        }
-    }
-
-    .transition-all {
-        transition: width 0.3s ease;
-    }
-</style>
 
 @code {
     [Inject] public DialogService DialogService { get; set; } = default!;
     
-    bool showBlockedPanel = false;
-    List<BonDeCommande.Shared.Models.OrderSummaryDto> blockedOrders = new();
+
 
     [Inject]
     public required OrderHistoryStore History { get; set; }
@@ -496,15 +414,6 @@
         _isLoading = false;
     }
 
-    async Task ToggleBlockedPanel()
-    {
-        showBlockedPanel = !showBlockedPanel;
-        if (showBlockedPanel)
-        {
-            await LoadBlockedOrders();
-        }
-    }
-
     async Task OpenBlockedOrdersDialog()
     {
         await DialogService.OpenAsync<BlockedOrdersDialog>("Commandes Bloquées",
@@ -512,24 +421,7 @@
         {
             { "OnOrderUnblocked", EventCallback.Factory.Create(this, async () => await OrderService.GetOrdersAsync(true)) }
         },
-        new Radzen.DialogOptions() { Width = "100%", Height = "auto", Resizable = false, Draggable = false, Style = "max-width: calc(100vw - 2rem); margin: 0 auto;" });
-    }
-
-    async Task LoadBlockedOrders()
-    {
-        blockedOrders = await OrderService.GetBlockedOrdersAsync();
-    }
-
-    async Task UnblockOrder(string orderNumber)
-    {
-        var result = await DialogService.OpenAsync<CorrectionCommandeDialog>($"Débloquer Commande {orderNumber}",
-        new Dictionary<string, object> { { "OrderNumber", orderNumber } },
-        new Radzen.DialogOptions() { Width = "700px", Height = "auto", Resizable = false, Draggable = false });
-
-        if (result == true)
-        {
-            await LoadBlockedOrders();
-        }
+        new Radzen.DialogOptions() { Width = "700px", Height = "600px", Resizable = false, Draggable = false });
     }
 }
 

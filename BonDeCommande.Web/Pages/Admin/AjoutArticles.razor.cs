@@ -8,6 +8,7 @@ namespace BonDeCommande.Web.Pages.Admin
     public partial class AjoutArticles : ComponentBase
     {
         [Parameter] public ArticleDto? ArticleToEdit { get; set; }
+        [Parameter] public bool IsDuplicate { get; set; }
         [Parameter] public EventCallback OnClose { get; set; }
 
         protected ArticleFormModel Model = new();
@@ -186,7 +187,7 @@ namespace BonDeCommande.Web.Pages.Admin
             {
                 var article = new ArticleDto
                 {
-                    Id = ArticleToEdit?.Id ?? 0,
+                    Id = (ArticleToEdit != null && !IsDuplicate) ? ArticleToEdit.Id : 0,
                     Reference = Model.Reference,
                     Designation = Model.Designation,
                     Unit = Model.Unit,
@@ -226,7 +227,7 @@ namespace BonDeCommande.Web.Pages.Admin
                     DebutValidite1 = Model.Annexes.DebutValidite1,
                     Commentaires = Model.Annexes.Commentaires
                 };
-                var (success, message, savedArticle) = ArticleToEdit != null
+                var (success, message, savedArticle) = (ArticleToEdit != null && !IsDuplicate)
                     ? await CatalogService.UpdateArticleAsync(article)
                     : await CatalogService.CreateArticleAsync(article);
 

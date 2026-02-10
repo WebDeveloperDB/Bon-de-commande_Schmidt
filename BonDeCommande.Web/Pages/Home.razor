@@ -36,8 +36,8 @@
            
             <div class="flex-grow-1 transition-width @(_showCartPanel ? "width-reduced" : "width-full")">
                 <div class="bdc-toolbar">
-                    <RadzenTextBox Value="@_searchText"
-                        ValueChanged="@(value => { _searchText = value; RefreshFilteredArticles(); })"
+                    <RadzenTextBox @bind-Value="@_searchText"
+                        @oninput="@(args => { _searchText = args.Value?.ToString() ?? ""; RefreshFilteredArticles(); })"
                         Placeholder="Rechercher reference ou designation" Style="width: 320px" />
                     @if (_isAdmin)
                     {
