@@ -25,6 +25,12 @@ namespace BonDeCommande.API.Services
 
         public async Task SendEmailWithAttachmentsAsync(string toEmail, string subject, string body, Dictionary<string, byte[]> attachments)
         {
+            if (!_settings.Enabled)
+            {
+                _logger.LogInformation("SMTP disabled; skipping email with {Count} attachment(s) to {toEmail}.", attachments.Count, toEmail);
+                return;
+            }
+
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
             message.To.Add(new MailboxAddress("", toEmail));
@@ -66,6 +72,12 @@ namespace BonDeCommande.API.Services
 
         public async Task SendEmailAsync(string toEmail, string subject, string body)
         {
+            if (!_settings.Enabled)
+            {
+                _logger.LogInformation("SMTP disabled; skipping email to {toEmail}.", toEmail);
+                return;
+            }
+
             var message = new MimeMessage();
             message.From.Add(new MailboxAddress(_settings.SenderName, _settings.SenderEmail));
             message.To.Add(new MailboxAddress("", toEmail));
@@ -102,6 +114,12 @@ namespace BonDeCommande.API.Services
 
         public async Task SendEmailToMultipleAsync(IEnumerable<string> toEmails, string subject, string body)
         {
+            if (!_settings.Enabled)
+            {
+                _logger.LogInformation("SMTP disabled; skipping multi-recipient email.");
+                return;
+            }
+
             var emailList = toEmails.Where(e => !string.IsNullOrEmpty(e) && e.Contains("@")).ToList();
             if (!emailList.Any())
             {
@@ -125,6 +143,12 @@ namespace BonDeCommande.API.Services
 
         public async Task SendEmailWithAttachmentToMultipleAsync(IEnumerable<string> toEmails, string subject, string body, byte[] attachment, string fileName)
         {
+            if (!_settings.Enabled)
+            {
+                _logger.LogInformation("SMTP disabled; skipping multi-recipient email with attachment {fileName}.", fileName);
+                return;
+            }
+
             var emailList = toEmails.Where(e => !string.IsNullOrEmpty(e) && e.Contains("@")).ToList();
             if (!emailList.Any())
             {
