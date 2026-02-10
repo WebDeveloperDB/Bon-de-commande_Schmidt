@@ -193,7 +193,15 @@
                 }
             }
 
-            await OrderService.UnblockOrderAsync(OrderNumber);
+            var (unblockSuccess, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            
+            if (!unblockSuccess)
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                isLoading = false;
+                return;
+            }
+            
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Dépôts mis à jour et commande débloquée !");
             DialogService.Close(true);
         }
@@ -206,8 +214,25 @@
 
     private async Task UnblockDirectly()
     {
-        await OrderService.UnblockOrderAsync(OrderNumber);
-        NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
-        DialogService.Close(true);
+        isLoading = true;
+        try
+        {
+            var (success, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            
+            if (!success)
+            {
+                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                isLoading = false;
+                return;
+            }
+            
+            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
+            DialogService.Close(true);
+        }
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur: {ex.Message}");
+            isLoading = false;
+        }
     }
 }
