@@ -394,40 +394,23 @@ public sealed class CatalogService
     {
         return new ArticleSummaryDto
         {
-<<<<<<< HEAD
             Id = article.Id,
             Reference = article.Reference,
             Designation = article.Designation,
-            Famille = article.Famille,
             Unit = article.Unit,
-            Pdc = article.Pdc,
+            Quantite = article.Quantite,
             AvailableFrom = article.AvailableFrom,
             AvailableTo = article.AvailableTo,
-            Quantite = article.Quantite,
+            IsArchived = article.IsArchived,
+            PreparationPost = article.PreparationPost ?? string.Empty,
+            Famille = article.Famille,
+            Pdc = article.Pdc,
             DepotPourU1 = article.DepotPourU1,
             DepotPourU2 = article.DepotPourU2,
-            DepotOrigine = article.DepotOrigine,
-            IsArchived = article.IsArchived,
-            PreparationPost = article.PreparationPost
-=======
-            Id = dto.Id,
-            Reference = dto.Reference,
-            Designation = dto.Designation,
-            Unit = dto.Unit,
-            Quantite = dto.Quantite,
-            AvailableFrom = dto.AvailableFrom,
-            AvailableTo = dto.AvailableTo,
-            IsArchived = dto.IsArchived,
-            PreparationPost = dto.PreparationPost ?? string.Empty,
-            Famille = dto.Famille,
-            Pdc = dto.Pdc,
-            DepotPourU1 = dto.DepotPourU1,
-            DepotPourU2 = dto.DepotPourU2,
-            DepotPourU3 = dto.DepotPourU3,
-            DepotPourLvr = dto.DepotPourLvr,
-            DepotPourCls = dto.DepotPourCls,
-            DepotOrigine = dto.DepotOrigine
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
+            DepotPourU3 = article.DepotPourU3,
+            DepotPourLvr = article.DepotPourLvr,
+            DepotPourCls = article.DepotPourCls,
+            DepotOrigine = article.DepotOrigine
         };
     }
 }

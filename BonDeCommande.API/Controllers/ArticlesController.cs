@@ -113,7 +113,7 @@ public class ArticlesController : ControllerBase
                     DebutValidite2 = a.DebutValidite2,
                     IsArchived = a.IsArchived,
                     PreparationPostId = a.PreparationPostId,
-                    Pdc = a.Pdc,
+
                     PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)
                 })
                 .ToListAsync();
@@ -557,13 +557,7 @@ public class ArticlesController : ControllerBase
             if (!hasRef || !hasDesignation)
                 return BadRequest("Format incorrect. Colonnes 'Référence' et 'Désignation' obligatoires.");
 
-            bool hasDesignation = keys.Any(k => new[] { "Designation", "Désignation" }.Contains(k, StringComparer.OrdinalIgnoreCase));
-            if (!hasDesignation) missingColumns.Add("'Désignation'");
 
-            if (missingColumns.Any())
-            {
-                return BadRequest($"Format incorrect. Colonnes manquantes : {string.Join(", ", missingColumns)}.");
-            }
 
             var preview = new ImportPreviewDto();
 
@@ -671,5 +665,129 @@ public class ArticlesController : ControllerBase
                     var newStart = ParseDate(GetValueRobustInternal(row, nk, startKeys));
                     if (AreDatesDifferent(existingArticle.StartDate, newStart))
                     {
-                        change.FieldChange
+                        change.FieldChanges.Add(new FieldChangeDto
+                        {
+                            FieldName = "Début de validité",
+                            OldValue = existingArticle.StartDate?.ToString("dd/MM/yyyy"),
+                            NewValue = newStart?.ToString("dd/MM/yyyy")
+                        });
+                        isUpdated = true;
+                    }
+
+                    var newEnd = ParseDate(GetValueRobustInternal(row, nk, endKeys));
+                    if (AreDatesDifferent(existingArticle.EndDate, newEnd))
+                    {
+                        change.FieldChanges.Add(new FieldChangeDto
+                        {
+                            FieldName = "Fin de validité",
+                            OldValue = existingArticle.EndDate?.ToString("dd/MM/yyyy"),
+                            NewValue = newEnd?.ToString("dd/MM/yyyy")
+                        });
+                        isUpdated = true;
+                    }
+
+                    if (isUpdated)
+                    {
+                        preview.UpdatedArticlesCount++;
+                        preview.Changes.Add(change);
+                    }
+                }
+            }
+
+            return Ok(preview);
+        }
+        catch (Exception ex)
+        {
+            return StatusCode(500, new { message = $"Erreur interne lors de l'analyse : {ex.Message}" });
+        }
+    }
+
+    // Helper methods
+    private string NormalizeKey(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return string.Empty;
+        // Basic normalization: lowercase, remove special chars, keeping it simple to match usage
+        var s = RemoveDiacritics(key).ToLowerInvariant();
+        return s.Replace(" ", "").Replace("_", "").Replace("-", "").Replace("(", "").Replace(")", "").Replace("'", "");
+    }
+
+    private string RemoveDiacritics(string text)
+    {
+        var normalizedString = text.Normalize(System.Text.NormalizationForm.FormD);
+        var stringBuilder = new System.Text.StringBuilder();
+
+        foreach (var c in normalizedString)
+        {
+            var unicodeCategory = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+            if (unicodeCategory != System.Globalization.UnicodeCategory.NonSpacingMark)
+            {
+                stringBuilder.Append(c);
+            }
+        }
+
+        return stringBuilder.ToString().Normalize(System.Text.NormalizationForm.FormC);
+    }
+
+    private Dictionary<string, string> GetNormalizedKeys(IEnumerable<string> keys)
+    {
+        var map = new Dictionary<string, string>();
+        foreach (var k in keys)
+        {
+            var nk = NormalizeKey(k);
+            if (!string.IsNullOrEmpty(nk) && !map.ContainsKey(nk))
+            {
+                map[nk] = k; // Store first match
+            }
+        }
+        return map;
+    }
+
+    private string GetValueRobustInternal(IDictionary<string, object> row, Dictionary<string, string> normalizedRowKeys, string[] standardKeys)
+    {
+        foreach (var key in standardKeys)
+        {
+            var nk = NormalizeKey(key);
+            if (normalizedRowKeys.TryGetValue(nk, out var actualKey))
+            {
+                if (row.TryGetValue(actualKey, out var val) && val != null)
+                {
+                    return val.ToString()?.Trim() ?? string.Empty;
+                }
+            }
+        }
+        return string.Empty;
+    }
+
+    private string GetValue(IDictionary<string, object> row, Dictionary<string, string> normalizedRowKeys, string[] standardKeys)
+    {
+        return GetValueRobustInternal(row, normalizedRowKeys, standardKeys);
+    }
+
+
+    private string Truncate(string value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        return value.Length <= maxLength ? value : value.Substring(0, maxLength);
+    }
+
+    private bool AreDifferent(string? val1, string? val2)
+    {
+        return !string.Equals(val1?.Trim(), val2?.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool AreDatesDifferent(DateTime? d1, DateTime? d2)
+    {
+        if (d1 == null && d2 == null) return false;
+        if (d1 == null || d2 == null) return true;
+        return d1.Value.Date != d2.Value.Date;
+    }
+
+    private DateTime? ParseDate(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (DateTime.TryParse(value, new CultureInfo("fr-FR"), DateTimeStyles.None, out var date)) return date;
+        if (double.TryParse(value, out var oaDate)) return DateTime.FromOADate(oaDate);
+        return null;
+    }
+}
 

@@ -32,7 +32,6 @@
             Veuillez les assigner pour pouvoir débloquer la commande.
         </div>
 
-<<<<<<< HEAD
         @if (!string.IsNullOrEmpty(errorMessage))
         {
             <div class="alert alert-danger mt-2">
@@ -41,10 +40,7 @@
             </div>
         }
 
-        <div class="mb-4" style="max-height: 500px; overflow-y: auto;">
-=======
         <div class="mb-3" style="max-height: 500px; overflow-y: auto;">
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
             @foreach (var item in missingArticles)
             {
                 <div class="card mb-3 border-warning shadow-sm">
@@ -169,13 +165,10 @@
     {
         Console.WriteLine($"[CorrectionDialog] Loading data for Order: {OrderNumber}");
         isLoading = true;
-<<<<<<< HEAD
         errorMessage = null;
-=======
         loadingMessage = "Analyse de la commande...";
         StateHasChanged();
-        await Task.Delay(100); 
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
+        await Task.Delay(100);
         
         try
         {
@@ -183,19 +176,16 @@
             var order = await OrderService.GetOrderDetailsAsync(OrderNumber);
             if (order == null)
             {
-<<<<<<< HEAD
                 errorMessage = $"Impossible de charger la commande '{OrderNumber}'. Elle n'existe peut-être plus ou a été supprimée.";
                 NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", errorMessage);
-=======
-                Console.WriteLine("[CorrectionDialog] Order not found");
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger la commande.");
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
                 DialogService.Close(false);
                 return;
             }
 
-<<<<<<< HEAD
             // Charger les postes de travail
+            loadingMessage = "Récupération des dépôts...";
+            StateHasChanged();
+            
             var result = await UserService.GetWorkPostsAsync();
             
             if (!result.Success)
@@ -210,20 +200,13 @@
                 
                 if (!workPosts.Any())
                 {
-                    errorMessage = "Aucun poste de travail disponible. Veuillez d'abord créer des postes avant de corriger cette commande.";
+                    errorMessage = "Aucun poste de travail disponible.";
                     NotificationService.Notify(NotificationSeverity.Warning, "Aucun poste", errorMessage);
                 }
             }
-=======
-            loadingMessage = "Récupération des dépôts...";
-            StateHasChanged();
-            
-            workPosts = await UserService.GetWorkPostsAsync();
-            Console.WriteLine($"[CorrectionDialog] Loaded {workPosts.Count} workposts");
 
             loadingMessage = "Analyse des articles...";
             StateHasChanged();
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
 
             // Identifier les articles problématiques
             missingArticles.Clear();
@@ -246,8 +229,6 @@
                     }
                 }
             }
-<<<<<<< HEAD
-
             if (missingArticles.Any())
             {
                 Console.WriteLine($"[INFO] {missingArticles.Count} article(s) sans poste de préparation trouvé(s) dans la commande {OrderNumber}");
@@ -258,14 +239,6 @@
             errorMessage = $"Erreur inattendue lors du chargement: {ex.Message}";
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
             Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.LoadData: {ex.Message}");
-=======
-            Console.WriteLine($"[CorrectionDialog] Found {missingArticles.Count} missing articles");
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine($"[CorrectionDialog] Error: {ex.Message}");
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur chargement: {ex.Message}");
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
         }
         finally
         {
@@ -329,7 +302,6 @@
                 }
             }
 
-<<<<<<< HEAD
             // Si des erreurs se sont produites, afficher un récapitulatif
             if (failureCount > 0)
             {
@@ -343,31 +315,25 @@
                     return;
                 }
                 
-                // Certains articles ont réussi, demander confirmation pour débloquer quand même
-                var confirmMessage = $"{successCount} article(s) mis à jour, mais {failureCount} ont échoué. Voulez-vous quand même débloquer la commande ?";
-                // Pour l'instant on bloque, mais on pourrait ajouter une confirmation ici
+                // On pourrait demander confirmation ici, mais pour l'instant on arrête
                 isLoading = false;
                 return;
             }
 
-            // Tous les articles ont été mis à jour avec succès, débloquer la commande
-            await OrderService.UnblockOrderAsync(OrderNumber);
-            
-            NotificationService.Notify(NotificationSeverity.Success, $"Dépôts mis à jour ({successCount} article(s)) et commande débloquée !", "Succès");
-            Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée avec succès après correction de {successCount} article(s)");
-            
-=======
-            var (unblockSuccess, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            // Tous les articles bloquants ont été mis à jour avec succès (ou ignorés si non bloquants, mais ici on traite missingArticles)
+            // Débloquer la commande
+            var (unblockSuccess, unblockError) = await OrderService.UnblockOrderAsync(OrderNumber);
             
             if (!unblockSuccess)
             {
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                errorMessage = unblockError ?? "Impossible de débloquer la commande.";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de déblocage", errorMessage);
                 isLoading = false;
                 return;
             }
             
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Dépôts mis à jour et commande débloquée !");
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
+            Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée avec succès après correction.");
             DialogService.Close(true);
         }
         catch (Exception ex)
@@ -381,39 +347,28 @@
 
     private async Task UnblockDirectly()
     {
-<<<<<<< HEAD
         try
         {
             isLoading = true;
-            await OrderService.UnblockOrderAsync(OrderNumber);
-            NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
-            Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée directement (pas d'articles problématiques)");
-=======
-        isLoading = true;
-        try
-        {
-            var (success, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            var (success, unblockError) = await OrderService.UnblockOrderAsync(OrderNumber);
             
             if (!success)
             {
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                errorMessage = unblockError ?? "Impossible de débloquer la commande.";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de déblocage", errorMessage);
                 isLoading = false;
                 return;
             }
-            
+
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
+            Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée directement.");
             DialogService.Close(true);
         }
         catch (Exception ex)
         {
-<<<<<<< HEAD
             errorMessage = $"Erreur lors du déblocage: {ex.Message}";
             NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
             Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.UnblockDirectly: {ex.Message}");
-=======
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur: {ex.Message}");
->>>>>>> f2496a41eb6622bd748f659c4636f38659389570
             isLoading = false;
         }
     }
