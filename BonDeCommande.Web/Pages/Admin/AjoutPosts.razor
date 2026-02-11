@@ -187,19 +187,25 @@
                 Site = null!
             };
 
-            var result = PostId.HasValue
-                ? await UserService.UpdateWorkPostAsync(workPost)
-                : await UserService.CreateWorkPostAsync(workPost);
-
-            if (result.Success)
+            bool success;
+            if (PostId.HasValue)
             {
-                NotificationService.Notify(NotificationSeverity.Success, "Succès", result.Message);
+                success = await UserService.UpdateWorkPostAsync(workPost);
+            }
+            else
+            {
+                success = await UserService.CreateWorkPostAsync(workPost);
+            }
+
+            if (success)
+            {
+                NotificationService.Notify(NotificationSeverity.Success, "Succès", PostId.HasValue ? "Poste modifié avec succès" : "Poste créé avec succès");
                 DialogService.Close(true);
                 await OnClose.InvokeAsync(); 
             }
             else
             {
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", result.Message);
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Une erreur est survenue lors de l'enregistrement.");
             }
         }
         catch (Exception ex)

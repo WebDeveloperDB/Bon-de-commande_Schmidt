@@ -2,8 +2,6 @@ using System.Net.Http.Json;
 using BonDeCommande.Shared.Models;
 using Microsoft.JSInterop;
 using Microsoft.AspNetCore.Components.Authorization;
-using System.Net;
-using System.Text.Json;
 
 namespace BonDeCommande.Web.Services;
 
@@ -13,6 +11,7 @@ public class OrderService
     private readonly IJSRuntime _js;
     private readonly CartState _cart;
     private readonly OrderHistoryStore _history;
+
     private readonly AuthenticationStateProvider _authProvider;
 
     public OrderService(HttpClient http, IJSRuntime js, CartState cart, OrderHistoryStore history, AuthenticationStateProvider authProvider)
@@ -38,23 +37,10 @@ public class OrderService
                     Convert.ToBase64String(pdfBytes)
                 );
             }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                Console.WriteLine($"[ERROR] Impossible de télécharger le PDF de la commande {orderNumber}: {errorContent}");
-            }
-        }
-        catch (HttpRequestException httpEx)
-        {
-            Console.WriteLine($"[ERROR] Erreur de connexion lors du téléchargement du PDF: {httpEx.Message}");
-        }
-        catch (TaskCanceledException)
-        {
-            Console.WriteLine($"[ERROR] Le téléchargement du PDF a expiré.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Erreur PDF: {ex.Message}");
+            Console.WriteLine($"Erreur PDF: {ex.Message}");
         }
     }
 
@@ -67,53 +53,15 @@ public class OrderService
                 return;
             }
 
-            var response = await _http.GetAsync("api/v1/orders");
-            
-            if (response.IsSuccessStatusCode)
+            var orders = await _http.GetFromJsonAsync<List<OrderSummaryDto>>("api/v1/orders");
+            if (orders != null)
             {
-                var orders = await response.Content.ReadFromJsonAsync<List<OrderSummaryDto>>();
-                if (orders != null)
-                {
-                    _history.SetOrders(orders);
-                }
+                _history.SetOrders(orders);
             }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                
-                // Tenter de parser l'erreur structurée
-                try
-                {
-                    var errorObj = JsonSerializer.Deserialize<Dictionary<string, object>>(errorContent);
-                    if (errorObj != null && errorObj.ContainsKey("detail"))
-                    {
-                        Console.WriteLine($"[ERROR] Erreur lors de la récupération de l'historique: {errorObj["detail"]}");
-                        return;
-                    }
-                }
-                catch { }
-                
-                string message = response.StatusCode switch
-                {
-                    HttpStatusCode.InternalServerError => $"Erreur serveur lors du chargement de l'historique: {errorContent}",
-                    HttpStatusCode.NotFound => "Le service de commandes n'est pas disponible.",
-                    _ => $"Erreur lors du chargement de l'historique (Code: {response.StatusCode}): {errorContent}"
-                };
-                
-                Console.WriteLine($"[ERROR] {message}");
-            }
-        }
-        catch (HttpRequestException httpEx)
-        {
-            Console.WriteLine($"[ERROR] Erreur de connexion lors de la récupération de l'historique: {httpEx.Message}. Vérifiez votre réseau.");
-        }
-        catch (TaskCanceledException)
-        {
-            Console.WriteLine($"[ERROR] La requête a expiré. Le serveur ne répond pas.");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Erreur inattendue lors de la récupération de l'historique: {ex.Message}");
+            Console.WriteLine($"Erreur lors de la récupération de l'historique : {ex.Message}");
         }
     }
 
@@ -194,57 +142,15 @@ public class OrderService
             return (false, $"Erreur : {ex.Message}");
         }
     }
-    
     public async Task<List<OrderSummaryDto>> GetBlockedOrdersAsync()
     {
         try
         {
-            var response = await _http.GetAsync("api/v1/orders/blocked");
-            
-            if (response.IsSuccessStatusCode)
-            {
-                return await response.Content.ReadFromJsonAsync<List<OrderSummaryDto>>() ?? new List<OrderSummaryDto>();
-            }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                
-                // Tenter de parser l'erreur structurée
-                try
-                {
-                    var errorObj = JsonSerializer.Deserialize<Dictionary<string, object>>(errorContent);
-                    if (errorObj != null && errorObj.ContainsKey("detail"))
-                    {
-                        Console.WriteLine($"[ERROR] Erreur lors de la récupération des commandes bloquées: {errorObj["detail"]}");
-                        return new List<OrderSummaryDto>();
-                    }
-                }
-                catch { }
-                
-                string message = response.StatusCode switch
-                {
-                    HttpStatusCode.InternalServerError => $"Erreur serveur lors du chargement des commandes bloquées: {errorContent}",
-                    HttpStatusCode.NotFound => "Le service de commandes bloquées n'est pas disponible.",
-                    _ => $"Erreur lors du chargement des commandes bloquées (Code: {response.StatusCode}): {errorContent}"
-                };
-                
-                Console.WriteLine($"[ERROR] {message}");
-                return new List<OrderSummaryDto>();
-            }
-        }
-        catch (HttpRequestException httpEx)
-        {
-            Console.WriteLine($"[ERROR] Erreur de connexion lors de la récupération des commandes bloquées: {httpEx.Message}");
-            return new List<OrderSummaryDto>();
-        }
-        catch (TaskCanceledException)
-        {
-            Console.WriteLine($"[ERROR] La requête a expiré lors de la récupération des commandes bloquées.");
-            return new List<OrderSummaryDto>();
+            return await _http.GetFromJsonAsync<List<OrderSummaryDto>>("api/v1/orders/blocked") ?? new List<OrderSummaryDto>();
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Erreur inattendue lors de la récupération des commandes bloquées: {ex.Message}");
+            Console.WriteLine($"Erreur : {ex.Message}");
             return new List<OrderSummaryDto>();
         }
     }
@@ -257,102 +163,28 @@ public class OrderService
             
             if (!response.IsSuccessStatusCode)
             {
-
-                var errorContent = await response.Content.ReadAsStringAsync();
-                
-                // Tenter de parser l'erreur structurée
-                try
-                {
-                    var errorObj = JsonSerializer.Deserialize<Dictionary<string, object>>(errorContent);
-                    if (errorObj != null && errorObj.ContainsKey("detail"))
-                    {
-                        var detail = errorObj["detail"].ToString();
-                        Console.WriteLine($"[ERROR] Erreur lors du déblocage de la commande {orderNumber}: {detail}");
-                        return (false, detail);
-                    }
-                }
-                catch { }
-                
-                Console.WriteLine($"[ERROR] Erreur déblocage de la commande {orderNumber}: {errorContent}");
-                return (false, errorContent);
+                var error = await response.Content.ReadAsStringAsync();
+                return (false, error);
             }
             
             return (true, null);
         }
-        catch (HttpRequestException httpEx)
-        {
-            Console.WriteLine($"[ERROR] Erreur de connexion lors du déblocage: {httpEx.Message}");
-            return (false, $"Erreur de connexion : {httpEx.Message}");
-        }
-        catch (TaskCanceledException)
-        {
-            Console.WriteLine($"[ERROR] Le déblocage a expiré.");
-            return (false, "Le déblocage a expiré.");
-        }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Erreur déblocage : {ex.Message}");
+            Console.WriteLine($"Erreur déblocage : {ex.Message}");
             return (false, $"Erreur : {ex.Message}");
         }
     }
-
 
     public async Task<Order?> GetOrderDetailsAsync(string orderNumber)
     {
         try
         {
-            var response = await _http.GetAsync($"api/v1/orders/{orderNumber}");
-            
-            if (response.IsSuccessStatusCode)
-            {
-                return await response.Content.ReadFromJsonAsync<Order>();
-            }
-            else
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                
-                // Tenter de parser l'erreur structurée
-                try
-                {
-                    var errorObj = JsonSerializer.Deserialize<Dictionary<string, object>>(errorContent);
-                    if (errorObj != null && errorObj.ContainsKey("detail"))
-                    {
-                        Console.WriteLine($"[ERROR] Erreur lors de la récupération des détails de la commande {orderNumber}: {errorObj["detail"]}");
-                        return null;
-                    }
-                    else if (errorObj != null && errorObj.ContainsKey("message"))
-                    {
-                        Console.WriteLine($"[ERROR] {errorObj["message"]}");
-                        return null;
-                    }
-                }
-                catch { }
-                
-                string message = response.StatusCode switch
-                {
-                    HttpStatusCode.NotFound => $"La commande '{orderNumber}' n'existe pas ou a été supprimée.",
-                    HttpStatusCode.BadRequest => $"Requête invalide pour la commande {orderNumber}: {errorContent}",
-                    HttpStatusCode.InternalServerError => $"Erreur serveur lors du chargement de la commande {orderNumber}: {errorContent}",
-                    _ => $"Erreur lors du chargement de la commande {orderNumber} (Code: {response.StatusCode}): {errorContent}"
-                };
-                
-                Console.WriteLine($"[ERROR] {message}");
-                return null;
-            }
-        }
-        catch (HttpRequestException httpEx)
-        {
-            Console.WriteLine($"[ERROR] Erreur de connexion lors de GetOrderDetails: {httpEx.Message}");
-            return null;
-        }
-        catch (TaskCanceledException)
-        {
-            Console.WriteLine($"[ERROR] La requête GetOrderDetails a expiré.");
-            return null;
+            return await _http.GetFromJsonAsync<Order>($"api/v1/orders/{orderNumber}");
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Erreur GetOrderDetails: {ex.Message}");
+            Console.WriteLine($"Erreur GetOrderDetails: {ex.Message}");
             return null;
         }
     }

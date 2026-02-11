@@ -68,15 +68,6 @@ namespace BonDeCommande.API.Controllers
         {
             try
             {
-                if (_context.Orders == null)
-                {
-                    return Problem(
-                        detail: "La table Orders n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
-                        statusCode: 500,
-                        title: "Erreur de configuration de la base de données"
-                    );
-                }
-
                 var ordersList = await _context.Orders
                     .Include(o => o.User)
                     .Include(o => o.PreparationPost)
@@ -113,29 +104,9 @@ namespace BonDeCommande.API.Controllers
 
                 return Ok(dtos);
             }
-            catch (DbUpdateException dbEx)
-            {
-                return Problem(
-                    detail: $"Erreur de base de données lors du chargement de l'historique. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
-                    statusCode: 500,
-                    title: "Erreur de base de données"
-                );
-            }
-            catch (InvalidOperationException ioEx)
-            {
-                return Problem(
-                    detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
-                    statusCode: 500,
-                    title: "Erreur de configuration"
-                );
-            }
             catch (Exception ex)
             {
-                return Problem(
-                    detail: $"Une erreur inattendue s'est produite lors du chargement de l'historique: {ex.Message}",
-                    statusCode: 500,
-                    title: "Erreur serveur"
-                );
+                return Problem($"Erreur lors de la récupération : {ex.Message}");
             }
         }
 
@@ -163,72 +134,22 @@ namespace BonDeCommande.API.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Get(string orderNumber)
         {
-            try
-            {
-                if (_context.Orders == null)
-                {
-                    return Problem(
-                        detail: "La table Orders n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
-                        statusCode: 500,
-                        title: "Erreur de configuration de la base de données"
-                    );
-                }
+            SetDefaultParameterValue();
+            await SendInfo(String.Format("Demande de récupération sur la commande n°{0}", orderNumber));
 
-                if (string.IsNullOrWhiteSpace(orderNumber))
-                {
-                    return BadRequest(new
-                    {
-                        message = "Le numéro de commande est obligatoire.",
-                        errorType = "ValidationError",
-                        field = "orderNumber"
-                    });
-                }
+            Order? o = await _context.Orders
+                .Include(o => o.User)
+                .Include(o => o.WorkPost)
+                .Include(o => o.PreparationPost)
+                .ThenInclude(p => p!.Site)
+                .Include(o => o.OrderLines)
+                .ThenInclude(ol => ol.Article)
+                .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
 
-                SetDefaultParameterValue();
-                await SendInfo(String.Format("Demande de récupération sur la commande n°{0}", orderNumber));
-
-                Order? o = await _context.Orders
-                    .Include(o => o.User)
-                    .Include(o => o.WorkPost)
-                    .Include(o => o.PreparationPost)
-                    .ThenInclude(p => p!.Site)
-                    .Include(o => o.OrderLines)
-                    .ThenInclude(ol => ol.Article)
-                    .FirstOrDefaultAsync(o => o.OrderNumber == orderNumber);
-
-                if (o != null)
-                    return Ok(o);
-                else
-                    return NotFound(new
-                    {
-                        message = $"La commande avec le numéro '{orderNumber}' n'existe pas ou a été supprimée.",
-                        errorType = "NotFound"
-                    });
-            }
-            catch (DbUpdateException dbEx)
-            {
-                return Problem(
-                    detail: $"Erreur de base de données lors du chargement de la commande. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
-                    statusCode: 500,
-                    title: "Erreur de base de données"
-                );
-            }
-            catch (InvalidOperationException ioEx)
-            {
-                return Problem(
-                    detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
-                    statusCode: 500,
-                    title: "Erreur de configuration"
-                );
-            }
-            catch (Exception ex)
-            {
-                return Problem(
-                    detail: $"Une erreur inattendue s'est produite lors du chargement de la commande: {ex.Message}",
-                    statusCode: 500,
-                    title: "Erreur serveur"
-                );
-            }
+            if (o != null)
+                return Ok(o);
+            else
+                return Problem("No order found");
         }
 
         [HttpGet("{orderNumber}/pdf")]
@@ -727,15 +648,6 @@ namespace BonDeCommande.API.Controllers
         {
             try
             {
-                if (_context.Orders == null)
-                {
-                    return Problem(
-                        detail: "La table Orders n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
-                        statusCode: 500,
-                        title: "Erreur de configuration de la base de données"
-                    );
-                }
-
                 var ordersList = await _context.Orders
                     .Include(o => o.User)
                     .Include(o => o.PreparationPost)
@@ -776,29 +688,9 @@ namespace BonDeCommande.API.Controllers
 
                 return Ok(dtos);
             }
-            catch (DbUpdateException dbEx)
-            {
-                return Problem(
-                    detail: $"Erreur de base de données lors du chargement des commandes bloquées. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
-                    statusCode: 500,
-                    title: "Erreur de base de données"
-                );
-            }
-            catch (InvalidOperationException ioEx)
-            {
-                return Problem(
-                    detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
-                    statusCode: 500,
-                    title: "Erreur de configuration"
-                );
-            }
             catch (Exception ex)
             {
-                return Problem(
-                    detail: $"Une erreur inattendue s'est produite lors du chargement des commandes bloquées: {ex.Message}",
-                    statusCode: 500,
-                    title: "Erreur serveur"
-                );
+                return Problem($"Erreur lors de la récupération des commandes bloquées : {ex.Message}");
             }
         }
 
