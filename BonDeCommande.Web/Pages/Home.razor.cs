@@ -50,8 +50,6 @@ namespace BonDeCommande.Web.Pages
         private int PreparationPostCount => _articles.Select(a => a.PreparationPost).Where(p => !string.IsNullOrWhiteSpace(p)).Distinct(StringComparer.OrdinalIgnoreCase).Count();
         private int SoonExpiringCount => _articles.Count(a => a.AvailableTo.HasValue && a.AvailableTo.Value.Date >= _today.Date && a.AvailableTo.Value.Date <= _today.AddDays(7));
 
-        private string? _initializationError;
-
         protected override async Task OnInitializedAsync()
         {
             _isLoading = true;
@@ -59,8 +57,24 @@ namespace BonDeCommande.Web.Pages
 
             if (!string.IsNullOrEmpty(Cart.LastOrderMessage))
             {
-                // Defer notification until AfterRender
-                // Logic moved to OnAfterRenderAsync
+                var msg = Cart.LastOrderMessage;
+                Cart.LastOrderMessage = null;
+
+                var severity = NotificationSeverity.Success;
+                var summary = "Succès";
+                if (msg.Contains("Attention", StringComparison.OrdinalIgnoreCase) || msg.Contains("avertissement", StringComparison.OrdinalIgnoreCase))
+                {
+                    severity = NotificationSeverity.Warning;
+                    summary = "Attention";
+                }
+
+                Notification.Notify(new NotificationMessage
+                {
+                    Severity = severity,
+                    Summary = summary,
+                    Detail = msg,
+                    Duration = 6000
+                });
             }
 
             try
@@ -110,76 +124,29 @@ namespace BonDeCommande.Web.Pages
                 Console.WriteLine($"Error loading user context: {ex.Message}");
             }
 
-            // Charger les articles (sans le 3ème paramètre)
-            try
+            string? usernameToSend = null;
+            if (AuthenticationStateProvider != null)
             {
-                _articles = await Catalog.GetArticlesAsync(false, false);
+                var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+                usernameToSend = authState.User?.Identity?.Name;
             }
-            catch (Exception ex)
-            {
-               Console.WriteLine($"Error loading articles: {ex.Message}");
-               _initializationError = "Impossible de charger le catalogue. Veuillez réessayer plus tard.";
-               _articles = new List<ArticleDto>();
-            }
+
+            _articles = (await Catalog.GetArticlesAsync(false, false, usernameToSend)).ToList();
 
             // Charger les WorkPosts pour pouvoir afficher les sites
             try
             {
-                var workPostsResult = await UserService.GetWorkPostsAsync();
-                if (workPostsResult.Success)
-                {
-                    _workPosts = workPostsResult.Data ?? new List<WorkPost>();
-                }
-                else
-                {
-                    Console.WriteLine($"Error loading work posts: {workPostsResult.Message}");
-                }
+                _workPosts = (await UserService.GetWorkPostsAsync()).ToList();
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"Error loading work posts: {ex.Message}");
-                _workPosts = new List<WorkPost>();
             }
 
             RefreshFilteredArticles();
             Cart.OnChange += OnCartChanged;
             await base.OnInitializedAsync();
             _isLoading = false;
-        }
-
-        protected override async Task OnAfterRenderAsync(bool firstRender)
-        {
-            if (firstRender)
-            {
-                if (!string.IsNullOrEmpty(Cart.LastOrderMessage))
-                {
-                    var msg = Cart.LastOrderMessage;
-                    Cart.LastOrderMessage = null;
-
-                    var severity = NotificationSeverity.Success;
-                    var summary = "Succès";
-                    if (msg.Contains("Attention", StringComparison.OrdinalIgnoreCase) || msg.Contains("avertissement", StringComparison.OrdinalIgnoreCase))
-                    {
-                        severity = NotificationSeverity.Warning;
-                        summary = "Attention";
-                    }
-
-                    Notification.Notify(new NotificationMessage
-                    {
-                        Severity = severity,
-                        Summary = summary,
-                        Detail = msg,
-                        Duration = 6000
-                    });
-                }
-
-                if (!string.IsNullOrEmpty(_initializationError))
-                {
-                    Notification.Notify(NotificationSeverity.Error, "Erreur de chargement", _initializationError);
-                    _initializationError = null;
-                }
-            }
-            await base.OnAfterRenderAsync(firstRender);
         }
 
         private void OnCartChanged()
@@ -311,7 +278,7 @@ namespace BonDeCommande.Web.Pages
             StateHasChanged();
             await Task.Delay(500);
 
-            _articles = await Catalog.GetArticlesAsync(true);
+            _articles = (await Catalog.GetArticlesAsync(true)).ToList();
             RefreshFilteredArticles();
 
             _isLoading = false;

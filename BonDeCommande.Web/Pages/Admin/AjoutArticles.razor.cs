@@ -227,25 +227,9 @@ namespace BonDeCommande.Web.Pages.Admin
                     DebutValidite1 = Model.Annexes.DebutValidite1,
                     Commentaires = Model.Annexes.Commentaires
                 };
-                
-                bool success;
-                string message;
-                ArticleDto? savedArticle = null;
-                
-                if (ArticleToEdit != null && !IsDuplicate)
-                {
-                    // Mode édition : UpdateArticleAsync retourne (bool, string, ArticleDto?)
-                    (success, message, savedArticle) = await CatalogService.UpdateArticleAsync(article);
-                }
-                else
-                {
-                    // Mode création : CreateArticleAsync retourne (bool, string)
-                    (success, message) = await CatalogService.CreateArticleAsync(article);
-                    if (success)
-                    {
-                        savedArticle = article; // On utilise l'article qu'on vient de créer
-                    }
-                }
+                var (success, message, savedArticle) = (ArticleToEdit != null && !IsDuplicate)
+                    ? await CatalogService.UpdateArticleAsync(article)
+                    : await CatalogService.CreateArticleAsync(article);
 
                 if (success)
                 {
