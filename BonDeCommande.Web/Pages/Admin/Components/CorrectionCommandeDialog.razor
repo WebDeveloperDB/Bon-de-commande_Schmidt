@@ -32,6 +32,14 @@
             Veuillez les assigner pour pouvoir débloquer la commande.
         </div>
 
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="alert alert-danger mt-2">
+                <span class="material-icons align-middle me-2">error</span>
+                @errorMessage
+            </div>
+        }
+
         <div class="mb-3" style="max-height: 500px; overflow-y: auto;">
             @foreach (var item in missingArticles)
             {
@@ -135,6 +143,7 @@
     private string loadingMessage = "Analyse de la commande...";
     private List<WorkPost> workPosts = new();
     private List<MissingArticleItem> missingArticles = new();
+    private string? errorMessage = null;
 
     private class MissingArticleItem
     {
@@ -156,30 +165,50 @@
     {
         Console.WriteLine($"[CorrectionDialog] Loading data for Order: {OrderNumber}");
         isLoading = true;
+        errorMessage = null;
         loadingMessage = "Analyse de la commande...";
         StateHasChanged();
-        await Task.Delay(100); 
+        await Task.Delay(100);
         
         try
         {
+            // Charger la commande
             var order = await OrderService.GetOrderDetailsAsync(OrderNumber);
             if (order == null)
             {
-                Console.WriteLine("[CorrectionDialog] Order not found");
-                NotificationService.Notify(NotificationSeverity.Error, "Erreur", "Impossible de charger la commande.");
+                errorMessage = $"Impossible de charger la commande '{OrderNumber}'. Elle n'existe peut-être plus ou a été supprimée.";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", errorMessage);
                 DialogService.Close(false);
                 return;
             }
 
+            // Charger les postes de travail
             loadingMessage = "Récupération des dépôts...";
             StateHasChanged();
             
-            workPosts = await UserService.GetWorkPostsAsync();
-            Console.WriteLine($"[CorrectionDialog] Loaded {workPosts.Count} workposts");
+            var result = await UserService.GetWorkPostsAsync();
+            
+            if (!result.Success)
+            {
+                errorMessage = $"Erreur lors du chargement des postes: {result.Message}";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", errorMessage);
+                workPosts = new List<WorkPost>();
+            }
+            else
+            {
+                workPosts = result.Data ?? new List<WorkPost>();
+                
+                if (!workPosts.Any())
+                {
+                    errorMessage = "Aucun poste de travail disponible.";
+                    NotificationService.Notify(NotificationSeverity.Warning, "Aucun poste", errorMessage);
+                }
+            }
 
             loadingMessage = "Analyse des articles...";
             StateHasChanged();
 
+            // Identifier les articles problématiques
             missingArticles.Clear();
             if (order.OrderLines != null)
             {
@@ -200,12 +229,16 @@
                     }
                 }
             }
-            Console.WriteLine($"[CorrectionDialog] Found {missingArticles.Count} missing articles");
+            if (missingArticles.Any())
+            {
+                Console.WriteLine($"[INFO] {missingArticles.Count} article(s) sans poste de préparation trouvé(s) dans la commande {OrderNumber}");
+            }
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[CorrectionDialog] Error: {ex.Message}");
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur chargement: {ex.Message}");
+            errorMessage = $"Erreur inattendue lors du chargement: {ex.Message}";
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
+            Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.LoadData: {ex.Message}");
         }
         finally
         {
@@ -225,12 +258,26 @@
     private async Task SaveAndUnblock()
     {
         isLoading = true;
+        errorMessage = null;
+        
         try
         {
+            int successCount = 0;
+            int failureCount = 0;
+            var errors = new List<string>();
+
             foreach (var item in missingArticles)
             {
                 var fullArticle = await CatalogService.GetArticleByIdAsync(item.Line.ArticleId);
-                if (fullArticle == null) continue;
+                
+                if (fullArticle == null)
+                {
+                    var error = $"Article {item.Line.Article?.Reference} introuvable";
+                    errors.Add(error);
+                    Console.WriteLine($"[ERROR] {error}");
+                    failureCount++;
+                    continue;
+                }
 
                 fullArticle.DepotPourU1 = item.U1;
                 fullArticle.DepotPourU2 = item.U2;
@@ -239,54 +286,89 @@
                 fullArticle.DepotPourCls = item.Cls;
                 fullArticle.DepotOrigine = item.Origine;
 
-                var (success, _, _) = await CatalogService.UpdateArticleAsync(fullArticle);
+                var (success, message, _) = await CatalogService.UpdateArticleAsync(fullArticle);
+                
                 if (!success)
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de mettre à jour l'article {item.Line.Article?.Reference}");
-                    isLoading = false;
-                    return;
+                    var error = $"Article {fullArticle.Reference}: {message}";
+                    errors.Add(error);
+                    Console.WriteLine($"[ERROR] {error}");
+                    failureCount++;
+                }
+                else
+                {
+                    Console.WriteLine($"[INFO] Article {fullArticle.Reference} mis à jour avec succès");
+                    successCount++;
                 }
             }
 
-            var (unblockSuccess, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            // Si des erreurs se sont produites, afficher un récapitulatif
+            if (failureCount > 0)
+            {
+                errorMessage = $"{failureCount} article(s) n'ont pas pu être mis à jour:\n{string.Join("\n", errors)}";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreurs de mise à jour", errorMessage);
+                
+                if (successCount == 0)
+                {
+                    // Tous les articles ont échoué, ne pas débloquer
+                    isLoading = false;
+                    return;
+                }
+                
+                // On pourrait demander confirmation ici, mais pour l'instant on arrête
+                isLoading = false;
+                return;
+            }
+
+            // Tous les articles bloquants ont été mis à jour avec succès (ou ignorés si non bloquants, mais ici on traite missingArticles)
+            // Débloquer la commande
+            var (unblockSuccess, unblockError) = await OrderService.UnblockOrderAsync(OrderNumber);
             
             if (!unblockSuccess)
             {
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                errorMessage = unblockError ?? "Impossible de débloquer la commande.";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de déblocage", errorMessage);
                 isLoading = false;
                 return;
             }
             
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Dépôts mis à jour et commande débloquée !");
+            Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée avec succès après correction.");
             DialogService.Close(true);
         }
         catch (Exception ex)
         {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur sauvegarde: {ex.Message}");
+            errorMessage = $"Erreur inattendue lors de la sauvegarde: {ex.Message}";
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
+            Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.SaveAndUnblock: {ex.Message}");
             isLoading = false;
         }
     }
 
     private async Task UnblockDirectly()
     {
-        isLoading = true;
         try
         {
-            var (success, errorMessage) = await OrderService.UnblockOrderAsync(OrderNumber);
+            isLoading = true;
+            var (success, unblockError) = await OrderService.UnblockOrderAsync(OrderNumber);
             
             if (!success)
             {
-                NotificationService.Notify(new NotificationMessage { Severity = NotificationSeverity.Error, Summary = "Erreur de déblocage", Detail = errorMessage ?? "Impossible de débloquer la commande.", Duration = 15000 });
+                errorMessage = unblockError ?? "Impossible de débloquer la commande.";
+                NotificationService.Notify(NotificationSeverity.Error, "Erreur de déblocage", errorMessage);
                 isLoading = false;
                 return;
             }
-            
+
             NotificationService.Notify(NotificationSeverity.Success, "Succès", "Commande débloquée !");
+            Console.WriteLine($"[INFO] Commande {OrderNumber} débloquée directement.");
             DialogService.Close(true);
         }
         catch (Exception ex)
         {
-            NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Erreur: {ex.Message}");
+            errorMessage = $"Erreur lors du déblocage: {ex.Message}";
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur", errorMessage);
+            Console.WriteLine($"[ERROR] Erreur dans CorrectionCommandeDialog.UnblockDirectly: {ex.Message}");
             isLoading = false;
         }
     }

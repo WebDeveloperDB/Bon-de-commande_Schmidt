@@ -54,136 +54,18 @@ public class ArticlesController : ControllerBase
     {
         try
         {
-            if (_context.Articles == null) return NotFound("Table Articles not found");
-
-            // 1. Identification du Rôle Utilisateur
-            bool canSeeAll = false;
-            var userName = User.Identity?.Name;
-
-            // Fallback si l'auth Windows ne passe pas jusqu'à l'API
-            if (string.IsNullOrEmpty(userName) && !string.IsNullOrEmpty(actingUser))
+            if (_context.Articles == null)
             {
-                userName = actingUser;
-                Console.WriteLine($"[API] Using passed actingUser: {userName}");
-            }
-
-            Console.WriteLine($"[API DEBUG] GetArticles called. Effective User: '{userName}'");
-            Console.WriteLine($"[API DEBUG] IsAuthenticated: {User.Identity?.IsAuthenticated}");
-            Console.WriteLine($"[API DEBUG] AuthType: {User.Identity?.AuthenticationType}");
-
-            // Si pas d'auth détectée, on considère comme simple utilisateur par sécurité
-            // sauf si on est en débug local pur sans auth (à adapter selon votre config réelle)
-
-            if (!string.IsNullOrEmpty(userName))
-            {
-                // On normalise le nom pour la recherche (parfois 'DOMAIN\User', parfois 'User')
-                // On cherche par Email OU Name OU une partie du Name
-                var user = await _context.Users
-                    .Include(u => u.Role)
-                    .AsNoTracking()
-                    .FirstOrDefaultAsync(u => u.Email == userName || u.Name == userName || userName.Contains(u.Name));
-
-                if (user != null)
-                {
-                    Console.WriteLine($"[API DEBUG] User found in DB: ID={user.Id}, Name='{user.Name}', Role='{user.Role?.Name}'");
-                    if (user.Role != null)
-                    {
-                        var roleName = user.Role.Name;
-                        if (roleName.Equals("Administrateur", StringComparison.OrdinalIgnoreCase) ||
-                            roleName.Equals("Admin", StringComparison.OrdinalIgnoreCase))
-                        {
-                            canSeeAll = true;
-                            Console.WriteLine($"[API DEBUG] User identified as Admin. Can see all articles.");
-                        }
-                    }
-                }
-                else
-                {
-                    Console.WriteLine($"[API DEBUG] User '{userName}' NOT found in database.");
-                }
-            }
-            else
-            {
-                Console.WriteLine($"[API DEBUG] No userName detected (Anonymous request). Applying filters.");
+                return Problem(
+                    detail: "La table Articles n'existe pas dans la base de données. Veuillez contacter l'administrateur.",
+                    statusCode: 500,
+                    title: "Erreur de configuration de la base de données"
+                );
             }
 
             var query = _context.Articles
                 .AsNoTracking()
                 .Where(a => includeArchived || !a.IsArchived);
-
-            // 2. Application du Filtre pour les Non-Privilégiés
-            if (!canSeeAll)
-            {
-                Console.WriteLine($"[API DEBUG] Applying restrictions (Non-Admin mode).");
-                var today = DateTime.Today;
-
-                // A. Filtre de Disponibilité (Dates)
-                // Doit être valide aujourd'hui (Start <= Today <= End) OU sans date limite
-                query = query.Where(a =>
-                    (!a.StartDate.HasValue || a.StartDate.Value <= today) &&
-                    (!a.EndDate.HasValue || a.EndDate.Value >= today)
-                );
-
-                // B. Filtre "Quarantaine" (Informations manquantes)
-                // Tout doit être rempli pour être visible
-                query = query.Where(a =>
-                    !string.IsNullOrWhiteSpace(a.Reference) &&
-                    !string.IsNullOrWhiteSpace(a.Designation) &&
-                    !string.IsNullOrWhiteSpace(a.Unit) &&
-                    (a.PreparationPostId != null || (a.Pdc != null && a.Pdc != ""))
-                );
-
-                // C. Filtre de Stock (Quantité > 0)
-                var allArticles = await query.ToListAsync();
-                var filtered = allArticles.Where(a =>
-                {
-                    if (string.IsNullOrWhiteSpace(a.Quantite)) return true;
-                    string rawQty = a.Quantite.Replace(",", ".");
-                    return double.TryParse(rawQty, NumberStyles.Any, CultureInfo.InvariantCulture, out double qte) && qte > 0;
-                }).ToList();
-
-                return Ok(filtered.Select(a => new ArticleDto
-                {
-                    Id = a.Id,
-                    Reference = a.Reference,
-                    Designation = a.Designation,
-                    Famille = a.Famille,
-                    Quantite = a.Quantite,
-                    Unit = a.Unit ?? string.Empty,
-                    AvailableFrom = a.StartDate,
-                    AvailableTo = a.EndDate,
-                    IsArchived = a.IsArchived,
-                    PreparationPostId = a.PreparationPostId,
-                    Pdc = a.Pdc,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation
-                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1
-                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2
-                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3
-                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls
-                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine
-                        : (a.Pdc ?? string.Empty),
-                    DepotPourU1 = a.DepotPourU1,
-                    UnitePourU1 = a.UnitePourU1,
-                    DepotPourU2 = a.DepotPourU2,
-                    UnitePourU2 = a.UnitePourU2,
-                    DepotPourU3 = a.DepotPourU3,
-                    UnitePourU3 = a.UnitePourU3,
-                    DepotPourLvr = a.DepotPourLvr,
-                    UnitePourLvr = a.UnitePourLvr,
-                    DepotPourCls = a.DepotPourCls,
-                    UnitePourCls = a.UnitePourCls,
-                    DepotOrigine = a.DepotOrigine,
-                    UniteDepotOrigine = a.UniteDepotOrigine,
-                    LieuStockageU1 = a.LieuStockageU1,
-                    LieuStockageU2 = a.LieuStockageU2,
-                    LieuStockageU3 = a.LieuStockageU3,
-                    LieuStockageLvr = a.LieuStockageLvr,
-                    LieuStockageLvrQuinc = a.LieuStockageLvrQuinc,
-                    LieuStockageCls = a.LieuStockageCls,
-                    LieuStockageDepotOrigine = a.LieuStockageDepotOrigine,
-                    Commentaires = a.Commentaires
-                }).ToList());
-            }
 
             var articles = await query
                 .Select(a => new ArticleDto
@@ -193,47 +75,74 @@ public class ArticlesController : ControllerBase
                     Designation = a.Designation,
                     Famille = a.Famille,
                     Quantite = a.Quantite,
-                    Unit = a.Unit ?? string.Empty,
-                    AvailableFrom = a.StartDate,
-                    AvailableTo = a.EndDate,
-                    IsArchived = a.IsArchived,
-                    PreparationPostId = a.PreparationPostId,
                     Pdc = a.Pdc,
-                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation
-                        : !string.IsNullOrEmpty(a.DepotPourU1) ? a.DepotPourU1
-                        : !string.IsNullOrEmpty(a.DepotPourU2) ? a.DepotPourU2
-                        : !string.IsNullOrEmpty(a.DepotPourU3) ? a.DepotPourU3
-                        : !string.IsNullOrEmpty(a.DepotPourCls) ? a.DepotPourCls
-                        : !string.IsNullOrEmpty(a.DepotOrigine) ? a.DepotOrigine
-                        : (a.Pdc ?? string.Empty),
-                    DepotPourU1 = a.DepotPourU1,
-                    UnitePourU1 = a.UnitePourU1,
                     DepotPourU2 = a.DepotPourU2,
                     UnitePourU2 = a.UnitePourU2,
-                    DepotPourU3 = a.DepotPourU3,
-                    UnitePourU3 = a.UnitePourU3,
                     DepotPourLvr = a.DepotPourLvr,
                     UnitePourLvr = a.UnitePourLvr,
+                    DepotPourU1 = a.DepotPourU1,
+                    UnitePourU1 = a.UnitePourU1,
+                    DepotPourU3 = a.DepotPourU3,
+                    UnitePourU3 = a.UnitePourU3,
                     DepotPourCls = a.DepotPourCls,
                     UnitePourCls = a.UnitePourCls,
                     DepotOrigine = a.DepotOrigine,
                     UniteDepotOrigine = a.UniteDepotOrigine,
-                    LieuStockageU1 = a.LieuStockageU1,
                     LieuStockageU2 = a.LieuStockageU2,
-                    LieuStockageU3 = a.LieuStockageU3,
                     LieuStockageLvr = a.LieuStockageLvr,
                     LieuStockageLvrQuinc = a.LieuStockageLvrQuinc,
+                    LieuStockageU1 = a.LieuStockageU1,
+                    LieuStockageU3 = a.LieuStockageU3,
                     LieuStockageCls = a.LieuStockageCls,
                     LieuStockageDepotOrigine = a.LieuStockageDepotOrigine,
-                    Commentaires = a.Commentaires
+                    StatutArticle1 = a.StatutArticle1,
+                    DebutValidite1 = a.DebutValidite1,
+                    AvailableFrom = a.StartDate,
+                    AvailableTo = a.EndDate,
+                    Commentaires = a.Commentaires,
+                    Unit = a.Unit ?? string.Empty,
+                    ColVide1 = a.ColVide1,
+                    Concept = a.Concept,
+                    Date1 = a.Date1,
+                    Config = a.Config,
+                    Date2 = a.Date2,
+                    ColVide2 = a.ColVide2,
+                    MajCodePeremption101214 = a.MajCodePeremption101214,
+                    Statut041029042021 = a.Statut041029042021,
+                    StatutArticle2 = a.StatutArticle2,
+                    DebutValidite2 = a.DebutValidite2,
+                    IsArchived = a.IsArchived,
+                    PreparationPostId = a.PreparationPostId,
+
+                    PreparationPost = a.PreparationPost != null ? a.PreparationPost.Designation : (a.Pdc ?? string.Empty)
                 })
                 .ToListAsync();
 
             return Ok(articles);
         }
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur de base de données lors du chargement des articles. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de base de données"
+            );
+        }
+        catch (InvalidOperationException ioEx)
+        {
+            return Problem(
+                detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
+                statusCode: 500,
+                title: "Erreur de configuration"
+            );
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Internal Server Error: {ex.Message}");
+            return Problem(
+                detail: $"Une erreur inattendue s'est produite lors du chargement des articles: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
@@ -398,9 +307,21 @@ public class ArticlesController : ControllerBase
                 PreparationPostIds = a.Authorizations.Select(auth => auth.WorkPostId).ToList()
             });
         }
-        catch (Exception ex)
+        catch (DbUpdateException dbEx)
         {
-            return StatusCode(500, $"Error: {ex.Message}");
+            return Problem(
+                detail: $"Erreur de base de données lors du chargement des articles. Détails: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de base de données"
+            );
+        }
+        catch (InvalidOperationException ioEx)
+        {
+            return Problem(
+                detail: $"Erreur de configuration: {ioEx.Message}. Veuillez vérifier la configuration de la base de données.",
+                statusCode: 500,
+                title: "Erreur de configuration"
+            );
         }
     }
 
@@ -561,9 +482,29 @@ public class ArticlesController : ControllerBase
             var fileName = includeArticles ? "Export_Articles.xlsx" : "Modele_Import_Articles.xlsx";
             return File(content, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", fileName);
         }
+        catch (DbUpdateException dbEx)
+        {
+            return Problem(
+                detail: $"Erreur d'accès à la base de données lors de la génération du modèle: {dbEx.InnerException?.Message ?? dbEx.Message}",
+                statusCode: 500,
+                title: "Erreur de base de données"
+            );
+        }
+        catch (InvalidOperationException ioEx)
+        {
+            return Problem(
+                detail: $"Erreur de génération Excel: {ioEx.Message}. Vérifiez que les bibliothèques Excel sont correctement installées.",
+                statusCode: 500,
+                title: "Erreur de génération"
+            );
+        }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Erreur lors de la génération du modèle : {ex.Message}");
+            return Problem(
+                detail: $"Erreur inattendue lors de la génération du modèle Excel: {ex.Message}",
+                statusCode: 500,
+                title: "Erreur serveur"
+            );
         }
     }
 
@@ -571,7 +512,25 @@ public class ArticlesController : ControllerBase
     public async Task<ActionResult<ImportPreviewDto>> ImportPreview(IFormFile file)
     {
         if (file == null || file.Length == 0)
-            return BadRequest("Fichier non fourni ou vide.");
+        {
+            return BadRequest(new
+            {
+                message = "Aucun fichier n'a été fourni ou le fichier est vide.",
+                errorType = "ValidationError",
+                field = "file"
+            });
+        }
+
+        if (!file.FileName.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) && 
+            !file.FileName.EndsWith(".xls", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(new
+            {
+                message = $"Le format de fichier '{Path.GetExtension(file.FileName)}' n'est pas supporté. Veuillez utiliser un fichier Excel (.xlsx ou .xls).",
+                errorType = "InvalidFileFormat",
+                field = "file"
+            });
+        }
 
         try
         {
@@ -579,7 +538,14 @@ public class ArticlesController : ControllerBase
             var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
 
             if (rows == null || !rows.Any())
-                return BadRequest("Fichier vide ou format incorrect.");
+            {
+                return BadRequest(new
+                {
+                    message = "Le fichier Excel est vide ou ne contient aucune donnée exploitable.",
+                    errorType = "EmptyFile",
+                    suggestion = "Assurez-vous que le fichier contient des lignes de données après l'en-tête."
+                });
+            }
 
             var firstRow = rows.First();
             var nkMap = new Dictionary<string, string>();
@@ -590,6 +556,8 @@ public class ArticlesController : ControllerBase
 
             if (!hasRef || !hasDesignation)
                 return BadRequest("Format incorrect. Colonnes 'Référence' et 'Désignation' obligatoires.");
+
+
 
             var preview = new ImportPreviewDto();
 
@@ -697,33 +665,29 @@ public class ArticlesController : ControllerBase
                     var newStart = ParseDate(GetValueRobustInternal(row, nk, startKeys));
                     if (AreDatesDifferent(existingArticle.StartDate, newStart))
                     {
-                        change.FieldChanges.Add(new FieldChangeDto { FieldName = "Début application", OldValue = existingArticle.StartDate?.ToString("d"), NewValue = newStart?.ToString("d") });
+                        change.FieldChanges.Add(new FieldChangeDto
+                        {
+                            FieldName = "Début de validité",
+                            OldValue = existingArticle.StartDate?.ToString("dd/MM/yyyy"),
+                            NewValue = newStart?.ToString("dd/MM/yyyy")
+                        });
                         isUpdated = true;
                     }
 
                     var newEnd = ParseDate(GetValueRobustInternal(row, nk, endKeys));
                     if (AreDatesDifferent(existingArticle.EndDate, newEnd))
                     {
-                        change.FieldChanges.Add(new FieldChangeDto { FieldName = "Fin application", OldValue = existingArticle.EndDate?.ToString("d"), NewValue = newEnd?.ToString("d") });
+                        change.FieldChanges.Add(new FieldChangeDto
+                        {
+                            FieldName = "Fin de validité",
+                            OldValue = existingArticle.EndDate?.ToString("dd/MM/yyyy"),
+                            NewValue = newEnd?.ToString("dd/MM/yyyy")
+                        });
                         isUpdated = true;
                     }
 
-                    CheckChange("Commentaires", existingArticle.Commentaires, GetValueRobustInternal(row, nk, "Commentaires", "Commentaire", "Notes", "Note"));
-
-                    CheckChange("col vide (1)", existingArticle.ColVide1, GetValueRobustInternal(row, nk, "col vide (1)"));
-                    CheckChange("Concept", existingArticle.Concept, GetValueRobustInternal(row, nk, "Concept"));
-                    CheckChange("Date (1)", existingArticle.Date1, GetValueRobustInternal(row, nk, "Date (1)"));
-                    CheckChange("Config", existingArticle.Config, GetValueRobustInternal(row, nk, "Config"));
-                    CheckChange("Date (2)", existingArticle.Date2, GetValueRobustInternal(row, nk, "Date (2)"));
-                    CheckChange("col vide (2)", existingArticle.ColVide2, GetValueRobustInternal(row, nk, "col vide (2)"));
-                    CheckChange("MAJ Code péremption 10/12/14", existingArticle.MajCodePeremption101214, GetValueRobustInternal(row, nk, "MAJ Code péremption 10/12/14"));
-                    CheckChange("STATUT 04 10 29/04/2021", existingArticle.Statut041029042021, GetValueRobustInternal(row, nk, "STATUT 04 10 29/04/2021"));
-                    CheckChange("Statut article (2)", existingArticle.StatutArticle2, GetValueRobustInternal(row, nk, "Statut article (2)"));
-                    CheckChange("Début de validité (2)", existingArticle.DebutValidite2, GetValueRobustInternal(row, nk, "Début de validité (2)"));
-
                     if (isUpdated)
                     {
-                        change.ChangeType = ImportChangeType.Update;
                         preview.UpdatedArticlesCount++;
                         preview.Changes.Add(change);
                     }
@@ -734,676 +698,96 @@ public class ArticlesController : ControllerBase
         }
         catch (Exception ex)
         {
-            return StatusCode(500, $"Erreur lors de l'analyse : {ex.Message}");
+            return StatusCode(500, new { message = $"Erreur interne lors de l'analyse : {ex.Message}" });
         }
     }
 
-    [HttpPost("import")]
-    public async Task<IActionResult> ImportArticles(IFormFile file)
+    // Helper methods
+    private string NormalizeKey(string key)
     {
-        if (file == null || file.Length == 0)
-            return BadRequest("Fichier non fourni ou vide.");
+        if (string.IsNullOrEmpty(key)) return string.Empty;
+        // Basic normalization: lowercase, remove special chars, keeping it simple to match usage
+        var s = RemoveDiacritics(key).ToLowerInvariant();
+        return s.Replace(" ", "").Replace("_", "").Replace("-", "").Replace("(", "").Replace(")", "").Replace("'", "");
+    }
 
-        try
+    private string RemoveDiacritics(string text)
+    {
+        var normalizedString = text.Normalize(System.Text.NormalizationForm.FormD);
+        var stringBuilder = new System.Text.StringBuilder();
+
+        foreach (var c in normalizedString)
         {
-            var stream = file.OpenReadStream();
-            var rows = stream.Query(useHeaderRow: true).Cast<IDictionary<string, object>>().ToList();
-
-            if (rows == null || !rows.Any())
-                return BadRequest("Fichier vide ou format incorrect.");
-
-            var famillesCache = await _context.Familles.AsNoTracking().ToListAsync();
-            var unitesCache = await _context.Unites.AsNoTracking().ToListAsync();
-            var workPostsCache = await _context.WorkPosts.AsNoTracking().ToListAsync();
-
-            var refsInExcel = rows.Select(row =>
+            var unicodeCategory = System.Globalization.CharUnicodeInfo.GetUnicodeCategory(c);
+            if (unicodeCategory != System.Globalization.UnicodeCategory.NonSpacingMark)
             {
-                var nk = GetNormalizedKeys(row.Keys);
-                return Truncate(GetValueRobustInternal(row, nk, _refKeys), 50);
-            })
-            .Where(r => !string.IsNullOrWhiteSpace(r))
-            .Distinct()
-            .ToList();
-
-            int added = 0;
-            int updated = 0;
-            var now = DateTime.UtcNow;
-
-            int batchSize = 500;
-            for (int i = 0; i < refsInExcel.Count; i += batchSize)
-            {
-                var batchRefs = refsInExcel.Skip(i).Take(batchSize).ToList();
-
-                var articlesList = await _context.Articles
-                    .Include(a => a.Authorizations)
-                    .Where(a => batchRefs.Contains(a.Reference))
-                    .ToListAsync();
-
-                var existingArticles = new Dictionary<string, Article>(StringComparer.OrdinalIgnoreCase);
-                foreach (var a in articlesList)
-                {
-                    if (!string.IsNullOrWhiteSpace(a.Reference) && !existingArticles.ContainsKey(a.Reference))
-                        existingArticles[a.Reference] = a;
-                }
-
-                var batchRows = rows.Where(r =>
-                {
-                    var nk = GetNormalizedKeys(r.Keys);
-                    var refVal = Truncate(GetValueRobustInternal(r, nk, _refKeys), 50);
-                    return !string.IsNullOrEmpty(refVal) && batchRefs.Contains(refVal, StringComparer.OrdinalIgnoreCase);
-                }).ToList();
-                foreach (var row in batchRows)
-                {
-                    var nk = GetNormalizedKeys(row.Keys);
-                    string reference = Truncate(GetValueRobustInternal(row, nk, _refKeys), 50);
-                    if (string.IsNullOrEmpty(reference)) continue;
-
-                    string designation = Truncate(GetValueRobustInternal(row, nk, _designKeys), 200);
-
-                    string familleText = Truncate(GetValueRobustInternal(row, nk, _familleKeys), 50);
-                    int? familleId = null;
-                    if (!string.IsNullOrWhiteSpace(familleText))
-                        familleId = famillesCache.FirstOrDefault(f => f.Nom.Equals(familleText, StringComparison.OrdinalIgnoreCase))?.Id;
-
-                    string uniteText = Truncate(GetValueRobustInternal(row, nk, _uniteKeys), 50);
-                    int? uniteId = null;
-                    if (!string.IsNullOrWhiteSpace(uniteText))
-                        uniteId = unitesCache.FirstOrDefault(u => u.Nom_unites.Equals(uniteText, StringComparison.OrdinalIgnoreCase))?.Id;
-
-                    string pdcText = GetValueRobustInternal(row, nk, _pdcKeys);
-                    string u1Text = GetValueRobustInternal(row, nk, _u1DepotKeys);
-                    string u2Text = GetValueRobustInternal(row, nk, _u2DepotKeys);
-                    string u3Text = GetValueRobustInternal(row, nk, _u3DepotKeys);
-                    string lvrText = GetValueRobustInternal(row, nk, _lvrDepotKeys);
-                    string clsText = GetValueRobustInternal(row, nk, _clsDepotKeys);
-                    string origText = GetValueRobustInternal(row, nk, _origDepotKeys);
-
-                    var validWorkPosts = new List<WorkPost>();
-
-                    void ResolvePosts(string? text)
-                    {
-                        if (string.IsNullOrWhiteSpace(text)) return;
-                        var parts = text.Split(new[] { '-' }, StringSplitOptions.RemoveEmptyEntries);
-                        foreach (var part in parts)
-                        {
-                            var trimmed = part.Trim();
-                            var found = workPostsCache.FirstOrDefault(wp =>
-                                wp.PostCharge.Equals(trimmed, StringComparison.OrdinalIgnoreCase) ||
-                                wp.Designation.Equals(trimmed, StringComparison.OrdinalIgnoreCase));
-                            if (found != null && !validWorkPosts.Any(v => v.Id == found.Id))
-                                validWorkPosts.Add(found);
-                        }
-                    }
-
-                    ResolvePosts(u1Text);
-                    ResolvePosts(u2Text);
-                    ResolvePosts(u3Text);
-                    ResolvePosts(lvrText);
-                    ResolvePosts(clsText);
-                    ResolvePosts(origText);
-                    ResolvePosts(pdcText);
-
-                    string cleanPdcString = validWorkPosts.Any() ? string.Join("-", validWorkPosts.Select(wp => wp.PostCharge)) + "-" : pdcText;
-
-                    if (existingArticles.TryGetValue(reference, out var existingArticle))
-                    {
-                        bool isModified = false;
-                        void UpdateIfChanged(Action<string?> setter, string? cur, string? newVal) { if (AreDifferent(cur, newVal)) { setter(newVal); isModified = true; } }
-                        void UpdateIntIfChanged(Action<int?> setter, int? cur, int? newVal) { if (cur != newVal) { setter(newVal); isModified = true; } }
-                        void UpdateDateIfChanged(Action<DateTime?> setter, DateTime? cur, DateTime? newVal) { if (AreDatesDifferent(cur, newVal)) { setter(newVal); isModified = true; } }
-
-                        UpdateIfChanged(v => existingArticle.Designation = v!, existingArticle.Designation, designation);
-                        UpdateIfChanged(v => existingArticle.Famille = v, existingArticle.Famille, familleText);
-                        UpdateIntIfChanged(v => existingArticle.FamilleId = v, existingArticle.FamilleId, familleId);
-                        UpdateIfChanged(v => existingArticle.Quantite = v, existingArticle.Quantite, GetValueRobustInternal(row, nk, _qteKeys));
-                        UpdateIfChanged(v => existingArticle.Pdc = v, existingArticle.Pdc, cleanPdcString);
-                        UpdateIfChanged(v => existingArticle.Unit = v, existingArticle.Unit, uniteText);
-                        UpdateIntIfChanged(v => existingArticle.UniteId = v, existingArticle.UniteId, uniteId);
-
-                        UpdateIfChanged(v => existingArticle.DepotPourU1 = v, existingArticle.DepotPourU1, GetValueRobustInternal(row, nk, _u1DepotKeys));
-                        UpdateIfChanged(v => existingArticle.UnitePourU1 = v, existingArticle.UnitePourU1, GetValueRobustInternal(row, nk, _u1UnitKeys));
-                        UpdateIfChanged(v => existingArticle.DepotPourU2 = v, existingArticle.DepotPourU2, GetValueRobustInternal(row, nk, _u2DepotKeys));
-                        UpdateIfChanged(v => existingArticle.UnitePourU2 = v, existingArticle.UnitePourU2, GetValueRobustInternal(row, nk, _u2UnitKeys));
-                        UpdateIfChanged(v => existingArticle.DepotPourU3 = v, existingArticle.DepotPourU3, GetValueRobustInternal(row, nk, _u3DepotKeys));
-                        UpdateIfChanged(v => existingArticle.UnitePourU3 = v, existingArticle.UnitePourU3, GetValueRobustInternal(row, nk, _u3UnitKeys));
-                        UpdateIfChanged(v => existingArticle.DepotPourLvr = v, existingArticle.DepotPourLvr, GetValueRobustInternal(row, nk, _lvrDepotKeys));
-                        UpdateIfChanged(v => existingArticle.UnitePourLvr = v, existingArticle.UnitePourLvr, GetValueRobustInternal(row, nk, _lvrUnitKeys));
-                        UpdateIfChanged(v => existingArticle.DepotPourCls = v, existingArticle.DepotPourCls, GetValueRobustInternal(row, nk, _clsDepotKeys));
-                        UpdateIfChanged(v => existingArticle.UnitePourCls = v, existingArticle.UnitePourCls, GetValueRobustInternal(row, nk, _clsUnitKeys));
-                        UpdateIfChanged(v => existingArticle.DepotOrigine = v, existingArticle.DepotOrigine, GetValueRobustInternal(row, nk, _origDepotKeys));
-                        UpdateIfChanged(v => existingArticle.UniteDepotOrigine = v, existingArticle.UniteDepotOrigine, GetValueRobustInternal(row, nk, _origUnitKeys));
-
-                        UpdateIfChanged(v => existingArticle.LieuStockageU1 = v, existingArticle.LieuStockageU1, GetValueRobustInternal(row, nk, _stkU1Keys));
-                        UpdateIfChanged(v => existingArticle.LieuStockageU2 = v, existingArticle.LieuStockageU2, GetValueRobustInternal(row, nk, _stkU2Keys));
-                        UpdateIfChanged(v => existingArticle.LieuStockageU3 = v, existingArticle.LieuStockageU3, GetValueRobustInternal(row, nk, _stkU3Keys));
-                        UpdateIfChanged(v => existingArticle.LieuStockageLvr = v, existingArticle.LieuStockageLvr, GetValueRobustInternal(row, nk, _stkLvrKeys));
-                        UpdateIfChanged(v => existingArticle.LieuStockageLvrQuinc = v, existingArticle.LieuStockageLvrQuinc, GetValueRobustInternal(row, nk, _stkLvrQKeys));
-                        UpdateIfChanged(v => existingArticle.LieuStockageCls = v, existingArticle.LieuStockageCls, GetValueRobustInternal(row, nk, _stkClsKeys));
-                        UpdateIfChanged(v => existingArticle.LieuStockageDepotOrigine = v, existingArticle.LieuStockageDepotOrigine, GetValueRobustInternal(row, nk, _stkOrigKeys));
-
-                        UpdateIfChanged(v => existingArticle.StatutArticle1 = v, existingArticle.StatutArticle1, GetValueRobustInternal(row, nk, "Statut article (1)"));
-                        UpdateIfChanged(v => existingArticle.DebutValidite1 = v, existingArticle.DebutValidite1, GetValueRobustInternal(row, nk, "Début de validité (1)"));
-                        UpdateDateIfChanged(v => existingArticle.StartDate = v, existingArticle.StartDate, ParseDate(GetValueRobustInternal(row, nk, "applicable à compter du", "date debut", "debut validite", "start date")));
-                        UpdateDateIfChanged(v => existingArticle.EndDate = v, existingArticle.EndDate, ParseDate(GetValueRobustInternal(row, nk, "applicable jusqu'au", "date fin", "fin validite", "end date")));
-                        UpdateIfChanged(v => existingArticle.Commentaires = v, existingArticle.Commentaires, GetValueRobustInternal(row, nk, "Commentaires", "Commentaire", "Notes", "Note"));
-
-                        UpdateIfChanged(v => existingArticle.ColVide1 = v, existingArticle.ColVide1, GetValueRobustInternal(row, nk, "col vide (1)"));
-                        UpdateIfChanged(v => existingArticle.Concept = v, existingArticle.Concept, GetValueRobustInternal(row, nk, "Concept"));
-                        UpdateIfChanged(v => existingArticle.Date1 = v, existingArticle.Date1, GetValueRobustInternal(row, nk, "Date (1)"));
-                        UpdateIfChanged(v => existingArticle.Config = v, existingArticle.Config, GetValueRobustInternal(row, nk, "Config"));
-                        UpdateIfChanged(v => existingArticle.Date2 = v, existingArticle.Date2, GetValueRobustInternal(row, nk, "Date (2)"));
-                        UpdateIfChanged(v => existingArticle.ColVide2 = v, existingArticle.ColVide2, GetValueRobustInternal(row, nk, "col vide (2)"));
-                        UpdateIfChanged(v => existingArticle.MajCodePeremption101214 = v, existingArticle.MajCodePeremption101214, GetValueRobustInternal(row, nk, "MAJ Code péremption 10/12/14"));
-                        UpdateIfChanged(v => existingArticle.Statut041029042021 = v, existingArticle.Statut041029042021, GetValueRobustInternal(row, nk, "STATUT 04 10 29/04/2021"));
-                        UpdateIfChanged(v => existingArticle.StatutArticle2 = v, existingArticle.StatutArticle2, GetValueRobustInternal(row, nk, "Statut article (2)"));
-                        UpdateIfChanged(v => existingArticle.DebutValidite2 = v, existingArticle.DebutValidite2, GetValueRobustInternal(row, nk, "Début de validité (2)"));
-
-                        if (validWorkPosts.Any())
-                        {
-                            var primary = validWorkPosts.First();
-                            if (existingArticle.PreparationPostId != primary.Id) { existingArticle.PreparationPostId = primary.Id; isModified = true; }
-                            var currentAuthIds = existingArticle.Authorizations.Select(a => a.WorkPostId).ToList();
-                            var newAuthIds = validWorkPosts.Select(wp => wp.Id).Distinct().ToList();
-                            var toRemove = existingArticle.Authorizations.Where(a => !newAuthIds.Contains(a.WorkPostId)).ToList();
-                            if (toRemove.Any()) { _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove); isModified = true; }
-                            foreach (var newId in newAuthIds) { if (!currentAuthIds.Contains(newId)) { _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization { ArticleId = existingArticle.Id, WorkPostId = newId, IsAuthorized = true }); isModified = true; } }
-                        }
-
-                        if (isModified) { existingArticle.UpdatedAt = now; updated++; }
-                    }
-                    else
-                    {
-                        // Création d'un nouvel article
-                        var newArticle = new Article
-                        {
-                            Reference = reference,
-                            Designation = designation,
-                            Famille = familleText,
-                            FamilleId = familleId,
-                            Quantite = GetValueRobustInternal(row, nk, _qteKeys),
-                            Pdc = cleanPdcString,
-                            DepotPourU1 = GetValueRobustInternal(row, nk, _u1DepotKeys),
-                            UnitePourU1 = GetValueRobustInternal(row, nk, _u1UnitKeys),
-                            DepotPourU2 = GetValueRobustInternal(row, nk, _u2DepotKeys),
-                            UnitePourU2 = GetValueRobustInternal(row, nk, _u2UnitKeys),
-                            DepotPourU3 = GetValueRobustInternal(row, nk, _u3DepotKeys),
-                            UnitePourU3 = GetValueRobustInternal(row, nk, _u3UnitKeys),
-                            DepotPourLvr = GetValueRobustInternal(row, nk, _lvrDepotKeys),
-                            UnitePourLvr = GetValueRobustInternal(row, nk, _lvrUnitKeys),
-                            DepotPourCls = GetValueRobustInternal(row, nk, _clsDepotKeys),
-                            UnitePourCls = GetValueRobustInternal(row, nk, _clsUnitKeys),
-                            DepotOrigine = GetValueRobustInternal(row, nk, _origDepotKeys),
-                            UniteDepotOrigine = GetValueRobustInternal(row, nk, _origUnitKeys),
-                            LieuStockageU1 = GetValueRobustInternal(row, nk, _stkU1Keys),
-                            LieuStockageU2 = GetValueRobustInternal(row, nk, _stkU2Keys),
-                            LieuStockageU3 = GetValueRobustInternal(row, nk, _stkU3Keys),
-                            LieuStockageLvr = GetValueRobustInternal(row, nk, _stkLvrKeys),
-                            LieuStockageLvrQuinc = GetValueRobustInternal(row, nk, _stkLvrQKeys),
-                            LieuStockageCls = GetValueRobustInternal(row, nk, _stkClsKeys),
-                            LieuStockageDepotOrigine = GetValueRobustInternal(row, nk, _stkOrigKeys),
-                            StatutArticle1 = GetValueRobustInternal(row, nk, "Statut article (1)"),
-                            DebutValidite1 = GetValueRobustInternal(row, nk, "Début de validité (1)"),
-                            StartDate = ParseDate(GetValueRobustInternal(row, nk, "applicable à compter du", "date debut", "debut validite", "start date")),
-                            EndDate = ParseDate(GetValueRobustInternal(row, nk, "applicable jusqu'au", "date fin", "fin validite", "end date")),
-                            Commentaires = GetValueRobustInternal(row, nk, "Commentaires", "Commentaire", "Notes", "Note"),
-                            Unit = uniteText,
-                            UniteId = uniteId,
-                            ColVide1 = GetValueRobustInternal(row, nk, "col vide (1)"),
-                            Concept = GetValueRobustInternal(row, nk, "Concept"),
-                            Date1 = GetValueRobustInternal(row, nk, "Date (1)"),
-                            Config = GetValueRobustInternal(row, nk, "Config"),
-                            Date2 = GetValueRobustInternal(row, nk, "Date (2)"),
-                            ColVide2 = GetValueRobustInternal(row, nk, "col vide (2)"),
-                            MajCodePeremption101214 = GetValueRobustInternal(row, nk, "MAJ Code péremption 10/12/14"),
-                            Statut041029042021 = GetValueRobustInternal(row, nk, "STATUT 04 10 29/04/2021"),
-                            StatutArticle2 = GetValueRobustInternal(row, nk, "Statut article (2)"),
-                            DebutValidite2 = GetValueRobustInternal(row, nk, "Début de validité (2)"),
-                            IsArchived = false,
-                            CreatedAt = now,
-                            UpdatedAt = now,
-                            PreparationPostId = validWorkPosts.FirstOrDefault()?.Id,
-                            Authorizations = new List<ArticleWorkPostAuthorization>()
-                        };
-
-                        _context.Articles.Add(newArticle);
-                        foreach (var wp in validWorkPosts)
-                        {
-                            newArticle.Authorizations.Add(new ArticleWorkPostAuthorization { WorkPostId = wp.Id, IsAuthorized = true });
-                        }
-
-                        added++;
-                    }
-                }
-
-                await _context.SaveChangesAsync();
+                stringBuilder.Append(c);
             }
-
-            return Ok(new { Added = added, Updated = updated, Message = $"{added} article(s) ajouté(s), {updated} article(s) mis à jour." });
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, $"Erreur lors de l'import : {ex.Message}");
-        }
-    }
-
-
-
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> UpdateArticle(int id, [FromBody] ArticleDto articleDto)
-    {
-        if (id != articleDto.Id)
-            return BadRequest("L'ID de l'article ne correspond pas.");
-
-        var existingArticle = await _context.Articles.FindAsync(id);
-
-        if (existingArticle == null)
-            return NotFound($"Article avec Id={id} non trouvé.");
-
-        existingArticle.Reference = articleDto.Reference;
-        existingArticle.Designation = articleDto.Designation;
-        existingArticle.Famille = articleDto.Famille;
-        existingArticle.Quantite = articleDto.Quantite;
-        existingArticle.Pdc = articleDto.Pdc;
-        existingArticle.DepotPourU1 = articleDto.DepotPourU1;
-        existingArticle.DepotPourU2 = articleDto.DepotPourU2;
-        existingArticle.DepotPourU3 = articleDto.DepotPourU3;
-        existingArticle.DepotPourLvr = articleDto.DepotPourLvr;
-        existingArticle.DepotPourCls = articleDto.DepotPourCls;
-        existingArticle.UnitePourU1 = articleDto.UnitePourU1;
-        existingArticle.UnitePourU2 = articleDto.UnitePourU2;
-        existingArticle.UnitePourU3 = articleDto.UnitePourU3;
-        existingArticle.UnitePourLvr = articleDto.UnitePourLvr;
-        existingArticle.UnitePourCls = articleDto.UnitePourCls;
-        existingArticle.DepotOrigine = articleDto.DepotOrigine;
-        existingArticle.UniteDepotOrigine = articleDto.UniteDepotOrigine;
-        existingArticle.LieuStockageU1 = articleDto.LieuStockageU1;
-        existingArticle.LieuStockageU2 = articleDto.LieuStockageU2;
-        existingArticle.LieuStockageU3 = articleDto.LieuStockageU3;
-        existingArticle.LieuStockageLvr = articleDto.LieuStockageLvr;
-        existingArticle.LieuStockageLvrQuinc = articleDto.LieuStockageLvrQuinc;
-        existingArticle.LieuStockageCls = articleDto.LieuStockageCls;
-        existingArticle.LieuStockageDepotOrigine = articleDto.LieuStockageDepotOrigine;
-        existingArticle.StatutArticle1 = articleDto.StatutArticle1;
-        existingArticle.DebutValidite1 = articleDto.DebutValidite1;
-        existingArticle.StartDate = articleDto.AvailableFrom;
-        existingArticle.EndDate = articleDto.AvailableTo;
-        existingArticle.Commentaires = articleDto.Commentaires;
-        existingArticle.Unit = articleDto.Unit;
-        existingArticle.ColVide1 = articleDto.ColVide1;
-        existingArticle.Concept = articleDto.Concept;
-        existingArticle.Date1 = articleDto.Date1;
-        existingArticle.Config = articleDto.Config;
-        existingArticle.Date2 = articleDto.Date2;
-        existingArticle.ColVide2 = articleDto.ColVide2;
-        existingArticle.MajCodePeremption101214 = articleDto.MajCodePeremption101214;
-        existingArticle.Statut041029042021 = articleDto.Statut041029042021;
-        existingArticle.StatutArticle2 = articleDto.StatutArticle2;
-        existingArticle.DebutValidite2 = articleDto.DebutValidite2;
-        existingArticle.UpdatedAt = DateTime.UtcNow;
-        existingArticle.PreparationPostId = articleDto.PreparationPostId;
-
-        // Lookup Famille name if ID is present
-        if (articleDto.FamilleId > 0)
-        {
-            var famille = await _context.Familles.FindAsync(articleDto.FamilleId);
-            if (famille != null) existingArticle.Famille = famille.Nom;
         }
 
-        // Lookup Unite name if ID is present
-        if (articleDto.UniteId > 0)
-        {
-            var unite = await _context.Unites.FindAsync(articleDto.UniteId);
-            if (unite != null) existingArticle.Unit = unite.Nom_unites;
-        }
-
-
-
-        if (articleDto.PreparationPostIds != null)
-        {
-            // 1. Gérer les autorisations (Many-to-Many)
-            var currentAuths = await _context.ArticleWorkPostAuthorizations
-                .Where(a => a.ArticleId == id)
-                .ToListAsync();
-
-            // Supprimer ceux qui ne sont plus présents
-            var toRemove = currentAuths.Where(a => !articleDto.PreparationPostIds.Contains(a.WorkPostId)).ToList();
-            _context.ArticleWorkPostAuthorizations.RemoveRange(toRemove);
-
-            // Ajouter les nouveaux
-            var existingIds = currentAuths.Select(a => a.WorkPostId).ToList();
-            var newIds = articleDto.PreparationPostIds.Where(id => !existingIds.Contains(id)).ToList();
-            foreach (var newId in newIds)
-            {
-                // Vérifier existence WorkPost
-                if (await _context.WorkPosts.AnyAsync(w => w.Id == newId))
-                {
-                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
-                    {
-                        ArticleId = id,
-                        WorkPostId = newId,
-                        IsAuthorized = true
-                    });
-                }
-            }
-
-            // 2. Mettre à jour la colonne texte PDC avec les noms des postes
-            await _context.SaveChangesAsync(); // Save first to insure auths are valid if needed, but here we need names.
-
-            // Récupérer les noms des postes actuels
-            var postNames = await _context.WorkPosts
-                .Where(p => articleDto.PreparationPostIds.Contains(p.Id))
-                .OrderBy(p => p.PostCharge)
-                .Select(p => p.PostCharge)
-                .ToListAsync();
-
-            existingArticle.Pdc = postNames.Any() ? string.Join("-", postNames) + "-" : null;
-
-            // 3. Mettre à jour l'ancien champ clé étrangère unique (le premier ou null)
-            existingArticle.PreparationPostId = articleDto.PreparationPostIds.FirstOrDefault();
-            if (existingArticle.PreparationPostId == 0) existingArticle.PreparationPostId = null;
-        }
-        else // Si null, on ne touche pas ou on vide ? Supposons que liste vide = suppression
-        {
-            // Si pas de liste fournie (null), on ne fait rien ? Ou on considère comme vide ? 
-            // Dans le DTO c'est init à new(), donc vide si pas de séléction.
-            // On assume que le frontend envoie toujours la liste.
-        }
-
-
-        try
-        {
-            await _context.SaveChangesAsync();
-
-            var updatedDto = new ArticleDto
-            {
-                Id = existingArticle.Id,
-                Reference = existingArticle.Reference,
-                Designation = existingArticle.Designation,
-                Famille = existingArticle.Famille,
-                Unit = existingArticle.Unit,
-                Quantite = existingArticle.Quantite,
-                Pdc = existingArticle.Pdc,
-                PreparationPostIds = articleDto.PreparationPostIds, // Keep the IDs sent
-                AvailableFrom = existingArticle.StartDate,
-                AvailableTo = existingArticle.EndDate,
-                IsArchived = existingArticle.IsArchived,
-                // Add other necessary fields for summary
-                PreparationPost = existingArticle.Pdc // Use Pdc string as PreparationPost summary
-            };
-
-            return Ok(updatedDto);
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, $"Erreur lors de la mise à jour : {ex.Message}");
-        }
-    }
-
-
-    [HttpDelete("{id:int}")]
-    public async Task<IActionResult> DeleteArticle(int id)
-    {
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null)
-            return NotFound($"Article avec Id={id} non trouvé.");
-
-        try
-        {
-            _context.Articles.Remove(article);
-            await _context.SaveChangesAsync();
-            return Ok("Article supprimé avec succès.");
-        }
-        catch (Exception ex)
-        {
-            return StatusCode(500, $"Erreur lors de la suppression : {ex.Message}");
-        }
-    }
-
-    [HttpPatch("{id}/archive")]
-    public async Task<IActionResult> ArchiveArticle(int id)
-    {
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null)
-        {
-            return NotFound($"Article with ID {id} not found");
-        }
-
-        article.IsArchived = true;
-        article.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        return NoContent();
-    }
-
-    [HttpPatch("{id}/unarchive")]
-    public async Task<IActionResult> UnarchiveArticle(int id)
-    {
-        var article = await _context.Articles.FindAsync(id);
-        if (article == null)
-        {
-            return NotFound($"Article with ID {id} not found");
-        }
-
-        article.IsArchived = false;
-        article.UpdatedAt = DateTime.UtcNow;
-        await _context.SaveChangesAsync();
-
-        return NoContent();
-    }
-
-
-    [HttpPost]
-    public async Task<ActionResult> CreateArticle([FromBody] ArticleDto dto)
-    {
-        if (_context.Articles == null) return Problem("Table Articles introuvable dans le DbContext");
-
-        var article = new Article
-        {
-            Reference = dto.Reference,
-            Designation = dto.Designation,
-            Famille = dto.Famille,
-            Quantite = dto.Quantite,
-            Pdc = dto.Pdc,
-            DepotPourU1 = dto.DepotPourU1,
-            DepotPourU2 = dto.DepotPourU2,
-            DepotPourU3 = dto.DepotPourU3,
-            DepotPourLvr = dto.DepotPourLvr,
-            DepotPourCls = dto.DepotPourCls,
-            UnitePourU1 = dto.UnitePourU1,
-            UnitePourU2 = dto.UnitePourU2,
-            UnitePourU3 = dto.UnitePourU3,
-            UnitePourLvr = dto.UnitePourLvr,
-            UnitePourCls = dto.UnitePourCls,
-            DepotOrigine = dto.DepotOrigine,
-            UniteDepotOrigine = dto.UniteDepotOrigine,
-            LieuStockageU1 = dto.LieuStockageU1,
-            LieuStockageU2 = dto.LieuStockageU2,
-            LieuStockageU3 = dto.LieuStockageU3,
-            LieuStockageLvr = dto.LieuStockageLvr,
-            LieuStockageLvrQuinc = dto.LieuStockageLvrQuinc,
-            LieuStockageCls = dto.LieuStockageCls,
-            LieuStockageDepotOrigine = dto.LieuStockageDepotOrigine,
-            StatutArticle1 = dto.StatutArticle1,
-            DebutValidite1 = dto.DebutValidite1,
-            StartDate = dto.AvailableFrom,
-            EndDate = dto.AvailableTo,
-            Commentaires = dto.Commentaires,
-            Unit = dto.Unit,
-            ColVide1 = dto.ColVide1,
-            Concept = dto.Concept,
-            Date1 = dto.Date1,
-            Config = dto.Config,
-            Date2 = dto.Date2,
-            ColVide2 = dto.ColVide2,
-            MajCodePeremption101214 = dto.MajCodePeremption101214,
-            Statut041029042021 = dto.Statut041029042021,
-            StatutArticle2 = dto.StatutArticle2,
-            DebutValidite2 = dto.DebutValidite2,
-            IsArchived = dto.IsArchived,
-            FamilleId = dto.FamilleId,
-            UniteId = dto.UniteId,
-            PreparationPostId = dto.PreparationPostIds?.FirstOrDefault() == 0 ? null : dto.PreparationPostIds?.FirstOrDefault()
-        };
-
-        // Lookup Famille name if ID is present but name is missing
-        if (dto.FamilleId > 0 && string.IsNullOrEmpty(article.Famille))
-        {
-            var famille = await _context.Familles.FindAsync(dto.FamilleId);
-            if (famille != null) article.Famille = famille.Nom;
-        }
-
-        // Lookup Unite name if ID is present but name is missing
-        if (dto.UniteId > 0 && string.IsNullOrEmpty(article.Unit))
-        {
-            var unite = await _context.Unites.FindAsync(dto.UniteId);
-            if (unite != null) article.Unit = unite.Nom_unites;
-        }
-
-        _context.Articles.Add(article);
-        await _context.SaveChangesAsync();
-
-        // Gestion des autorisations (Many-to-Many)
-        if (dto.PreparationPostIds != null && dto.PreparationPostIds.Any())
-        {
-            foreach (var pid in dto.PreparationPostIds)
-            {
-                if (await _context.WorkPosts.AnyAsync(w => w.Id == pid))
-                {
-                    _context.ArticleWorkPostAuthorizations.Add(new ArticleWorkPostAuthorization
-                    {
-                        ArticleId = article.Id,
-                        WorkPostId = pid,
-                        IsAuthorized = true
-                    });
-                }
-            }
-            // Mise à jour PDC text
-            var postNames = await _context.WorkPosts
-                .Where(p => dto.PreparationPostIds.Contains(p.Id))
-                .OrderBy(p => p.PostCharge)
-                .Select(p => p.PostCharge)
-                .ToListAsync();
-
-            article.Pdc = postNames.Any() ? string.Join("-", postNames) + "-" : null;
-            await _context.SaveChangesAsync();
-        }
-
-        return Ok(new ArticleDto
-        {
-            Id = article.Id,
-            Reference = article.Reference,
-            Designation = article.Designation,
-            Famille = article.Famille,
-            Unit = article.Unit,
-            Quantite = article.Quantite,
-            Pdc = article.Pdc,
-            PreparationPostIds = dto.PreparationPostIds,
-            AvailableFrom = article.StartDate,
-            AvailableTo = article.EndDate,
-            IsArchived = article.IsArchived,
-            PreparationPost = article.Pdc
-        });
-    }
-
-    private string GetValueRobust(IDictionary<string, object> r, params string[] keys)
-    {
-        return GetValueRobustInternal(r, null, keys);
+        return stringBuilder.ToString().Normalize(System.Text.NormalizationForm.FormC);
     }
 
     private Dictionary<string, string> GetNormalizedKeys(IEnumerable<string> keys)
     {
-        var dict = new Dictionary<string, string>();
+        var map = new Dictionary<string, string>();
         foreach (var k in keys)
         {
             var nk = NormalizeKey(k);
-            if (!string.IsNullOrEmpty(nk) && !dict.ContainsKey(nk))
-                dict[nk] = k;
+            if (!string.IsNullOrEmpty(nk) && !map.ContainsKey(nk))
+            {
+                map[nk] = k; // Store first match
+            }
         }
-        return dict;
+        return map;
     }
 
-    private string GetValueRobustInternal(IDictionary<string, object> r, Dictionary<string, string>? normalizedKeys, params string[] keys)
+    private string GetValueRobustInternal(IDictionary<string, object> row, Dictionary<string, string> normalizedRowKeys, string[] standardKeys)
     {
-        foreach (var key in keys)
+        foreach (var key in standardKeys)
         {
-            if (r.TryGetValue(key, out var val) && val != null)
-                return val.ToString()?.Trim() ?? string.Empty;
-        }
-
-        if (normalizedKeys == null)
-        {
-            normalizedKeys = new Dictionary<string, string>();
-            foreach (var k in r.Keys)
+            var nk = NormalizeKey(key);
+            if (normalizedRowKeys.TryGetValue(nk, out var actualKey))
             {
-                var nk = NormalizeKey(k);
-                if (!string.IsNullOrEmpty(nk) && !normalizedKeys.ContainsKey(nk))
-                    normalizedKeys[nk] = k;
+                if (row.TryGetValue(actualKey, out var val) && val != null)
+                {
+                    return val.ToString()?.Trim() ?? string.Empty;
+                }
             }
         }
-
-        foreach (var key in keys)
-        {
-            var nKey = NormalizeKey(key);
-            if (normalizedKeys.TryGetValue(nKey, out var originalKey))
-            {
-                var val = r[originalKey];
-                if (val != null) return val.ToString()?.Trim() ?? string.Empty;
-            }
-        }
-
-        string normHeader(string s) => NormalizeKey(s);
-        foreach (var header in r.Keys)
-        {
-            var nHeader = normHeader(header);
-            foreach (var key in keys)
-            {
-                var nKey = normHeader(key);
-                if (nKey.Length > 3 && nHeader.Contains(nKey))
-                    return r[header]?.ToString()?.Trim() ?? string.Empty;
-            }
-        }
-
         return string.Empty;
     }
 
-    private string Truncate(string? value, int maxLength)
+    private string GetValue(IDictionary<string, object> row, Dictionary<string, string> normalizedRowKeys, string[] standardKeys)
     {
-        if (string.IsNullOrEmpty(value)) return string.Empty;
-        var t = value.Trim();
-        return t.Length <= maxLength ? t : t.Substring(0, maxLength);
+        return GetValueRobustInternal(row, normalizedRowKeys, standardKeys);
     }
 
-    private DateTime? ParseDate(string? value)
+
+    private string Truncate(string value, int maxLength)
     {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        if (DateTime.TryParse(value, CultureInfo.GetCultureInfo("fr-FR"), DateTimeStyles.None, out var d)) return d;
-        if (DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out d)) return d;
-        if (double.TryParse(value, out var doubleDate)) return DateTime.FromOADate(doubleDate);
-        return null;
+        if (string.IsNullOrEmpty(value)) return value;
+        return value.Length <= maxLength ? value : value.Substring(0, maxLength);
     }
 
-    private bool AreDifferent(string? dbValue, string? newValue) => (dbValue ?? string.Empty).Trim() != (newValue ?? string.Empty).Trim();
+    private bool AreDifferent(string? val1, string? val2)
+    {
+        return !string.Equals(val1?.Trim(), val2?.Trim(), StringComparison.OrdinalIgnoreCase);
+    }
 
     private bool AreDatesDifferent(DateTime? d1, DateTime? d2)
     {
-        if (!d1.HasValue && !d2.HasValue) return false;
-        if (d1.HasValue != d2.HasValue) return true;
-        return d1!.Value.Date != d2!.Value.Date;
+        if (d1 == null && d2 == null) return false;
+        if (d1 == null || d2 == null) return true;
+        return d1.Value.Date != d2.Value.Date;
     }
 
-    private string NormalizeKey(string key)
+    private DateTime? ParseDate(string value)
     {
-        if (string.IsNullOrWhiteSpace(key)) return string.Empty;
-        var normalized = key.Normalize(System.Text.NormalizationForm.FormD);
-        var sb = new System.Text.StringBuilder();
-        foreach (var c in normalized)
-        {
-            if (char.IsLetterOrDigit(c))
-            {
-                sb.Append(char.ToLowerInvariant(c));
-            }
-        }
-        return sb.ToString();
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        if (DateTime.TryParse(value, new CultureInfo("fr-FR"), DateTimeStyles.None, out var date)) return date;
+        if (double.TryParse(value, out var oaDate)) return DateTime.FromOADate(oaDate);
+        return null;
     }
 }
 

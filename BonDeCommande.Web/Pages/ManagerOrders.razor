@@ -265,6 +265,9 @@
     public required OrderService OrderService { get; set; }
 
     [Inject]
+    public required NotificationService NotificationService { get; set; }
+
+    [Inject]
     public required IJSRuntime JSRuntime { get; set; }
 
     private bool _isLoading = true;
@@ -296,12 +299,28 @@
         {
             await OrderService.GetOrdersAsync();
         }
+        catch (Exception ex)
+        {
+            _initializationError = $"Impossible de charger les commandes : {ex.Message}";
+        }
         finally
         {
             _isLoading = false;
         }
 
         await base.OnInitializedAsync();
+    }
+
+    private string? _initializationError;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !string.IsNullOrEmpty(_initializationError))
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", _initializationError);
+            _initializationError = null;
+        }
+        await base.OnAfterRenderAsync(firstRender);
     }
 
     private IEnumerable<OrderSummaryDto> FilteredOrders
@@ -362,27 +381,36 @@
 
     private async Task ExportToCsv()
     {
-        var builder = new System.Text.StringBuilder();
-        // UTF-8 BOM, CSV semicolon separated
-        builder.AppendLine("Numero;Date;Statut;Lignes;Site;Depot;Demandeur");
-
-        foreach (var order in FilteredOrders)
+        try
         {
-            builder.AppendLine($"{order.OrderNumber};{order.CreatedAt:yyyy-MM-dd HH:mm};{StatusLabel(order.Status)};{order.LineCount};{order.Site};{order.PreparationPost};{order.RequestedBy}");
+            var builder = new System.Text.StringBuilder();
+            // UTF-8 BOM, CSV semicolon separated
+            builder.AppendLine("Numero;Date;Statut;Lignes;Site;Depot;Demandeur");
+
+            foreach (var order in FilteredOrders)
+            {
+                builder.AppendLine($"{order.OrderNumber};{order.CreatedAt:yyyy-MM-dd HH:mm};{StatusLabel(order.Status)};{order.LineCount};{order.Site};{order.PreparationPost};{order.RequestedBy}");
+            }
+
+            var bytes = System.Text.Encoding.UTF8.GetBytes(builder.ToString());
+            var preamble = System.Text.Encoding.UTF8.GetPreamble();
+            var allBytes = new byte[preamble.Length + bytes.Length];
+            
+            Array.Copy(preamble, 0, allBytes, 0, preamble.Length);
+            Array.Copy(bytes, 0, allBytes, preamble.Length, bytes.Length);
+
+            await JSRuntime.InvokeVoidAsync(
+                "downloadFile", 
+                $"commandes_gestionnaire_{DateTime.Now:yyyyMMdd_HHmm}.csv", 
+                Convert.ToBase64String(allBytes)
+            );
+            
+            NotificationService.Notify(NotificationSeverity.Success, "Export réussi", "Le fichier a été téléchargé.");
         }
-
-        var bytes = System.Text.Encoding.UTF8.GetBytes(builder.ToString());
-        var preamble = System.Text.Encoding.UTF8.GetPreamble();
-        var allBytes = new byte[preamble.Length + bytes.Length];
-        
-        Array.Copy(preamble, 0, allBytes, 0, preamble.Length);
-        Array.Copy(bytes, 0, allBytes, preamble.Length, bytes.Length);
-
-        await JSRuntime.InvokeVoidAsync(
-            "downloadFile", 
-            $"commandes_gestionnaire_{DateTime.Now:yyyyMMdd_HHmm}.csv", 
-            Convert.ToBase64String(allBytes)
-        );
+        catch (Exception ex)
+        {
+            NotificationService.Notify(NotificationSeverity.Error, "Erreur d'export", $"Impossible d'exporter le fichier : {ex.Message}");
+        }
     }
 
     private static string StatusLabel(OrderStatus status)

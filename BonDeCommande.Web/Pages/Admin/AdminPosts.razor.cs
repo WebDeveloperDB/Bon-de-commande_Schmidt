@@ -46,8 +46,16 @@ namespace BonDeCommande.Web.Pages.Admin
             }
             try
             {
-                var posts = await UserService.GetWorkPostsAsync(forceReload);
-                _workPosts = posts?.ToList() ?? new List<WorkPost>();
+                var result = await UserService.GetWorkPostsAsync(forceReload);
+                
+                if (!result.Success)
+                {
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur de chargement", result.Message);
+                    _workPosts = new List<WorkPost>();
+                    return;
+                }
+                
+                _workPosts = result.Data ?? new List<WorkPost>();
             }
             catch (Exception ex)
             {
@@ -140,15 +148,16 @@ namespace BonDeCommande.Web.Pages.Admin
 
             if (confirm == true)
             {
-                try
+                var result = await UserService.DeleteWorkPostAsync(post.Id);
+                
+                if (result.Success)
                 {
-                    await UserService.DeleteWorkPostAsync(post.Id);
-                    NotificationService.Notify(NotificationSeverity.Success, "Succès", "Poste supprimé avec succès");
+                    NotificationService.Notify(NotificationSeverity.Success, "Succès", result.Message);
                     await LoadWorkPosts();
                 }
-                catch (Exception ex)
+                else
                 {
-                    NotificationService.Notify(NotificationSeverity.Error, "Erreur", $"Impossible de supprimer le poste : {ex.Message}");
+                    NotificationService.Notify(NotificationSeverity.Error, "Erreur de suppression", result.Message);
                 }
             }
         }
